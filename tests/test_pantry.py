@@ -109,6 +109,13 @@ def test_a_food_without_shelf_life_gets_a_default_and_the_overview_loads():
     assert "kpis" in personal_dashboard(buys, done)
 
 
+def test_expiring_soon_is_empty_when_nothing_expires_in_the_window():
+    # assigning onto an empty filter result used to resurrect a ghost all-NaN row (the My data Overview crash)
+    today = pd.Timestamp("2026-11-30")
+    batches = pd.DataFrame({"Food": ["Paneer"], "Quantity": [200.0], "Expiry": [pd.Timestamp("2026-10-24")]})
+    assert expiring_soon(batches, today, 7).empty
+
+
 def test_likely_waste_eats_oldest_batches_first():
     buys = purchases([("2026-03-01", "Rice", 3, 300, 10), ("2026-03-05", "Rice", 3, 300, 20)])
     stock = pd.DataFrame([{"Food": "Rice", "Unit": "kg", "Expected": 6.0, "Daily_Rate": 0.5,
