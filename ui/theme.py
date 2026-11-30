@@ -332,8 +332,36 @@ KITCHEN_CSS = """
 .fg-message-aside { flex: none; color: var(--fs-muted); font-size: 0.9rem; font-variant-numeric: tabular-nums; text-align: right; }
 .fg-list { margin: 0; padding-left: 1.2rem; }
 .fg-list li { padding: 0.2rem 0; }
+/* Food cards: icon, name, amount left, days-left chip. A tone step and a firm border, no shadow. */
+.fg-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+.fg-card { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; row-gap: 4px; align-content: start;
+  background: var(--fs-card); border: 1px solid var(--fs-line-strong); border-radius: 16px; padding: 14px 16px; min-width: 0; }
+.fg-card-icon { grid-row: span 3; font-size: 1.9rem; line-height: 1.1; }
+.fg-cards .fg-card-name { margin: 0; font-weight: 600; font-size: 1.05rem; line-height: 1.3; overflow-wrap: anywhere; }
+.fg-cards .fg-card-amount { margin: 0; color: var(--fs-muted); font-size: 0.95rem; font-variant-numeric: tabular-nums; }
+.fg-card .fg-tag { justify-self: start; margin: 4px 0 0 0; }
+.fg-cards .fg-card-note { grid-column: 1 / -1; margin: 6px 0 0 0; font-size: 0.9rem; color: var(--fs-muted); }
+.fg-group { font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 1.05rem; margin: 0.5rem 0 0 0; }
+/* Cards that hold a widget (shopping checkbox, pantry check button) are keyed bordered containers. */
+[class*="st-key-fg-cardrow"] { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 12px; align-items: start; }
+[class*="st-key-fg-cardrow"] > * { width: auto !important; min-width: 0; }
+[class*="st-key-fg-wcard"] { gap: 0.15rem !important; padding: 12px 16px !important; height: auto !important;
+  border-color: var(--fs-line-strong) !important; border-radius: 16px !important; background: var(--fs-card); }
+[class*="st-key-fg-wcard"] [data-testid="stCaptionContainer"] { padding-left: 1.75rem; font-variant-numeric: tabular-nums; }
+[class*="st-key-fg-home-actions"] button { min-height: 56px; font-size: 1.05rem; }
+.st-key-fg-demo-note { gap: 0.25rem; align-items: center; }
+.st-key-fg-demo-note button { min-height: 32px; }
 @media (max-width: 640px) {
   [class*="st-key-fg-tiles"] button { flex: 1 1 calc(33% - 0.5rem); min-width: 96px; }
+  .fg-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .fg-card { padding: 12px; column-gap: 8px; }
+  .fg-card-icon { font-size: 1.5rem; }
+  [class*="st-key-fg-cardrow"] { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  [class*="st-key-fg-home-actions"] > div { flex: 1 1 100%; }
+}
+@media (max-width: 340px) {
+  .fg-cards { grid-template-columns: 1fr; }
 }
 """
 

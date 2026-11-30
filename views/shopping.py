@@ -9,7 +9,7 @@ from services.personal import checks as personal_checks
 from services.personal import purchases as personal_purchases
 from services.personal import require_user
 from ui.components import empty_state, section
-from ui.kitchen import flash, page_title, t
+from ui.kitchen import flash, food_card, food_cards, food_icon, page_title, t
 
 page_title("nav_shopping", "shop_purpose")
 db, uid = require_user()
@@ -31,11 +31,15 @@ if not shown:
 stock = expected_stock(buys, checks, today)
 items, enough = shopping_items(buy_list(stock, stock_batches(buys, stock), today, 7))
 
+categories = stock.set_index("Food")["Category"].to_dict() if not stock.empty else {}
 section(t("buy_these"))
 if not items:
     st.write(t("nothing_to_buy"))
-for food, amount in items:
-    st.checkbox(f"**{food}**: {amount}", key=f"k_got_{food}")
+with st.container(horizontal=True, key="fg-cardrow-shop"):
+    for i, (food, amount) in enumerate(items):
+        with st.container(border=True, key=f"fg-wcard-shop-{i}"):
+            st.checkbox(f"{food_icon(food, categories.get(food))} **{food}**", key=f"k_got_{food}")
+            st.caption(amount)
 st.caption(t("list_note"))
 if not reliable:
     weeks = weeks_to_go("weeks", 3 - cover.get("weeks", 0), cover)
@@ -43,8 +47,9 @@ if not reliable:
         st.caption(t("smarter_after", weeks=weeks, s="" if weeks == 1 else "s"))
 
 if enough:
-    section(t("skip_these"))
-    st.markdown("\n".join(f"- {t('enough_skip', food=food)}" for food in enough))
+    with st.expander(f"{t('skip_these')} ({len(enough)})"):
+        food_cards([food_card(food, category=categories.get(food), note=t("enough_skip", food=food), chip=False)
+                    for food in enough])
 
 if items:
     section(t("share_list"), t("share_help"))

@@ -142,5 +142,9 @@ def render_account() -> None:
 
 def demo_banner() -> None:
     """Shown on personal pages when no database is configured."""
-    if not database_configured(secrets()) and not auth_configured(secrets()):
-        st.info(t("demo_banner"))
+    if database_configured(secrets()) or auth_configured(secrets()) or st.session_state.get("demo_note_hidden"):
+        return
+    with st.container(horizontal=True, key="fg-demo-note"):
+        st.caption(t("demo_banner"))
+        st.button(t("hide_note"), key="demo_note_hide", type="tertiary", icon=":material/close:",
+                  on_click=lambda: st.session_state.update(demo_note_hidden=True))

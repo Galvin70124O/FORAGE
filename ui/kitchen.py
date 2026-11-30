@@ -2,12 +2,73 @@
 
 from __future__ import annotations
 
+import math
+from html import escape
+
 import streamlit as st
 
-from i18n import LANGUAGES, translate
+from i18n import LANGUAGES, STRINGS, translate
+from ui.components import freshness_status
 
 WALKTHROUGH = [("walk1_title", "walk1_body"), ("walk2_title", "walk2_body"), ("walk3_title", "walk3_body")]
 ONBOARDED = "onboarded"
+
+# Food card icons: edit freely. Lookup is by lower-case food name, then by category, then the tin.
+FOOD_ICONS = {
+    "milk": "🥛", "curd": "🥣", "paneer": "🧀", "butter": "🧈", "ghee": "🧈", "cheese": "🧀", "eggs": "🥚",
+    "egg": "🥚", "chicken": "🍗", "fish": "🐟", "rice": "🍚", "atta": "🌾", "wheat flour": "🌾", "bread": "🍞",
+    "onion": "🧅", "tomato": "🍅", "potato": "🥔", "carrot": "🥕", "spinach": "🥬", "cabbage": "🥬",
+    "brinjal": "🍆", "chilli": "🌶️", "green chilli": "🌶️", "garlic": "🧄", "ginger": "🫚", "cucumber": "🥒",
+    "corn": "🌽", "banana": "🍌", "apple": "🍎", "mango": "🥭", "orange": "🍊", "grapes": "🍇", "lemon": "🍋",
+    "coconut": "🥥", "dal": "🫘", "toor dal": "🫘", "chana": "🫘", "rajma": "🫘", "sugar": "🍬", "tea": "🍵",
+    "oil": "🫗", "biscuits": "🍪",
+}
+CATEGORY_ICONS = {"dairy": "🥛", "vegetables": "🥬", "fruits": "🍎", "grains": "🌾", "pulses": "🫘", "bakery": "🍞",
+                  "protein": "🥚", "snacks": "🍪"}
+FALLBACK_ICON = "🥫"
+
+
+def food_icon(food: str, category: str | None = None) -> str:
+    key = str(food).strip().lower()
+    return FOOD_ICONS.get(key) or CATEGORY_ICONS.get(str(category or "").strip().lower()) or FALLBACK_ICON
+
+
+def category_name(category: str | None) -> str:
+    """The translated category heading; unknown or blank categories fall back to the raw value or "Other"."""
+    raw = str(category).strip() if isinstance(category, str) and category.strip() else "Other"
+    key = f"cat_{raw.lower()}"
+    return t(key) if key in STRINGS else raw
+
+
+def freshness_chip(days_left: float | None) -> str:
+    """The days-left chip: same colours and thresholds as the Insights shelves (freshness_status), text always
+    written out, and a neutral "No date" chip when there is no expiry."""
+    if days_left is None or (isinstance(days_left, float) and math.isnan(days_left)):
+        return f'<span class="fg-tag">{escape(t("chip_no_date"))}</span>'
+    days = math.floor(days_left)
+    text = (t("chip_expired") if days < 0 else t("chip_today") if days == 0 else t("chip_one_day") if days == 1
+            else t("chip_days", days=days))
+    return f'<span class="fg-tag fs-{freshness_status(days_left)}">{escape(text)}</span>'
+
+
+def food_card(food: str, amount: str | None = None, days_left: float | None = None, *, category: str | None = None,
+              note: str | None = None, chip: bool = True) -> str:
+    """One food card as HTML: icon, name, amount left and the days-left chip. Every value is escaped."""
+    parts = [f'<span class="fg-card-icon" aria-hidden="true">{food_icon(food, category)}</span>',
+             f'<p class="fg-card-name">{escape(str(food))}</p>']
+    if amount:
+        parts.append(f'<p class="fg-card-amount">{escape(amount)}</p>')
+    if chip:
+        parts.append(freshness_chip(days_left))
+    if note:
+        parts.append(f'<p class="fg-card-note">{escape(note)}</p>')
+    return f'<div class="fg-card">{"".join(parts)}</div>'
+
+
+def food_cards(cards: list[str]) -> None:
+    """A responsive grid of food cards (4 per row on a desktop, 2 on a phone)."""
+    if cards:
+        st.html(f'<div class="fg-cards">{"".join(cards)}</div>')
 
 
 def lang() -> str:

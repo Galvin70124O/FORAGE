@@ -124,6 +124,28 @@ def test_counts_of_one_use_the_singular():
     assert translate("all_done", "hi", n=1) == "हो गया: 1 चीज़ जाँची गई।"
 
 
+@pytest.mark.parametrize("days, tone, text", [(-1, "fs-gone", "Past its date"), (0, "fs-soon", "Use today"),
+                                              (1, "fs-soon", "1 day left"), (2, "fs-soon", "2 days left"),
+                                              (3, "fs-fresh", "3 days left"), (None, None, "No date"),
+                                              (float("nan"), None, "No date")])
+def test_food_card_chip_uses_the_insights_freshness_thresholds_and_always_has_text(days, tone, text):
+    from ui import components
+    from ui.kitchen import freshness_chip
+    chip = freshness_chip(days)
+    assert f">{text}<" in chip
+    if tone is None:
+        assert 'class="fg-tag"' in chip  # neutral chip, no status colour
+    else:
+        assert tone == f"fs-{components.freshness_status(days)}" and tone in chip
+
+
+def test_food_icons_fall_back_to_category_then_a_tin():
+    from ui.kitchen import FALLBACK_ICON, food_icon
+    assert food_icon(" Milk ") == "🥛"
+    assert food_icon("Ragi", "Grains") == "🌾"
+    assert food_icon("Something new", None) == FALLBACK_ICON
+
+
 def test_kitchen_text_has_no_jargon():
     banned = ("WAPE", "MAE", "RMSE", "p-value", "synthetic", "Random Forest", "Linear Regression", "classifier")
     for key, entry in STRINGS.items():
