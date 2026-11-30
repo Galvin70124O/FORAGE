@@ -349,6 +349,12 @@ KITCHEN_CSS = """
 [class*="st-key-fg-wcard"] { gap: 0.15rem !important; padding: 12px 16px !important; height: auto !important;
   border-color: var(--fs-line-strong) !important; border-radius: 16px !important; background: var(--fs-card); }
 [class*="st-key-fg-wcard"] [data-testid="stCaptionContainer"] { padding-left: 1.75rem; font-variant-numeric: tabular-nums; }
+[class*="st-key-fg-wcard"] button { justify-content: flex-start; font-weight: 600; min-height: 48px; font-size: 1.05rem; }
+[class*="st-key-fg-wcard"] button > div { justify-content: flex-start; }
+[class*="st-key-fg-wcard"] button[kind="secondary"] { background: transparent; border-color: transparent; padding-left: 4px; }
+[class*="st-key-fg-wcard"] button[kind="secondary"]:hover { background: var(--fs-brand-tint); }
+.fg-card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 2px 4px 0;
+  color: var(--fs-muted); font-size: 0.95rem; font-variant-numeric: tabular-nums; }
 [class*="st-key-fg-home-actions"] button { min-height: 56px; font-size: 1.05rem; }
 .st-key-fg-demo-note { gap: 0.25rem; align-items: center; }
 .st-key-fg-demo-note button { min-height: 32px; }
