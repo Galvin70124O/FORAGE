@@ -352,7 +352,9 @@ KITCHEN_CSS = """
 [class*="st-key-fg-wcard"] button { justify-content: flex-start; font-weight: 600; min-height: 48px; font-size: 1.05rem; }
 [class*="st-key-fg-wcard"] button > div { justify-content: flex-start; }
 [class*="st-key-fg-wcard"] button[kind="secondary"] { background: transparent; border-color: transparent; padding-left: 4px; }
-[class*="st-key-fg-wcard"] button[kind="secondary"]:hover { background: var(--fs-brand-tint); }
+@media (hover: hover) and (pointer: fine) {
+  [class*="st-key-fg-wcard"] button[kind="secondary"]:hover { background: var(--fs-brand-tint); }
+}
 .fg-card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 2px 4px 0;
   color: var(--fs-muted); font-size: 0.95rem; font-variant-numeric: tabular-nums; }
 [class*="st-key-fg-home-actions"] button { min-height: 56px; font-size: 1.05rem; }
