@@ -340,7 +340,7 @@ KITCHEN_CSS = """
 .fg-cards .fg-card-name { margin: 0; font-weight: 600; font-size: 1.05rem; line-height: 1.3; overflow-wrap: anywhere; }
 .fg-cards .fg-card-amount { margin: 0; color: var(--fs-muted); font-size: 0.95rem; font-variant-numeric: tabular-nums; }
 .fg-card .fg-tag, .fg-card-meta .fg-tag { justify-self: start; margin: 4px 0 0 0; white-space: normal; max-width: 100%;
-  overflow-wrap: anywhere; }  /* Tamil chip text is longer than the card on a phone */
+  overflow-wrap: anywhere; }  /* last resort only: chip words are sized to fit a 390px card (see phone rule below) */
 .fg-cards .fg-card-note { grid-column: 1 / -1; margin: 6px 0 0 0; font-size: 0.9rem; color: var(--fs-muted); }
 .fg-group { font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 1.05rem; margin: 0.5rem 0 0 0; }
 /* Cards that hold a widget (shopping checkbox, pantry check button) are keyed bordered containers. */
@@ -353,6 +353,7 @@ KITCHEN_CSS = """
 [class*="st-key-fg-wcard"] button { justify-content: flex-start; font-weight: 600; min-height: 48px; font-size: 1.05rem; }
 [class*="st-key-fg-wcard"] button > div { justify-content: flex-start; align-items: flex-start; }
 [class*="st-key-fg-wcard"] button p { text-align: left; overflow-wrap: anywhere; }  /* long names wrap left, not centred */
+[class*="st-key-fg-wcard"] button > div > span { align-items: baseline; }  /* icon sits on the name's first line */
 [class*="st-key-fg-wcard"] button[kind="secondary"] { background: transparent; border-color: transparent; padding-left: 4px; }
 @media (hover: hover) and (pointer: fine) {
   [class*="st-key-fg-wcard"] button[kind="secondary"]:hover { background: var(--fs-brand-tint); }
@@ -368,7 +369,8 @@ KITCHEN_CSS = """
   [class*="st-key-fg-tiles"] button { flex: 1 1 calc(33% - 0.5rem); min-width: 96px; }
   .fg-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .fg-card { padding: 12px; column-gap: 8px; }
-  .fg-card-icon { font-size: 1.5rem; }
+  .fg-card-icon { font-size: 1.5rem; grid-row: span 2; }
+  .fg-card .fg-tag { grid-column: 1 / -1; }  /* own row under the icon: a long Tamil chip word needs the full width */
   [class*="st-key-fg-cardrow"] { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   [class*="st-key-fg-home-actions"] > div { flex: 1 1 100%; }
 }

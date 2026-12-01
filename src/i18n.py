@@ -74,7 +74,7 @@ STRINGS: dict[str, dict[str, str]] = {
     # food cards: the days-left chip (colour follows the Insights freshness status) and category headings
     "chip_days": {"en": "{days} days left", "hi": "{days} दिन बचे", "ta": "{days} நாட்கள் உள்ளன"},
     "chip_one_day": {"en": "1 day left", "hi": "1 दिन बचा", "ta": "1 நாள் உள்ளது"},
-    "chip_today": {"en": "Use today", "hi": "आज इस्तेमाल करें", "ta": "இன்றே பயன்படுத்துங்கள்"},
+    "chip_today": {"en": "Use today", "hi": "आज इस्तेमाल करें", "ta": "இன்றே பயன்படுத்தவும்"},
     "chip_expired": {"en": "Past its date", "hi": "तारीख निकल गई", "ta": "தேதி கடந்துவிட்டது"},
     "chip_no_date": {"en": "No date", "hi": "तारीख नहीं", "ta": "தேதி இல்லை"},
     "risk_note": {"en": "About ₹{amount} may go to waste.", "hi": "लगभग ₹{amount} का खाना बर्बाद हो सकता है।",
