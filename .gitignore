@@ -37,3 +37,6 @@ repomix-output.*
 # UI review screenshots and Impeccable local config
 docs/ui-review/after/
 .impeccable/
+
+# Playwright MCP browser-tool screenshots and logs
+.playwright-mcp/
