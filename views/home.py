@@ -3,7 +3,7 @@
 import pandas as pd
 import streamlit as st
 
-from kitchen import round_rupees, shopping_items
+from kitchen import amount_text, round_rupees, shopping_items
 from pantry import (
     analysis_frame,
     buy_list,
@@ -20,7 +20,7 @@ from services.personal import checks as personal_checks
 from services.personal import purchases as personal_purchases
 from services.personal import require_user
 from ui.components import empty_state, fmt_date, placeholder_lines, section
-from ui.kitchen import flash, message_list, page_title, t, walkthrough
+from ui.kitchen import flash, food_card, food_cards, page_title, t, walkthrough
 
 page_title("nav_home", "home_purpose")
 db, uid = require_user()
@@ -28,10 +28,12 @@ if walkthrough(db, uid):
     st.stop()
 flash()
 
-with st.container(horizontal=True, key="fg-tiles-home"):
-    st.page_link("views/bought.py", label=t("nav_bought"), icon=":material/add_shopping_cart:")
-    st.page_link("views/pantry.py", label=t("nav_pantry"), icon=":material/kitchen:")
-    st.page_link("views/shopping.py", label=t("nav_shopping"), icon=":material/list_alt:")
+with st.container(horizontal=True, key="fg-home-actions"):
+    for page, label, icon, kind in [("views/bought.py", "nav_bought", "add_shopping_cart", "primary"),
+                                    ("views/pantry.py", "nav_pantry", "kitchen", "primary"),
+                                    ("views/shopping.py", "nav_shopping", "list_alt", "secondary")]:
+        if st.button(t(label), icon=f":material/{icon}:", type=kind, width="stretch", key=f"home_{label}"):
+            st.switch_page(page)
 
 buys, checks = personal_purchases(uid), personal_checks(uid)
 if buys.empty:
@@ -46,26 +48,35 @@ batches = stock_batches(buys, stock)
 # Use first: what expires soon, then what will not be finished in time at the usual pace.
 section(t("use_first"))
 soon = expiring_soon(batches, today, 3)
-use_first: list[tuple[str, str, str | None]] = []  # one list with dividers: sentence, food (bold), when
-if soon.empty:
-    st.write(t("nothing_expiring"))
-else:
+on_hand = batches.groupby("Food").agg(Quantity=("Quantity", "sum"), Unit=("Unit", "first")) \
+    if not batches.empty else pd.DataFrame()
+categories = stock.set_index("Food")["Category"].to_dict() if not stock.empty else {}
+
+
+def use_first_card(food: str, days: float | None, note: str | None = None) -> str:
+    """Same items as before (expiring within 3 days, then likely to be wasted), shown as a card."""
+    amount = amount_text(on_hand.at[food, "Quantity"], on_hand.at[food, "Unit"]) if food in on_hand.index else None
+    return food_card(food, amount, days, category=categories.get(food), note=note)
+
+
+cards: list[str] = []
+if not soon.empty:
     soon = soon.groupby("Food", as_index=False)["Days_Left"].min().sort_values("Days_Left")
-    for row in soon.itertuples():
-        days = int(max(row.Days_Left, 0))
-        key = "use_today" if days == 0 else "use_tomorrow" if days == 1 else "use_in_days"
-        when = t("when_today") if days == 0 else t("when_tomorrow") if days == 1 else t("when_days", days=days)
-        use_first.append((t(key, food=row.Food, days=days), row.Food, when))
+    cards += [use_first_card(row.Food, float(row.Days_Left)) for row in soon.itertuples()]
 if unlocked("buy_list", cover)[0]:
     risk = likely_wasted(batches, today)
     if not risk.empty:
         already = set(soon["Food"]) if not soon.empty else set()
-        risk = risk.groupby("Food", as_index=False)["Value"].sum()
+        risk = risk.groupby("Food", as_index=False).agg(Value=("Value", "sum"), Expiry=("Expiry", "min"))
         for row in risk[~risk["Food"].isin(already)].itertuples():
             value = round_rupees(row.Value) if pd.notna(row.Value) and row.Value > 0 else 0
-            use_first.append((t("at_risk", food=row.Food, amount=f"{value:,}") if value
-                              else t("at_risk_plain", food=row.Food), row.Food, None))
-message_list(use_first)
+            days = float((row.Expiry - today).days) if pd.notna(row.Expiry) else None
+            cards.append(use_first_card(row.Food, days, t("risk_note", amount=f"{value:,}") if value
+                                        else t("risk_note_plain")))
+if cards:
+    food_cards(cards)
+else:
+    st.write(t("nothing_expiring"))
 
 # This week's shopping
 section(t("shopping_head"))
@@ -74,9 +85,8 @@ if not shown:
     st.write(t("list_after_check"))
     st.page_link("views/pantry.py", label=t("do_pantry_check"), icon=":material/kitchen:")
 else:
-    items, enough = shopping_items(buy_list(stock, batches, today, 7))
+    items, _ = shopping_items(buy_list(stock, batches, today, 7))  # "enough" foods live on the Shopping list page
     st.write(t("to_buy_count", n=len(items)) if items else t("to_buy_none"))
-    message_list([(t("enough_skip", food=food), food, None) for food in enough[:3]])
     if items:
         st.page_link("views/shopping.py", label=t("open_list"), icon=":material/list_alt:")
     if not reliable:
@@ -87,9 +97,11 @@ else:
 # This month: deriving the periods takes a few seconds on a long history, so placeholder lines hold the
 # section's final size while the figures are computed; the heading never stands alone and nothing jumps.
 show_waste = unlocked("waste", cover)[0]
-month_slot = st.empty()
-with month_slot.container():
+month_box = st.container()
+with month_box:
     section(t("this_month"))
+    loading = st.empty()
+with loading.container():
     placeholder_lines([62, 48] if show_waste else [48], caption_width=36)
 
 frame = analysis_frame(buys, checks)
@@ -98,11 +110,16 @@ spent = buys.loc[buys["date"] >= today.replace(day=1), "total_price"].sum()
 wasted = float(wasted_value(month).sum(min_count=1)) if show_waste and not month.empty else 0.0
 wasted = 0.0 if pd.isna(wasted) else wasted
 
-with month_slot.container():
-    section(t("this_month"))
-    if show_waste:
-        st.write(t("wasted_month", amount=f"{round_rupees(wasted):,}") if wasted >= 5 else t("no_waste_month"))
-    st.write(t("spent_month", amount=f"{spent:,.0f}"))
+# Clear the placeholders and write the figures after them: refilling the same slot let the browser keep a
+# placeholder bar whenever the figures had fewer lines (the one-line "quiet" month).
+loading.empty()
+with month_box:
+    if spent <= 0 and wasted < 5:
+        st.write(t("month_quiet"))  # nothing logged this month: one friendly line instead of "₹0" figures
+    else:
+        if show_waste:
+            st.write(t("wasted_month", amount=f"{round_rupees(wasted):,}") if wasted >= 5 else t("no_waste_month"))
+        st.write(t("spent_month", amount=f"{spent:,.0f}"))
     if checks.empty:
         st.caption(t("no_check_yet"))
     else:

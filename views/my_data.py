@@ -9,7 +9,7 @@ import streamlit as st
 from pantry import read_import
 from services import personal
 from services.personal import queue_toast, require_user, toast_pending
-from ui.components import fit_height, kpi_row, quantity, rupees, section, table
+from ui.components import empty_state, fit_height, kpi_row, quantity, rupees, section, table
 from ui.kitchen import page_title, t
 
 TEMPLATE_DIR = Path(__file__).resolve().parent.parent / "data" / "templates"
@@ -22,14 +22,16 @@ db, uid = require_user()
 toast_pending()
 buys, checks, foods = personal.purchases(uid), personal.checks(uid), personal.foods(uid)
 
-kpi_row([(t("purchases"), f"{len(buys):,}"), (t("pantry_checks"), f"{len(checks):,}"), (t("foods"), f"{len(foods):,}")])
-
-
 def analyse_mine() -> None:
     st.session_state.update(source="personal", app_mode="insights", app_mode_chosen=True)
 
 
-st.button(t("analyse_mine"), on_click=analyse_mine, icon=":material/query_stats:")
+if buys.empty and checks.empty:  # new account: one friendly line and the next step instead of zero counts
+    empty_state(t("start_title"), t("start_body"), page="views/bought.py", page_label=t("log_purchase"))
+else:
+    kpi_row([(t("purchases"), f"{len(buys):,}"), (t("pantry_checks"), f"{len(checks):,}"),
+             (t("foods"), f"{len(foods):,}")])
+    st.button(t("analyse_mine"), on_click=analyse_mine, icon=":material/query_stats:")
 
 
 @st.dialog(t("delete"))

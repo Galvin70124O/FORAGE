@@ -55,3 +55,8 @@ run the tests, show `git diff --cached`, wait for an OK, then commit.
   "This month" for Doherty (< 400 ms). Merge into one table before fixing.
 - [ ] **Seeder note.** The UI seeder stalled at week 4 on 30 Oct. Reload Pantry check each week, tap `.last`
   buttons, wait for no `data-stale`; investigate the stall before relying on it.
+
+## Known limits
+
+- Pantry 'Use today' chip (Tamil) wraps mid-word at 360px; fits at 390px+. Revisit if a short polite wording
+  is found.

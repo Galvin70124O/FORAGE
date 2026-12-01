@@ -8,6 +8,7 @@ a database uses a local SQLite file, and the app says so with a "Demo mode" bann
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import streamlit as st
@@ -17,7 +18,8 @@ from identity import ALLOWED, NOT_ALLOWED, Identity, access, auth_configured, da
 from store import Store, normalise_database_url
 from ui.kitchen import t
 
-LOCAL_DB = Path(__file__).resolve().parent.parent / "data" / "forage_local.db"
+# FORAGE_LOCAL_DB lets a test server use a throwaway file instead of the real local database.
+LOCAL_DB = Path(os.environ.get("FORAGE_LOCAL_DB") or Path(__file__).resolve().parent.parent / "data" / "forage_local.db")
 
 
 def secrets() -> dict:
@@ -142,5 +144,9 @@ def render_account() -> None:
 
 def demo_banner() -> None:
     """Shown on personal pages when no database is configured."""
-    if not database_configured(secrets()) and not auth_configured(secrets()):
-        st.info(t("demo_banner"))
+    if database_configured(secrets()) or auth_configured(secrets()) or st.session_state.get("demo_note_hidden"):
+        return
+    with st.container(horizontal=True, key="fg-demo-note"):
+        st.caption(t("demo_banner"))
+        st.button(t("hide_note"), key="demo_note_hide", type="tertiary", icon=":material/close:",
+                  on_click=lambda: st.session_state.update(demo_note_hidden=True))

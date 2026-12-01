@@ -5,15 +5,17 @@ The level is a share of what was available (left at the last check + bought sinc
 the remaining quantity is stored in the food's base unit.
 """
 
+from html import escape
+
 import pandas as pd
 import streamlit as st
 
 from kitchen import LEVELS, WASTE_LEVELS, amount_text, pantry_amounts
-from pantry import TOLERANCE, expected_stock
+from pantry import TOLERANCE, expected_stock, stock_batches
 from services import personal
 from services.personal import require_user
 from ui.components import empty_state, section
-from ui.kitchen import flash, page_title, success, t, tiles
+from ui.kitchen import category_name, flash, food_icon, freshness_chip, page_title, success, t
 
 page_title("nav_pantry", "pantry_purpose")
 db, uid = require_user()
@@ -119,17 +121,27 @@ if st.button(t("check_everything", n=len(ordered)), type="primary", width="stret
 
 section(t("check_one"))
 selected = st.session_state.get("k_check_food")
-tapped = tiles(ordered[:12], "check", selected=selected)
-if tapped:
-    st.session_state["k_check_food"] = None if tapped == selected else tapped
-    st.session_state.pop("k_check_other", None)  # a tile tap wins over an earlier "Other food" choice
-    st.rerun()
-if len(ordered) > 12:
-    other = st.selectbox(t("other_food"), ordered[12:], index=None, key="k_check_other")
-    if other:
-        selected = other
-if selected and selected in units:
-    if card(selected, "one"):
+by_food = stock.set_index("Food")
+batches = stock_batches(buys, stock)
+expiry = batches.groupby("Food")["Expiry"].min() if not batches.empty else pd.Series(dtype="datetime64[ns]")
+groups: dict[str, list[str]] = {}
+for food in ordered:  # most recently bought first within each category
+    groups.setdefault(category_name(by_food.at[food, "Category"]), []).append(food)
+for g, (group, foods) in enumerate(sorted(groups.items())):
+    st.markdown(f'<p class="fg-group">{escape(group)}</p>', unsafe_allow_html=True)
+    with st.container(horizontal=True, key=f"fg-cardrow-check-{g}"):
+        for food in foods:
+            with st.container(border=True, key=f"fg-wcard-check-{ordered.index(food)}"):
+                # The button label stays the plain food name (tests and screen readers find it by name).
+                if st.button(food, icon=food_icon(food, by_food.at[food, "Category"]), width="stretch",
+                             key=f"check_{ordered.index(food)}", type="primary" if food == selected else "secondary"):
+                    st.session_state["k_check_food"] = None if food == selected else food
+                    st.rerun()
+                left, expected = expiry.get(food, pd.NaT), float(by_food.at[food, "Expected"])
+                chip = freshness_chip(float((left - day).days) if pd.notna(left) else None) if expected > 0 else ""
+                st.html(f'<div class="fg-card-meta"><span>{escape(amount_text(expected, units.get(food)))}'
+                        f'</span>{chip}</div>')  # nothing left: no chip (nothing to go off)
+    if selected in foods and card(selected, "one"):
         st.session_state["k_check_food"] = None
         st.rerun()
 

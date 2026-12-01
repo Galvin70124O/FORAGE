@@ -40,6 +40,13 @@ def test_shelf_and_label_row_escape_food_names(monkeypatch):
         assert_text_only(html)
 
 
+def test_kitchen_food_cards_escape_food_names_amounts_and_notes(monkeypatch):
+    sent = capture(monkeypatch, kitchen)
+    kitchen.food_cards([kitchen.food_card(FOOD, FOOD, 2, category=FOOD, note=FOOD)])
+    assert len(sent) == 1
+    assert_text_only(sent[0])
+
+
 def test_home_messages_escape_food_names(monkeypatch):
     sent = capture(monkeypatch, kitchen)
     kitchen.message_list([(f"Use {FOOD} first", FOOD, FOOD)])
