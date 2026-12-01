@@ -97,9 +97,11 @@ else:
 # This month: deriving the periods takes a few seconds on a long history, so placeholder lines hold the
 # section's final size while the figures are computed; the heading never stands alone and nothing jumps.
 show_waste = unlocked("waste", cover)[0]
-month_slot = st.empty()
-with month_slot.container():
+month_box = st.container()
+with month_box:
     section(t("this_month"))
+    loading = st.empty()
+with loading.container():
     placeholder_lines([62, 48] if show_waste else [48], caption_width=36)
 
 frame = analysis_frame(buys, checks)
@@ -108,8 +110,10 @@ spent = buys.loc[buys["date"] >= today.replace(day=1), "total_price"].sum()
 wasted = float(wasted_value(month).sum(min_count=1)) if show_waste and not month.empty else 0.0
 wasted = 0.0 if pd.isna(wasted) else wasted
 
-with month_slot.container():
-    section(t("this_month"))
+# Clear the placeholders and write the figures after them: refilling the same slot let the browser keep a
+# placeholder bar whenever the figures had fewer lines (the one-line "quiet" month).
+loading.empty()
+with month_box:
     if spent <= 0 and wasted < 5:
         st.write(t("month_quiet"))  # nothing logged this month: one friendly line instead of "₹0" figures
     else:
