@@ -25,6 +25,7 @@ from ui.components import (
     section,
     table,
 )
+from ui.theme import colors
 from views.common import STAMP_NOTE, begin, demo_demand_cards, not_available
 
 ONE_STEP = ("Next-day forecasts are one-step-ahead: the prediction for each day uses the actual figure from the day "
@@ -32,13 +33,13 @@ ONE_STEP = ("Next-day forecasts are one-step-ahead: the prediction for each day 
 SEVEN_DAY = ("7-day forecasts are made at the end of a day for the total of the next seven days, using only what is "
              "known that evening (direct strategy). Training forecasts whose 7 days overlap the test period are "
              "left out.")
-HIGHLIGHT = "font-weight: 600; background-color: rgba(63, 135, 99, 0.16)"
 OFFLINE_ITEMS = "Per-item detail was computed offline on the full dataset; online the page shows aggregates."
 
 
 def highlight(frame: pd.DataFrame, best: str, formats: dict) -> "pd.io.formats.style.Styler":
+    style = f"font-weight: 600; background-color: {colors()['brand_tint']}"
     return frame.style.format(formats).apply(
-        lambda row: [HIGHLIGHT if row["Model"] == best else "" for _ in row], axis=1)
+        lambda row: [style if row["Model"] == best else "" for _ in row], axis=1)
 
 
 def metrics_table(comparison: pd.DataFrame, best: str, unit: str) -> None:

@@ -1,0 +1,79 @@
+"""The active palette file: WCAG AA contrast in both modes, and green kept for status only."""
+
+import colorsys
+import tomllib
+
+import pytest
+
+from ui.theme import PALETTE, palette_file
+
+RAW = tomllib.loads(palette_file().read_text(encoding="utf-8"))
+TEXT, UI = 4.5, 3.0  # WCAG AA: body text; large text and UI marks
+
+
+def luminance(hex_colour: str) -> float:
+    channels = [int(hex_colour[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    linear = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+
+def contrast(a: str, b: str) -> float:
+    high, low = sorted((luminance(a), luminance(b)), reverse=True)
+    return (high + 0.05) / (low + 0.05)
+
+
+def tokens(mode: str) -> dict:
+    """PALETTE tokens plus Streamlit-only surfaces (secondary background, sidebar)."""
+    theme = RAW["theme"][mode]
+    return {**PALETTE[mode], "surface_2": theme["secondaryBackgroundColor"],
+            "sidebar": theme["sidebar"]["backgroundColor"], "sidebar_2": theme["sidebar"]["secondaryBackgroundColor"]}
+
+
+PAIRS = [  # (foreground, background, minimum, where it is used)
+    ("text", "bg", TEXT, "body text"), ("text", "card", TEXT, "card text"), ("text", "surface_2", TEXT, "inputs"),
+    ("text", "sidebar", TEXT, "sidebar text"), ("text", "brand_tint", TEXT, "hover, highlighted table row"),
+    ("muted", "bg", TEXT, "captions"), ("muted", "card", TEXT, "card captions"), ("muted", "sidebar", TEXT, "footer"),
+    ("muted", "surface_2", TEXT, "placeholders"), ("muted", "stone_tint", TEXT, "muted on neutral fills"),
+    ("brand", "bg", TEXT, "links"), ("brand", "card", TEXT, "links in cards"),
+    ("brand", "brand_tint", TEXT, "active nav item"), ("brand", "sidebar", TEXT, "sidebar links"),
+    ("on_brand", "brand", TEXT, "primary button label"), ("on_brand", "brand_hover", TEXT, "hovered primary button"),
+    ("brand", "stone_tint", UI, "confidence dots"), ("brand", "line_strong", UI, "primary vs border"),
+    ("logo", "bg", UI, "logo"), ("logo", "sidebar", UI, "sidebar logo"), ("logo", "card", UI, "logo on card"),
+    ("stone_text", "stone_tint", TEXT, "neutral chip"), ("stone_text", "card", TEXT, "neutral text"),
+    ("fresh_text", "fresh_tint", TEXT, "fresh chip"), ("soon_text", "soon_tint", TEXT, "use-soon chip"),
+    ("gone_text", "gone_tint", TEXT, "wasted chip"), ("fresh_text", "card", TEXT, "fresh text"),
+    ("soon_text", "card", TEXT, "use-soon text"), ("gone_text", "card", TEXT, "wasted text"),
+    ("fresh", "card", UI, "fresh meter"), ("soon", "card", UI, "use-soon meter"), ("gone", "card", UI, "wasted meter"),
+    ("accent", "bg", UI, "chart accent"),
+]
+
+
+@pytest.mark.parametrize("mode", ["light", "dark"])
+@pytest.mark.parametrize("fg,bg,minimum,where", PAIRS)
+def test_meets_wcag_aa_contrast(mode, fg, bg, minimum, where):
+    p = tokens(mode)
+    assert contrast(p[fg], p[bg]) >= minimum, f"{mode} {where}: {fg} on {bg} is {contrast(p[fg], p[bg]):.2f}"
+
+
+@pytest.mark.parametrize("mode", ["light", "dark"])
+def test_heatmap_end_colours_carry_their_label_colour(mode):
+    negative, _, positive = PALETTE[mode]["diverging"]
+    for end in (negative, positive):
+        assert contrast(PALETTE[mode]["text_on_strong"], end) >= TEXT
+
+
+STATUS = {"fresh", "fresh_text", "fresh_tint"}  # the only tokens allowed to be green
+
+
+def is_green(hex_colour: str) -> bool:
+    r, g, b = (int(hex_colour[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    hue, _, saturation = colorsys.rgb_to_hls(r, g, b)
+    return 75 <= hue * 360 <= 170 and saturation > 0.05  # 0.05 also catches green-tinted near-black surfaces
+
+
+@pytest.mark.parametrize("mode", ["light", "dark"])
+def test_only_fresh_status_tokens_are_green(mode):
+    colours = {**{k: v for k, v in RAW["forage"][mode].items() if k not in STATUS}, **RAW["theme"][mode]}
+    flat = [(k, c) for k, v in colours.items() if k != "sidebar" for c in (v if isinstance(v, list) else [v])]
+    flat += list(RAW["theme"][mode]["sidebar"].items())
+    assert [k for k, c in flat if is_green(c)] == []

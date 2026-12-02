@@ -60,3 +60,4 @@ run the tests, show `git diff --cached`, wait for an OK, then commit.
 
 - Pantry 'Use today' chip (Tamil) wraps mid-word at 360px; fits at 390px+. Revisit if a short polite wording
   is found.
+- Offline matplotlib scripts (src/analysis.py, scripts/export_results.py) still use the old colours; they only write to outputs/.

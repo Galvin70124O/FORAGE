@@ -65,7 +65,7 @@ services/
   pantry_view.py           Overview pantry labels, waste-gauge target and the three expiry shelves
   session.py               secrets, mode, Google sign-in + allowlist, st.connection("sql")
   personal.py              signed-in user, cached personal reads (ttl 60 s, cleared after writes)
-ui/                        theme.py (Fresh Shelf tokens, the one stylesheet, Plotly template), charts.py (Plotly builders),
+ui/                        theme.py (colour tokens, the one stylesheet, Plotly template), themes/ (palette files), charts.py (Plotly builders),
                            components.py (label cards, freshness meter, shelves, waste gauge, demand cards, empty states),
                            kitchen.py (tiles, walkthrough, language)
 src/                       analysis logic: pure functions, no Streamlit, unit-tested
@@ -86,13 +86,14 @@ docs/                      deploy.md, google_login_setup.md, data_licences.md
 tests/                     pytest suite
 ```
 
-## Look and feel: Fresh Shelf
+## Look and feel
 
-FORAGE's visual identity is a well-kept hostel pantry shelf with handwritten jar labels: linen background, white
-cards with warm 1 px borders, herb green (#2E6B4F) for the brand, **Fraunces** for titles and big numbers and
-**DM Sans** for everything else (tabular figures for quantities and ₹). Status colours mean the same everywhere:
-fresh = green, use soon = turmeric, expired / wasted = tomato, neutral = stone. Every text colour is at least
-4.5:1 against its background in light and dark mode. Dark mode follows the device setting.
+FORAGE's visual identity is a well-kept hostel pantry shelf with handwritten jar labels: linen background, near-white
+cards with 1 px borders, deep indigo (#3B3394) for the brand with lilac tints for chips and hover, near-black ink,
+**Fraunces** for titles and big numbers and **DM Sans** for everything else (tabular figures for quantities and ₹).
+Green, turmeric and tomato are kept for status only: fresh, use soon, expired / wasted. Every colour lives in
+`ui/themes/indigo.toml`, which `.streamlit/config.toml` names in `theme.base`; `tests/test_theme.py` checks that
+text is at least 4.5:1 against its background in light and dark mode. Dark mode follows the device setting.
 
 | Piece | Where |
 | --- | --- |

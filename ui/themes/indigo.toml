@@ -1,0 +1,98 @@
+# FORAGE palette A, "Indigo & linen": deep indigo primary on linen, lilac tints, near-black ink.
+# Every colour in the app lives in this one file. .streamlit/config.toml points at it (theme.base) and
+# ui/theme.py reads it too, so trying another palette means one new file and one changed line there.
+#
+# [theme.*] are Streamlit's own options. [forage.*] are the tokens ui/theme.py adds for its CSS and charts.
+# Roles: primary = primaryColor (brand), primary-hover = brand_hover, surface = backgroundColor (bg),
+# surface-2 = card, border = borderColor (line), text = textColor, text-muted = muted,
+# accent-tint = brand_tint, status-ok / warn / bad = fresh / soon / gone.
+# Green, amber and red are status colours only (fresh / use soon / wasted); nothing else uses them.
+# tests/test_theme.py checks WCAG AA contrast for every text and UI pair in both modes.
+
+[theme.light]
+primaryColor = "#3B3394"
+backgroundColor = "#F6F3EA"
+secondaryBackgroundColor = "#EEEADF"
+textColor = "#1C1B2E"
+borderColor = "#E2DDE3"
+dataframeBorderColor = "#E2DDE3"
+dataframeHeaderBackgroundColor = "#F1EDE2"
+linkColor = "#3B3394"
+chartCategoricalColors = ["#3B3394", "#B3AFC4", "#8F87E3"]
+chartSequentialColors = ["#EEECFA", "#DCD8F4", "#C9C3EE", "#B5AEE7", "#A199E0", "#8D84D8", "#7A70CF", "#6659BF", "#4F45A8", "#3B3394"]
+
+[theme.light.sidebar]
+backgroundColor = "#F1EDE2"
+secondaryBackgroundColor = "#E8E3D6"
+
+[theme.dark]
+primaryColor = "#A9A3F2"
+backgroundColor = "#15141C"
+secondaryBackgroundColor = "#1E1D28"
+textColor = "#ECE8DD"
+borderColor = "#33313F"
+dataframeBorderColor = "#33313F"
+dataframeHeaderBackgroundColor = "#1E1D28"
+linkColor = "#A9A3F2"
+chartCategoricalColors = ["#A9A3F2", "#5E5B6E", "#7069C9"]
+chartSequentialColors = ["#22203A", "#2B2850", "#353166", "#403A7C", "#4C4592", "#5A52A8", "#6A62BE", "#7D76D2", "#A9A3F2", "#CBC7F8"]
+
+[theme.dark.sidebar]
+backgroundColor = "#19181F"
+secondaryBackgroundColor = "#24232E"
+
+[forage.light]
+card = "#FCFBFF"
+muted = "#5A5868"
+line_strong = "#CBC5D3"
+brand_hover = "#2F2878"
+brand_tint = "#E8E4F6"
+on_brand = "#FFFFFF"
+logo = "#6A62D4"
+logo_tint = "#C9C4F2"
+fresh = "#2F7D4F"
+fresh_text = "#2A6E45"
+fresh_tint = "#D5EADC"
+soon = "#B7791F"
+soon_text = "#8A5A12"
+soon_tint = "#F5E2BC"
+gone = "#B84A32"
+gone_text = "#9E3D28"
+gone_tint = "#F3D3CA"
+stone = "#7A7690"
+stone_text = "#5E5A73"
+stone_tint = "#ECE9F5"
+wood = "#C49A68"
+wood_dark = "#8E6A41"
+grid = "#ECE8E4"
+axis = "#CBC5D3"
+diverging = ["#7E5F3E", "#F1EDE2", "#3B3394"]
+text_on_strong = "#FFFFFF"
+
+[forage.dark]
+card = "#1E1D28"
+muted = "#ABA8B8"
+line_strong = "#4A4759"
+brand_hover = "#C0BBF6"
+brand_tint = "#2B2848"
+on_brand = "#15141C"
+logo = "#A9A3F2"
+logo_tint = "#2B2848"
+fresh = "#74C690"
+fresh_text = "#86D3A0"
+fresh_tint = "#284A35"
+soon = "#D99A3A"
+soon_text = "#E2B160"
+soon_tint = "#4A3819"
+gone = "#EE8A6E"
+gone_text = "#F29C83"
+gone_tint = "#4C2A21"
+stone = "#A9A5B8"
+stone_text = "#ADA9BC"
+stone_tint = "#292834"
+wood = "#7A5C3C"
+wood_dark = "#56402A"
+grid = "#292834"
+axis = "#4A4759"
+diverging = ["#C49A68", "#292834", "#A9A3F2"]
+text_on_strong = "#15141C"

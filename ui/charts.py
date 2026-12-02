@@ -227,13 +227,13 @@ def _mix(start: str, end: str, share: float) -> str:
 
 
 def diverging_color(r: float) -> str:
-    """Neutral at r = 0, herb green towards +1 and tomato towards -1, interpolated from the neutral midpoint."""
+    """Neutral at r = 0, primary towards +1 and brown towards -1, interpolated from the neutral midpoint."""
     negative, middle, positive = colors()["diverging"]
     return middle if pd.isna(r) else _mix(middle, positive if r >= 0 else negative, min(abs(r), 1.0))
 
 
 def correlation_heatmap(corr: pd.DataFrame, *, height: int | None = None, title: str | None = None) -> None:
-    """Diverging heatmap: green = positive, tomato = negative, neutral at r = 0; every cell is labelled."""
+    """Diverging heatmap: primary = positive, brown = negative, neutral at r = 0; every cell is labelled."""
     palette = colors()
     negative, middle, positive = palette["diverging"]
     order = list(corr.columns)
