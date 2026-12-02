@@ -1,51 +1,53 @@
-"""Fresh Shelf: FORAGE's design tokens, the one stylesheet and the one Plotly template.
+"""FORAGE's design tokens, the one stylesheet and the one Plotly template.
 
-Surfaces, text colour and fonts for Streamlit's own widgets live in .streamlit/config.toml.
-Everything else is defined here and injected once per run by app.py:
+Every colour comes from the palette file that .streamlit/config.toml names in theme.base
+(ui/themes/indigo.toml): Streamlit reads its [theme.*] tables, this module reads the same file,
+so switching palettes is that one line. Injected once per run by app.py:
 
 - PALETTE: light and dark tokens. Status colours mean the same in both modes:
   fresh (green), use soon (turmeric), expired / wasted (tomato), neutral (stone).
-  Every text colour is at least 4.5:1 against its surface; fills used only as
-  marks (turmeric, light stone) are at least 3:1.
+  tests/test_theme.py checks text at 4.5:1 and marks at 3:1 against their surfaces.
 - CSS: Streamlit chrome, the pantry-label KPI cards, freshness meters, shelves,
   the waste gauge, demand cards and empty states (see ui/components.py).
 - Plotly templates "forage_light" / "forage_dark": transparent background,
   hairline grid, one accent colour, DM Sans; used by every chart in ui/charts.py.
 """
 
+import tomllib
+from pathlib import Path
+
 import plotly.graph_objects as go
 import plotly.io as pio
 import streamlit as st
 
 VERSION = "3.0"
+ROOT = Path(__file__).resolve().parent.parent
 
-PALETTE = {
-    "light": {
-        "bg": "#F6F3EA", "card": "#FFFFFF", "text": "#1F2420", "muted": "#5C625B", "line": "#E4DFD2",
-        "line_strong": "#CFC8B6", "brand": "#2E6B4F", "brand_tint": "#E3EFE7", "logo": "#3F8763",
-        "fresh": "#2F7D4F", "fresh_text": "#2A6E45", "fresh_tint": "#D5EADC",
-        "soon": "#B7791F", "soon_text": "#8A5A12", "soon_tint": "#F5E2BC",
-        "gone": "#B84A32", "gone_text": "#9E3D28", "gone_tint": "#F3D3CA",
-        "stone": "#77736A", "stone_text": "#6A665D", "stone_tint": "#EFECE4",
-        "wood": "#C49A68", "wood_dark": "#8E6A41", "on_brand": "#FFFFFF", "grid": "#ECE8DD", "axis": "#CFC8B6",
-        # chart roles
-        "accent": "#2E6B4F", "context": "#A7A296", "second": "#B7791F",
-        "series": ["#2E6B4F", "#A7A296", "#B7791F"],
-        "diverging": ["#B84A32", "#F1EDE2", "#2E6B4F"], "text_on_strong": "#FFFFFF", "surface": "#F6F3EA",
-    },
-    "dark": {
-        "bg": "#161A17", "card": "#1F2420", "text": "#ECE8DD", "muted": "#A9AEA5", "line": "#323A34",
-        "line_strong": "#46504A", "brand": "#7CC29E", "brand_tint": "#22382B", "logo": "#3F8763",
-        "fresh": "#74C690", "fresh_text": "#86D3A0", "fresh_tint": "#284A35",
-        "soon": "#D99A3A", "soon_text": "#E2B160", "soon_tint": "#4A3819",
-        "gone": "#EE8A6E", "gone_text": "#F29C83", "gone_tint": "#4C2A21",
-        "stone": "#ADA89C", "stone_text": "#ADA89C", "stone_tint": "#2A302B",
-        "wood": "#7A5C3C", "wood_dark": "#56402A", "on_brand": "#161A17", "grid": "#2A302B", "axis": "#46504A",
-        "accent": "#7CC29E", "context": "#6E6A61", "second": "#D99A3A",
-        "series": ["#7CC29E", "#6E6A61", "#D99A3A"],
-        "diverging": ["#EE8A6E", "#2A302B", "#7CC29E"], "text_on_strong": "#161A17", "surface": "#161A17",
-    },
-}
+
+def palette_file() -> Path:
+    """The palette file named by theme.base in .streamlit/config.toml (a path from the project root)."""
+    config = tomllib.loads((ROOT / ".streamlit" / "config.toml").read_text(encoding="utf-8"))
+    base = config.get("theme", {}).get("base")
+    if not base or base in {"light", "dark"}:
+        raise RuntimeError("Set theme.base in .streamlit/config.toml to a palette file such as ui/themes/indigo.toml")
+    return ROOT / base
+
+
+def load_palette(path: Path) -> dict:
+    """{"light": tokens, "dark": tokens}: the file's [forage.<mode>] tokens plus the roles Streamlit also uses."""
+    data = tomllib.loads(path.read_text(encoding="utf-8"))
+    palette = {}
+    for name in ("light", "dark"):
+        streamlit_theme = data["theme"][name]
+        series = streamlit_theme["chartCategoricalColors"]
+        palette[name] = {**data["forage"][name], "bg": streamlit_theme["backgroundColor"],
+                         "text": streamlit_theme["textColor"], "line": streamlit_theme["borderColor"],
+                         "brand": streamlit_theme["primaryColor"], "series": series, "accent": series[0],
+                         "context": series[1]}
+    return palette
+
+
+PALETTE = load_palette(palette_file())
 FONT = "DM Sans, system-ui, -apple-system, Segoe UI, sans-serif"
 SERIF = "Fraunces, Georgia, 'Times New Roman', serif"
 HEIGHTS = {"small": 220, "medium": 280, "large": 340}
@@ -94,7 +96,7 @@ def plotly_template() -> str:
 # --- CSS ---------------------------------------------------------------------
 
 def _variables(p: dict) -> str:
-    keys = ["bg", "card", "text", "muted", "line", "line_strong", "brand", "brand_tint", "fresh", "fresh_text",
+    keys = ["bg", "card", "text", "muted", "line", "line_strong", "brand", "brand_hover", "brand_tint", "fresh", "fresh_text",
             "fresh_tint", "soon", "soon_text", "soon_tint", "gone", "gone_text", "gone_tint", "stone", "stone_text",
             "stone_tint", "wood", "wood_dark", "on_brand"]
     return " ".join(f"--fs-{key.replace('_', '-')}: {p[key]};" for key in keys)
@@ -130,6 +132,10 @@ hr { margin: 0.5rem 0 !important; border-color: var(--fs-line) !important; }
 [data-testid="stTabs"] [data-baseweb="tab"] p { font-weight: 600; }
 [data-testid="stBaseButton-primary"], [data-testid="stBaseButton-primary"] p,
 [data-testid="stBaseLinkButton-primary"], [data-testid="stBaseLinkButton-primary"] * { color: var(--fs-on-brand) !important; }
+@media (hover: hover) and (pointer: fine) {
+  [data-testid="stBaseButton-primary"]:hover, [data-testid="stBaseLinkButton-primary"]:hover {
+    background: var(--fs-brand-hover); border-color: var(--fs-brand-hover); }
+}
 [data-testid="stPlotlyChart"] { margin-top: -0.5rem; }
 
 /* ---------- Sidebar: brand, navigation, signed-in user ---------- */
@@ -378,6 +384,29 @@ KITCHEN_CSS = """
   .fg-cards { grid-template-columns: 1fr; }
 }
 """
+
+
+_JAR = ('<rect x="8.5" y="2.5" width="11" height="4" rx="1.5" fill="{logo}"/>'
+        '<path d="M8 8.5h12a3 3 0 0 1 3 3V22a3.5 3.5 0 0 1-3.5 3.5h-11A3.5 3.5 0 0 1 5 22V11.5a3 3 0 0 1 3-3z" '
+        'fill="none" stroke="{logo}" stroke-width="2"/>'
+        '<path d="M9.2 21.6c-.2-5 3.4-8.4 9.6-8.2.3 5.8-3.6 8.8-9.6 8.2z" fill="{logo}"/>'
+        '<path d="M10.2 20.8c2-2.4 4-4 6.6-5.4" fill="none" stroke="{logo_tint}" stroke-width="1.1" '
+        'stroke-linecap="round"/>')
+
+
+def icon_svg() -> str:
+    """The jar-and-leaf mark (favicon and collapsed-sidebar logo) in the palette's logo colours."""
+    return ('<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28" role="img" '
+            f'aria-label="FORAGE">{_JAR.format(**colors())}</svg>')
+
+
+def wordmark_svg() -> str:
+    """The mark followed by FORAGE in Fraunces, for the sidebar."""
+    p = colors()
+    return ('<svg xmlns="http://www.w3.org/2000/svg" width="164" height="32" viewBox="0 0 164 32" role="img" '
+            f'aria-label="FORAGE"><g transform="translate(0 2)">{_JAR.format(**p)}</g>'
+            '<text x="34" y="24" font-family="Fraunces, Georgia, \'Times New Roman\', serif" font-size="21" '
+            f'font-weight="700" letter-spacing="2.4" fill="{p["logo"]}">FORAGE</text></svg>')
 
 
 def apply_styles(*, kitchen: bool = False) -> None:

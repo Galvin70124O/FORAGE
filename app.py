@@ -14,7 +14,6 @@ import sys
 import streamlit as st
 
 PROJECT_ROOT = Path(__file__).resolve().parent
-ASSETS = PROJECT_ROOT / "assets"
 SRC_DIR = PROJECT_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
@@ -24,7 +23,7 @@ from kitchen import default_mode  # noqa: E402
 from services.data import SOURCES, data_as_of  # noqa: E402
 from services.session import personal_available, render_account, store, user_id  # noqa: E402
 from ui.kitchen import install_help, language_picker, t  # noqa: E402
-from ui.theme import VERSION, apply_styles  # noqa: E402
+from ui.theme import VERSION, apply_styles, icon_svg, wordmark_svg  # noqa: E402
 
 
 def legal_pages() -> list:
@@ -85,7 +84,7 @@ def account_block(text: str) -> None:
     """The signed-in user (or sign-in button) and the data note, at the bottom of the sidebar."""
     with st.container(key="fs-account"):
         render_account()
-        st.markdown(f'<div class="fg-footer">{text}<br>FORAGE {VERSION} · Fresh Shelf</div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="fg-footer">{text}<br>FORAGE {VERSION}</div>', unsafe_allow_html=True)
         with st.container(horizontal=True, key="fg-legal"):
             st.page_link("views/privacy.py", label=t("nav_privacy"))
             st.page_link("views/terms.py", label=t("nav_terms"))
@@ -117,9 +116,8 @@ def render_insights_sidebar(signed_in: bool) -> None:
 
 def main() -> None:
     # "auto": expanded on desktop, collapsed on phones (the native navigation closes itself after a tap).
-    st.set_page_config(page_title="FORAGE", page_icon=str(ASSETS / "forage_icon.svg"), layout="wide",
-                       initial_sidebar_state="auto")
-    st.logo(str(ASSETS / "forage_wordmark.svg"), icon_image=str(ASSETS / "forage_icon.svg"), size="large")
+    st.set_page_config(page_title="FORAGE", page_icon=icon_svg(), layout="wide", initial_sidebar_state="auto")
+    st.logo(wordmark_svg(), icon_image=icon_svg(), size="large")
     st.session_state.setdefault("source", "demo")
     signed_in = personal_available()
     kitchen = current_mode(signed_in) == "kitchen"
