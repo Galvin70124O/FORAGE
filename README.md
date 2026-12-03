@@ -88,14 +88,15 @@ tests/                     pytest suite
 
 ## Look and feel
 
-FORAGE looks like a spice market at night. Dark mode is the main one: roasted-coffee background, cocoa cards, oat
-text, saffron for primary buttons and links, chili for anything at risk (past date, waste, delete). Cinnamon draws
-borders and dividers. Cardamom green only ever means "fresh / OK" and turmeric means "use today". The light variant
-is label paper with charcoal text and the same saffron and chili. Titles and big numbers are in **Fraunces**, the
-rest in **DM Sans**, with tabular figures for quantities, ₹ and dates. Buttons, inputs and tabs have square
-corners; cards and tags have a 2 px corner. Every colour lives in `ui/themes/spice.toml`, which
-`.streamlit/config.toml` names in `theme.base`; `tests/test_theme.py` checks that text is at least 4.5:1 against
-its background in light and dark mode. Dark mode follows the device setting.
+The theme is called Spice market and was designed dark first: roasted-coffee background, cocoa cards and oat text.
+Primary buttons are saffron, and chili marks anything at risk, such as a past date or wasted food. Cinnamon draws
+borders and dividers. Cardamom green is used only for "fresh / OK" and turmeric only for "use today". The light
+variant has a label-paper background, charcoal text and a darker saffron for text so it stays readable. Titles and
+big numbers are set in Fraunces and everything else in DM Sans, with tabular figures for quantities, ₹ and dates.
+Buttons, inputs and tabs have square corners; cards and tags have 2 px corners. Every colour lives in
+`ui/themes/spice.toml`, which `.streamlit/config.toml` names in `theme.base`; `tests/test_theme.py` checks that
+text is at least 4.5:1 against its background in light and dark mode. The app follows the device's light or dark
+setting.
 
 | Piece | Where |
 | --- | --- |
