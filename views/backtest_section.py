@@ -3,6 +3,7 @@
 import pandas as pd
 import streamlit as st
 
+from kitchen import indian_number
 from ui import charts
 from ui.components import kpi_row, number, rupees, table
 
@@ -24,14 +25,14 @@ def render(summary: pd.DataFrame, days: int, *, reference: float | None = None, 
     kpi_row([
         ("Waste, recorded purchases", f"{recorded['Waste_Pct']:.1f}%"),
         (f"Waste, {plan.name}", f"{plan['Waste_Pct']:.1f}%"),
-        ("₹ saved" + (" (illustrative)" if illustrative else ""), f"₹{saved:,.0f}",
+        ("₹ saved" + (" (illustrative)" if illustrative else ""), f"₹{indian_number(saved)}",
          f"Over the {days}-day test period{rupee_note}."),
         ("Stock-out food-days", f"{plan['Stockout_Pct']:.0f}%",
          f"Days on which some demand could not be met; {plan['Unmet_Pct']:.1f}% of all demand went unmet."),
     ])
     st.markdown(
         f"**What this means:** a household following {plan.name} would have wasted {plan['Waste_Pct']:.1f}% of what "
-        f"it bought instead of {recorded['Waste_Pct']:.1f}%, saving ₹{saved:,.0f} over {days} days{rupee_note}. The "
+        f"it bought instead of {recorded['Waste_Pct']:.1f}%, saving ₹{indian_number(saved)} over {days} days{rupee_note}. The "
         f"cost is running short of something on {plan['Stockout_Pct']:.0f}% of food-days ({plan['Unmet_Pct']:.1f}% "
         "of total demand), so in practice a small safety margin would be added to the forecast.")
     chart_data = summary.reset_index()

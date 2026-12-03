@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import pandas as pd
 
+from kitchen import indian_number
 from services.overview import _delta, _month_label, month_rate
 from ui.components import fmt_qty
 
@@ -57,15 +58,15 @@ def label_items(labels: dict, *, illustrative: bool) -> list[tuple]:
     note = " Illustrative (synthetic prices)." if illustrative else ""
 
     def money(key):
-        return _delta(now[key], before[key], "₹{:+,.0f} vs last month") if has_before else None
+        return _delta(now[key], before[key], "₹{} vs last month") if has_before else None
 
     return [
-        ("Purchased", f"₹{now['spent']:,.0f}", "Total paid for food bought this month." + note, money("spent"), "off"),
-        ("Consumed", f"₹{now['eaten']:,.0f}", "Food eaten this month × each food's median price per unit." + note,
+        ("Purchased", f"₹{indian_number(now['spent'])}", "Total paid for food bought this month." + note, money("spent"), "off"),
+        ("Consumed", f"₹{indian_number(now['eaten'])}", "Food eaten this month × each food's median price per unit." + note,
          money("eaten"), "off"),
         ("Wasted", "–" if pd.isna(now["rate"]) else f"{now['rate']:.1f}%", "Share of food thrown away this month.",
          _delta(now["rate"], before["rate"], "{:+.1f} pts vs last month") if has_before else None, "inverse"),
-        ("Money lost", f"₹{now['lost']:,.0f}", "Food thrown away × each food's median price per unit." + note,
+        ("Money lost", f"₹{indian_number(now['lost'])}", "Food thrown away × each food's median price per unit." + note,
          money("lost"), "inverse"),
     ]
 

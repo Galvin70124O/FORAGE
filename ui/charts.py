@@ -169,6 +169,8 @@ def line(data: pd.DataFrame, x: str, y: str, *, y_title: str, x_title: str | Non
 
 def _fmt(value: float, d3: str) -> str:
     """The few d3 number formats used here, in Python (for direct labels)."""
+    # shortcut: d3 and Plotly group in threes, so a ₹ axis, hover or label past ₹1,00,000 reads ₹126,765, not
+    # ₹1,26,765; every ₹ chart value is below a lakh today (largest ₹78,443). Past that, pass ticktext/customdata.
     spec = d3.replace("~", "")
     try:
         return format(value, spec)

@@ -3,6 +3,7 @@
 import pandas as pd
 import streamlit as st
 
+from kitchen import indian_number
 from stats import describe_strength
 from ui import charts
 from ui.components import (
@@ -75,7 +76,7 @@ elif df is not None:
     illustrative = source == "demo"
     rupee_label = "₹ wasted (illustrative)" if illustrative else "₹ wasted"
     kpi_row([
-        (rupee_label, f"₹{rupees['total']:,.0f}",
+        (rupee_label, f"₹{indian_number(rupees['total'])}",
          "Wasted quantity × the food's median price per unit (total price ÷ quantity bought)."
          + (" Illustrative: the demo prices are synthetic." if illustrative else "")),
         ("Waste rate", fmt_pct(headline["rate"]), "Mean of the food-level rates (wasted ÷ purchased). "
@@ -102,7 +103,7 @@ elif df is not None:
             peak = monthly.idxmax()
             charts.line(monthly.rename_axis("Month").reset_index(), "Month", "Rupees", x_title=None,
                         y_title="₹ wasted", y_format=",.0f", x_format="%b %Y", label_last=True, height=200,
-                        title=f"Waste peaked in {peak:%B} at ₹{monthly.max():,.0f}",
+                        title=f"Waste peaked in {peak:%B} at ₹{indian_number(monthly.max())}",
                         subtitle=f"₹ wasted per month · {note}")
         with right:
             by_category = rupees["by_category"]

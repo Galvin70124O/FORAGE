@@ -3,7 +3,7 @@
 import pandas as pd
 import streamlit as st
 
-from kitchen import amount_text, round_rupees, shopping_items
+from kitchen import amount_text, indian_number, round_rupees, shopping_items
 from pantry import (
     analysis_frame,
     buy_list,
@@ -71,7 +71,7 @@ if unlocked("buy_list", cover)[0]:
         for row in risk[~risk["Food"].isin(already)].itertuples():
             value = round_rupees(row.Value) if pd.notna(row.Value) and row.Value > 0 else 0
             days = float((row.Expiry - today).days) if pd.notna(row.Expiry) else None
-            cards.append(use_first_card(row.Food, days, t("risk_note", amount=f"{value:,}") if value
+            cards.append(use_first_card(row.Food, days, t("risk_note", amount=indian_number(value)) if value
                                         else t("risk_note_plain")))
 if cards:
     food_cards(cards)
@@ -118,8 +118,8 @@ with month_box:
         st.write(t("month_quiet"))  # nothing logged this month: one friendly line instead of "₹0" figures
     else:
         if show_waste:
-            st.write(t("wasted_month", amount=f"{round_rupees(wasted):,}") if wasted >= 5 else t("no_waste_month"))
-        st.write(t("spent_month", amount=f"{spent:,.0f}"))
+            st.write(t("wasted_month", amount=indian_number(round_rupees(wasted))) if wasted >= 5 else t("no_waste_month"))
+        st.write(t("spent_month", amount=indian_number(spent)))
     if checks.empty:
         st.caption(t("no_check_yet"))
     else:

@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
-from kitchen import amount_text
+from kitchen import amount_text, indian_number
 from waste import food_waste, rupee_summary
 
 
@@ -32,8 +32,8 @@ def _delta(now: float, before: float, fmt: str) -> str | None:
     if pd.isna(now) or pd.isna(before):
         return None
     change = now - before
-    if fmt.startswith("₹"):
-        return ("+" if change >= 0 else "-") + "₹" + fmt[1:].replace("{:+", "{:").format(abs(change))
+    if fmt.startswith("₹{}"):
+        return ("+" if change >= 0 else "-") + "₹" + indian_number(abs(change)) + fmt[3:]
     return fmt.format(change)
 
 
@@ -65,9 +65,9 @@ def demo_dashboard() -> dict:
     month_ago = flagged[(flagged["Date"] > end - pd.Timedelta(days=35)) & (flagged["Date"] <= end - pd.Timedelta(days=28))]
     at_risk, at_risk_before = int((last_week["Score"] >= threshold).sum()), int((month_ago["Score"] >= threshold).sum())
     kpis = [
-        (f"₹ wasted, {_month_label(now)}", f"₹{monthly.iloc[-1]:,.0f}",
+        (f"₹ wasted, {_month_label(now)}", f"₹{indian_number(monthly.iloc[-1])}",
          "Illustrative (synthetic prices): wasted quantity × median price per unit.",
-         _delta(monthly.iloc[-1], monthly.iloc[-2], "₹{:+,.0f} vs last month"), "inverse"),
+         _delta(monthly.iloc[-1], monthly.iloc[-2], "₹{} vs last month"), "inverse"),
         ("Waste rate", f"{rate_now:.1f}%", "Wasted ÷ purchased per food, averaged across foods, this month.",
          _delta(rate_now, rate_before, "{:+.1f} pts vs last month"), "inverse"),
         ("Items at risk this week", f"{at_risk}", "Purchases in the last 7 days that the waste-risk model flags "
@@ -121,8 +121,8 @@ def personal_dashboard(purchases: pd.DataFrame, checks: pd.DataFrame) -> dict:
         return accuracy(part["Actual"], part["4-period average"]) if not part.empty else float("nan")
     acc_now, acc_before = month_accuracy(now), month_accuracy(before)
     kpis = [
-        (f"₹ wasted, {_month_label(now)}", f"₹{month_sum(now):,.0f}", "Thrown away at pantry checks × your price per unit.",
-         _delta(month_sum(now), month_sum(before), "₹{:+,.0f} vs last month"), "inverse"),
+        (f"₹ wasted, {_month_label(now)}", f"₹{indian_number(month_sum(now))}", "Thrown away at pantry checks × your price per unit.",
+         _delta(month_sum(now), month_sum(before), "₹{} vs last month"), "inverse"),
         ("Waste rate", "–" if pd.isna(month_waste(now)) else f"{month_waste(now):.1f}%",
          "Thrown away ÷ food available, periods ending this month.",
          _delta(month_waste(now), month_waste(before), "{:+.1f} pts vs last month"), "inverse"),

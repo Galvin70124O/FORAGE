@@ -8,6 +8,7 @@ between that and what people say in a kitchen ("½ kg", "1 litre", "2 packets").
 from __future__ import annotations
 
 import math
+import re
 from urllib.parse import quote
 
 import pandas as pd
@@ -199,6 +200,15 @@ def whatsapp_link(text: str) -> str:
 def default_mode(signed_in: bool) -> str:
     """Signed-in people land in the Kitchen; visitors (and the viva demo) land on Project insights."""
     return "kitchen" if signed_in else "insights"
+
+
+def indian_number(value: float) -> str:
+    """A whole number grouped the Indian way, for ₹ amounts: 126765 -> '1,26,765', -2233 -> '-2,233'."""
+    whole = round(float(value))
+    digits = str(abs(whole))
+    head, tail = digits[:-3], digits[-3:]
+    grouped = re.sub(r"(\d)(?=(\d{2})+$)", r"\1,", head) + "," + tail if head else tail
+    return ("-" if whole < 0 else "") + grouped
 
 
 def round_rupees(value: float) -> int:

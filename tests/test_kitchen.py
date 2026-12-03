@@ -106,6 +106,27 @@ def test_default_mode_and_rupee_rounding():
     assert kitchen.round_rupees(1234) == 1250
 
 
+def test_rupee_amounts_use_indian_grouping():
+    values = (0, 999, 999.6, 1000, 99999, 100000, 126765, 12345678, -2233)
+    assert [kitchen.indian_number(v) for v in values] == \
+        ["0", "999", "1,000", "1,000", "99,999", "1,00,000", "1,26,765", "1,23,45,678", "-2,233"]
+
+
+def test_signed_rupee_change_puts_the_sign_before_the_symbol():
+    from services.overview import _delta
+    assert _delta(128765, 2000, "₹{} vs last month") == "+₹1,26,765 vs last month"
+    assert _delta(0, 2233, "₹{} vs last month") == "-₹2,233 vs last month"
+
+
+def test_no_rupee_amount_is_formatted_with_western_grouping():
+    """Every ₹ shown as text goes through kitchen.indian_number (₹1,26,765, not ₹126,765)."""
+    western = re.compile(r"₹\{[^}]*:[+]?,|₹\{:\+,|amount=f\"\{[^}]*:,")
+    offenders = [f"{path.relative_to(ROOT)}:{n}" for folder in ("views", "services", "ui", "src")
+                 for path in (ROOT / folder).glob("*.py")
+                 for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1) if western.search(line)]
+    assert offenders == []
+
+
 # --- translations ------------------------------------------------------------------------
 def test_every_string_has_every_language_with_the_same_placeholders():
     for key, entry in STRINGS.items():

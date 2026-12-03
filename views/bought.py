@@ -9,6 +9,7 @@ from kitchen import (
     amount_text,
     frequent_foods,
     guess,
+    indian_number,
     last_purchase,
     last_week,
     preset_for,
@@ -137,7 +138,7 @@ if food:
         else:
             db.add_purchase(uid, day, food, float(quantity), unit_saved, float(price) if price > 0 else None,
                             category=category, shelf_life_days=int(shelf) if shelf else None)
-            success(t("saved_purchase", food=food, amount=amount_label, price=f", ₹{price:,.0f}" if price else ""))
+            success(t("saved_purchase", food=food, amount=amount_label, price=f", ₹{indian_number(price)}" if price else ""))
             choose(None)
             st.rerun()
 
@@ -180,6 +181,6 @@ if not buys.empty:
     for _, row in recent.iterrows():
         when = (t("today") if row["date"] == today else t("yesterday") if row["date"] == today - pd.Timedelta(days=1)
                 else fmt_date(row["date"]))
-        price = f", ₹{row['total_price']:,.0f}" if pd.notna(row["total_price"]) else ""
+        price = f", ₹{indian_number(row['total_price'])}" if pd.notna(row["total_price"]) else ""
         lines.append(f"- {when}: **{row['food']}**, {describe(row)}{price}")
     st.markdown("\n".join(lines))

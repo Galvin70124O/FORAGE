@@ -400,6 +400,8 @@ def quantity(label: str, help: str | None = None, **options):
 
 def rupees(label: str, help: str | None = None, **options):
     """₹ amounts in whole rupees with thousands separators, as in the KPI cards: ₹21,923."""
+    # shortcut: printf grouping is Western (₹126,765), same as Indian below ₹1,00,000, which every table value is
+    # today (largest: ₹39,786); switch to a text column of kitchen.indian_number if one can pass a lakh.
     return st.column_config.NumberColumn(label, format="₹%,.0f", help=help, **options)
 
 

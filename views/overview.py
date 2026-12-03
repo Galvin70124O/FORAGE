@@ -5,6 +5,7 @@ from html import escape
 import pandas as pd
 import streamlit as st
 
+from kitchen import indian_number
 from services.data import SOURCES
 from ui import charts
 from ui.components import (
@@ -51,10 +52,10 @@ def action_list(actions: list[dict], empty: str) -> None:
 def waste_trend(monthly: pd.Series, note: str) -> None:
     if len(monthly) >= 2:
         change = (monthly.iloc[-1] - monthly.iloc[-2]) / monthly.iloc[-2] * 100 if monthly.iloc[-2] else 0
-        title = (f"₹{monthly.iloc[-1]:,.0f} wasted in {monthly.index[-1]:%b}, "
+        title = (f"₹{indian_number(monthly.iloc[-1])} wasted in {monthly.index[-1]:%b}, "
                  f"{abs(change):.0f}% {'less' if change < 0 else 'more'} than {monthly.index[-2]:%b}")
     else:
-        title = f"₹{monthly.sum():,.0f} wasted so far"
+        title = f"₹{indian_number(monthly.sum())} wasted so far"
     charts.line(monthly.rename_axis("Month").reset_index(), "Month", "Rupees", x_title=None, y_title="₹ wasted",
                 y_format=",.0f", x_format="%b %Y", title=title, subtitle=f"₹ wasted per month · {note}",
                 label_last=True, height=200)
