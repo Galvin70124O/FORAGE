@@ -10,7 +10,7 @@ from services.personal import purchases as personal_purchases
 from services.personal import require_user
 from ui.components import empty_state, section
 from ui.icons import material
-from ui.kitchen import flash, food_card, food_cards, page_title, t
+from ui.kitchen import flash, food_card, food_cards, lang, page_title, t
 
 page_title("nav_shopping", "shop_purpose")
 db, uid = require_user()
@@ -30,7 +30,7 @@ if not shown:
     st.stop()
 
 stock = expected_stock(buys, checks, today)
-items, enough = shopping_items(buy_list(stock, stock_batches(buys, stock), today, 7))
+items, enough = shopping_items(buy_list(stock, stock_batches(buys, stock), today, 7), lang())
 # The list is worked out from the pantry, so "Clear ticked items" hides them for this visit; no data changes.
 cleared = st.session_state.setdefault("k_cleared", set())
 ticked = [food for food, _ in items if food not in cleared and st.session_state.get(f"k_got_{food}")]

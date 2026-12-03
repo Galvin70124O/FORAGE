@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
     (1.2, "kg", "1½ kg", 1.5), (0.3, "L", "½ litre", 0.5), (1.6, "L", "2 litres", 2.0), (1.0, "L", "1 litre", 1.0),
     (120, "g", "150 g", 150.0), (1300, "g", "1½ kg", 1500.0), (0.3, "dozen", "½ dozen", 0.5),
     (1.1, "dozen", "1½ dozen", 1.5), (2.3, "loaf", "3 loaves", 3.0), (0.6, "pack", "1 packet", 1.0),
-    (2.0, "piece", "2 pieces", 2.0), (1.0, "bunch", "1 bunch", 1.0), (2.2, None, "3", 3.0),
+    (2.0, "piece", "2 pieces", 2.0), (1.0, "bunch", "1 bunch", 1.0), (2.2, None, "3 items", 3.0), (0.4, "unit", "1 item", 1.0),
 ])
 def test_everyday_amount_rounds_up_to_something_you_can_buy(quantity, unit, label, rounded):
     assert kitchen.everyday_amount(quantity, unit) == (label, rounded)
@@ -190,6 +190,21 @@ def test_food_card_chip_uses_the_insights_freshness_thresholds_and_always_has_te
 ])
 def test_amount_text_reads_as_an_everyday_amount(quantity, unit, food, expected):
     assert kitchen.amount_text(quantity, unit, food) == expected
+
+
+@pytest.mark.parametrize("lang, three, none, one", [
+    ("en", "3 items", "0 items", "1 item"),
+    ("hi", "3 वस्तुएँ", "0 वस्तुएँ", "1 वस्तु"),
+    ("ta", "3 பொருட்கள்", "0 பொருட்கள்", "1 பொருள்"),
+])
+def test_foods_counted_in_units_read_as_items_in_each_language(lang, three, none, one):
+    """'Oats 3' / 'Oats 0' on Shopping and Pantry check: a bare number says nothing about what is counted."""
+    assert kitchen.amount_text(3, "unit", "Oats", lang=lang) == three
+    assert kitchen.amount_text(0, "unit", "Oats", lang=lang) == none
+    assert kitchen.amount_text(1, None, lang=lang) == one
+    assert kitchen.everyday_amount(2.2, "unit", lang=lang) == (three, 3.0)
+    plan = pd.DataFrame({"Food": ["Oats"], "Unit": ["unit"], "Buy": [3.0], "Need": [3.0]})
+    assert kitchen.shopping_items(plan, lang=lang) == ([("Oats", three)], [])
 
 
 def test_food_icons_follow_the_category_with_a_generic_fallback():

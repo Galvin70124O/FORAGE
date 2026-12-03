@@ -16,7 +16,7 @@ from services import personal
 from services.personal import require_user, saved, toast_pending
 from ui.components import empty_state, section
 from ui.icons import material
-from ui.kitchen import category_name, freshness_chip, page_title, t
+from ui.kitchen import category_name, freshness_chip, lang, page_title, t
 
 page_title("nav_pantry", "pantry_purpose")
 db, uid = require_user()
@@ -53,8 +53,8 @@ def problem(food: str, left: float, wasted: float) -> str | None:
     available = available_for(food)
     if left + wasted > available + TOLERANCE:
         unit = units.get(food) or ""
-        return t("too_much", food=food, left=amount_text(left, unit, food), wasted=amount_text(wasted, unit, food),
-                 available=amount_text(available, unit, food))
+        return t("too_much", food=food, left=amount_text(left, unit, food, lang()),
+                 wasted=amount_text(wasted, unit, food, lang()), available=amount_text(available, unit, food, lang()))
     return None
 
 
@@ -63,7 +63,7 @@ def save(food: str, left: float, wasted: float) -> bool:
         st.error(message)
         return False
     db.add_check(uid, day, food, float(left), float(wasted))
-    saved(t("saved_check", food=food, left=amount_text(left, units.get(food), food)))
+    saved(t("saved_check", food=food, left=amount_text(left, units.get(food), food, lang())))
     return True
 
 
@@ -72,7 +72,7 @@ def card(food: str, key: str) -> bool:
     unit = units.get(food) or ""
     available = available_for(food)
     st.subheader(food)
-    st.caption(t("full_is", amount=amount_text(available, unit, food)))
+    st.caption(t("full_is", amount=amount_text(available, unit, food, lang())))
     waste = st.segmented_control(t("thrown_q"), list(WASTE_LEVELS), default="nothing", required=True,
                                  format_func=lambda w: t(f"waste_{w}"), key=f"{key}_waste_{food}")
     st.markdown(f"**{t('how_much_left')}**")
@@ -141,7 +141,7 @@ for g, (group, foods) in enumerate(sorted(groups.items())):
                     st.rerun()
                 left, expected = expiry.get(food, pd.NaT), float(by_food.at[food, "Expected"])
                 chip = freshness_chip(float((left - day).days) if pd.notna(left) else None) if expected > 0 else ""
-                st.html(f'<div class="fg-card-meta"><span>{escape(amount_text(expected, units.get(food), food))}'
+                st.html(f'<div class="fg-card-meta"><span>{escape(amount_text(expected, units.get(food), food, lang()))}'
                         f'</span>{chip}</div>')  # nothing left: no chip (nothing to go off)
     if selected in foods and card(selected, "one"):
         st.session_state["k_check_food"] = None

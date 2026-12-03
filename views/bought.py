@@ -20,7 +20,7 @@ from services.personal import foods as cached_foods
 from services.personal import purchases as cached_purchases
 from services.personal import require_user
 from ui.components import fit_height, fmt_date, quantity, rupees, section
-from ui.kitchen import flash, page_title, success, t, tiles
+from ui.kitchen import flash, lang, page_title, success, t, tiles
 
 page_title("nav_bought", "bought_purpose")
 db, uid = require_user()
@@ -32,7 +32,9 @@ known_units = dict(zip(foods["name"], foods["unit"])) if not foods.empty else {}
 
 
 def describe(row) -> str:
-    return f"{preset_for(row['unit'], row['quantity']) or amount_text(row['quantity'], row['unit'], row['food'])}"
+    counted = pd.isna(row["unit"]) or row["unit"] in ("", "unit")  # a bare count reads "3 items", not "3"
+    preset = None if counted else preset_for(row["unit"], row["quantity"])
+    return preset or amount_text(row["quantity"], None if counted else row["unit"], row["food"], lang())
 
 
 def search_key() -> str:
@@ -128,9 +130,10 @@ if food:
 
     if st.button(t("save"), type="primary", width="stretch", key="k_save"):
         if custom > 0:
-            quantity, unit_saved, amount_label = custom, custom_unit, amount_text(custom, custom_unit, food)
+            quantity, unit_saved, amount_label = custom, custom_unit, amount_text(custom, custom_unit, food, lang())
         elif choice:
-            quantity, unit_saved, amount_label = dict(options)[choice], unit, choice
+            quantity, unit_saved = dict(options)[choice], unit
+            amount_label = amount_text(quantity, unit, food, lang()) if unit == "unit" else choice
         else:
             quantity = 0.0
         if quantity <= 0:

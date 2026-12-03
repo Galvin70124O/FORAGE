@@ -172,6 +172,9 @@ STRINGS: dict[str, dict[str, str]] = {
     "other_amount": {"en": "Other amount", "hi": "दूसरी मात्रा", "ta": "வேறு அளவு"},
     "amount": {"en": "Amount", "hi": "मात्रा", "ta": "அளவு"},
     "unit": {"en": "Unit", "hi": "इकाई", "ta": "அலகு"},
+    # what a food bought by the "unit" is counted in: "3 items" (amounts otherwise keep English unit names)
+    "item_one": {"en": "item", "hi": "वस्तु", "ta": "பொருள்"},
+    "item_many": {"en": "items", "hi": "वस्तुएँ", "ta": "பொருட்கள்"},
     "price_paid": {"en": "Price paid (₹, optional)", "hi": "कीमत (₹, ज़रूरी नहीं)", "ta": "செலுத்திய விலை (₹, விருப்பம்)"},
     "price_help": {"en": "The total you paid for this, not the price per kg.",
                    "hi": "इसके लिए कुल कितने दिए, प्रति किलो की कीमत नहीं।",

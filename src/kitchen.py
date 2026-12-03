@@ -13,7 +13,9 @@ from urllib.parse import quote
 
 import pandas as pd
 
-UNITS = ["kg", "g", "L", "ml", "piece", "dozen", "loaf", "pack", "bunch", "unit"]
+from i18n import translate
+
+UNITS =["kg", "g", "L", "ml", "piece", "dozen", "loaf", "pack", "bunch", "unit"]
 CATEGORIES = ["Dairy", "Vegetables", "Fruits", "Grains", "Pulses", "Bakery", "Protein", "Snacks", "Essentials", "Other"]
 
 # Everyday choices per base unit: (label, quantity in the base unit).
@@ -82,7 +84,12 @@ def _plural(count: float, one: str, many: str) -> str:
     return one if count <= 1 else many
 
 
-def everyday_amount(quantity: float, unit: str | None) -> tuple[str, float]:
+def _items(lang: str) -> tuple[str, str]:
+    """('item', 'items') in the reader's language, for foods bought by the "unit"."""
+    return translate("item_one", lang), translate("item_many", lang)
+
+
+def everyday_amount(quantity: float, unit: str | None, lang: str = "en") -> tuple[str, float]:
     """Round a needed quantity UP to an amount you can buy, as (label, quantity in the base unit)."""
     quantity = max(float(quantity), 0.0)
     unit = unit or "unit"
@@ -109,11 +116,11 @@ def everyday_amount(quantity: float, unit: str | None) -> tuple[str, float]:
              "bunch": ("bunch", "bunches")}
     if unit in names:
         return f"{rounded:.0f} {_plural(rounded, *names[unit])}", rounded
-    return f"{rounded:.0f}", rounded
+    return f"{rounded:.0f} {_plural(rounded, *_items(lang))}", rounded
 
 
 COUNT_NAMES = {"piece": ("piece", "pieces"), "loaf": ("loaf", "loaves"), "pack": ("packet", "packets"),
-               "bunch": ("bunch", "bunches"), "unit": ("", "")}
+               "bunch": ("bunch", "bunches")}
 # Foods bought by the dozen that read better by name ("about 1 banana"); any other dozen food reads in pieces.
 DOZEN_NAMES = {"egg": ("egg", "eggs"), "eggs": ("egg", "eggs"), "banana": ("banana", "bananas"),
                "bananas": ("banana", "bananas")}
@@ -132,7 +139,7 @@ def _counted(value: float, one: str, many: str, step: float, *, mark_rounded: bo
     return f"{prefix}{shown} {one if rounded <= 1 else many}".strip()
 
 
-def amount_text(quantity: float, unit: str | None, food: str | None = None) -> str:
+def amount_text(quantity: float, unit: str | None, food: str | None = None, lang: str = "en") -> str:
     """A stored amount in everyday words, without rounding up: '120 g', '6 eggs', 'about 1 banana' (a dozen
     food in pieces), '½ packet'. 'about' marks a rounded count."""
     quantity = max(float(quantity), 0.0)
@@ -142,8 +149,10 @@ def amount_text(quantity: float, unit: str | None, food: str | None = None) -> s
     if unit in ("kg", "L") and 0 < quantity < 1:  # nothing left reads "0 L", not "0 ml"
         small = "g" if unit == "kg" else "ml"
         return _counted(quantity * 1000, small, small, 1, mark_rounded=False)
-    if unit in COUNT_NAMES or not unit:
-        return _counted(quantity, *COUNT_NAMES.get(unit or "unit"), 0.25)
+    if unit in COUNT_NAMES:
+        return _counted(quantity, *COUNT_NAMES[unit], 0.25)
+    if unit in (None, "", "unit"):
+        return _counted(quantity, *_items(lang), 0.25)
     shown = _fraction(quantity) if abs(quantity * 4 - round(quantity * 4)) < 1e-6 else f"{quantity:.2f}".rstrip("0").rstrip(".")
     return f"{shown} {unit}"
 
@@ -181,10 +190,10 @@ def frequent_foods(purchases: pd.DataFrame, n: int = 9) -> list[str]:
     return (bought + [food for food in STARTER_FOODS if _key(food) not in seen])[:n]
 
 
-def shopping_items(plan: pd.DataFrame) -> tuple[list[tuple[str, str]], list[str]]:
+def shopping_items(plan: pd.DataFrame, lang: str = "en") -> tuple[list[tuple[str, str]], list[str]]:
     """([(food, everyday amount)], [foods you have enough of]) from pantry.buy_list."""
     to_buy = plan[plan["Buy"] > 0].sort_values("Food")
-    items = [(row.Food, everyday_amount(row.Buy, row.Unit)[0]) for row in to_buy.itertuples()]
+    items = [(row.Food, everyday_amount(row.Buy, row.Unit, lang)[0]) for row in to_buy.itertuples()]
     enough = plan[(plan["Buy"] <= 0) & (plan["Need"] > 0)]["Food"].sort_values().tolist()
     return items, enough
 
