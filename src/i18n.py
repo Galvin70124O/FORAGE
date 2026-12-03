@@ -305,6 +305,10 @@ STRINGS: dict[str, dict[str, str]] = {
                         "வாங்கக்கூடிய அளவுக்கு உயர்த்தப்பட்டது."},
     "nothing_to_buy": {"en": "Nothing to buy this week.", "hi": "इस हफ़्ते कुछ नहीं खरीदना।",
                        "ta": "இந்த வாரம் எதுவும் வாங்க வேண்டாம்."},
+    "clear_ticked": {"en": "Clear ticked items ({n})", "hi": "टिक की हुई चीज़ें हटाएँ ({n})",
+                     "ta": "டிக் செய்தவற்றை அகற்று ({n})"},
+    "list_cleared": {"en": "Everything on the list is ticked off.", "hi": "सूची की हर चीज़ हो गई।",
+                     "ta": "பட்டியலில் உள்ள அனைத்தும் முடிந்தது."},
     "do_pantry_check": {"en": "Do a pantry check", "hi": "रसोई जाँच करें", "ta": "சமையலறை சரிபார்ப்பு செய்"},
 
     # --- my data ---------------------------------------------------------------

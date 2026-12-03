@@ -31,16 +31,31 @@ if not shown:
 
 stock = expected_stock(buys, checks, today)
 items, enough = shopping_items(buy_list(stock, stock_batches(buys, stock), today, 7))
+# The list is worked out from the pantry, so "Clear ticked items" hides them for this visit; no data changes.
+cleared = st.session_state.setdefault("k_cleared", set())
+ticked = [food for food, _ in items if food not in cleared and st.session_state.get(f"k_got_{food}")]
+
+
+def clear_ticked() -> None:
+    cleared.update(ticked)
+    for food in ticked:
+        st.session_state.pop(f"k_got_{food}", None)
+
+
+all_cleared = bool(items) and all(food in cleared for food, _ in items)
+items = [(food, amount) for food, amount in items if food not in cleared]
 
 categories = stock.set_index("Food")["Category"].to_dict() if not stock.empty else {}
 section(t("buy_these"))
 if not items:
-    st.write(t("nothing_to_buy"))
+    st.write(t("list_cleared") if all_cleared else t("nothing_to_buy"))
 with st.container(horizontal=True, key="fg-cardrow-shop"):
     for i, (food, amount) in enumerate(items):
         with st.container(border=True, key=f"fg-wcard-shop-{i}"):
             st.checkbox(f"{material(categories.get(food))} **{food}**", key=f"k_got_{food}")
             st.caption(amount)
+if ticked:
+    st.button(t("clear_ticked", n=len(ticked)), on_click=clear_ticked, icon=":material/done_all:", key="k_clear_ticked")
 st.caption(t("list_note"))
 if not reliable:
     weeks = weeks_to_go("weeks", 3 - cover.get("weeks", 0), cover)

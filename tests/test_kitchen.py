@@ -478,3 +478,26 @@ def test_delete_all_purchases_needs_the_count_typed_and_can_be_undone(signed_in)
     assert any(translate("deleted_purchases", "en", n=1) in m.value for m in signed_in.markdown)
     _button(signed_in, translate("undo", "en")).click().run()
     assert db.purchases(uid)[["food", "total_price"]].values.tolist() == [["Milk", 60.0]]
+
+
+def test_clear_ticked_items_hides_them_from_the_list_and_the_shared_text(local_app):
+    local_app.session_state["onboarded"] = True
+    local_app.run()
+    uid, db = local_app.session_state["user_id"], _store()
+    today = pd.Timestamp.today().normalize()
+    for weeks_ago in (4, 3, 2, 1):  # a month of buying and finishing milk and bread: enough to unlock the list
+        day = today - pd.Timedelta(weeks=weeks_ago)
+        for food, unit in (("Milk", "L"), ("Bread", "loaf")):
+            db.add_purchase(uid, day, food, 2.0, unit, 60.0)
+            db.add_check(uid, day + pd.Timedelta(days=6), food, 0.0, 0.0)
+    _fresh_reads()
+    local_app.switch_page("views/shopping.py").run()
+    assert not local_app.exception
+    boxes = {box.key: box for box in local_app.checkbox}
+    assert {"k_got_Milk", "k_got_Bread"} <= set(boxes)
+    boxes["k_got_Milk"].check().run()
+    _button(local_app, translate("clear_ticked", "en", n=1)).click().run()
+    assert not local_app.exception
+    keys = {box.key for box in local_app.checkbox}
+    assert "k_got_Milk" not in keys and "k_got_Bread" in keys
+    assert all("Milk" not in code.value for code in local_app.code)
