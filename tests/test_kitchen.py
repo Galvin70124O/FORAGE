@@ -159,6 +159,7 @@ def test_food_card_chip_uses_the_insights_freshness_thresholds_and_always_has_te
     (0.5, "dozen", "Mango", "6 pieces"),  # a dozen food without a known plural
     (0.0, "dozen", "Eggs", "0 eggs"),
     (0.12, "kg", None, "120 g"),
+    (0.0, "L", "Milk", "0 L"),  # nothing left: not "0 ml"
     (0.0003, "kg", None, "less than 1 g"),
     (0.4, "pack", None, "less than 1 packet"),
     (0.5, "pack", None, "½ packet"),

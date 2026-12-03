@@ -138,7 +138,7 @@ def amount_text(quantity: float, unit: str | None, food: str | None = None) -> s
     if unit == "dozen":
         one, many = DOZEN_NAMES.get(_key(food or ""), ("piece", "pieces"))
         return _counted(quantity * 12, one, many, 1)
-    if unit in ("kg", "L") and quantity < 1:
+    if unit in ("kg", "L") and 0 < quantity < 1:  # nothing left reads "0 L", not "0 ml"
         small = "g" if unit == "kg" else "ml"
         return _counted(quantity * 1000, small, small, 1, mark_rounded=False)
     if unit in COUNT_NAMES or not unit:
