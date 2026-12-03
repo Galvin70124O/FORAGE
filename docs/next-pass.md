@@ -38,7 +38,8 @@ run the tests, show `git diff --cached`, wait for an OK, then commit.
   font plus a "Copy list" button (keep Send on WhatsApp); drop "copy button on the right" from `share_help`.
   Waste & Expiry: move the monospace formulas and the long methods paragraph into the Methods expander as
   plain text (audit row 18).
-- [ ] **Radius scale (step 4).** `ui/theme.py` + `config.toml` `baseRadius`: cards, gauge, shelf, expander 8px;
+- [x] **Radius scale (step 4).** Superseded 3 Dec by the Spice market rule: controls 0, cards and tags 2px, no pills
+  (two tokens in `ui/theme.py`, checked by `tests/test_theme.py`). Old note: `ui/theme.py` + `config.toml` `baseRadius`: cards, gauge, shelf, expander 8px;
   jars 6px; buttons and inputs at most 10px; full pills only for small tags and chips (today: 16/12/10/6/3/999).
 - [ ] **Forecasting skeleton (step 5).** While forecasts compute, 8 demand-card outlines and the chart frame as
   grey placeholders at final size (reuse `placeholder_lines`). Fix "this needs 1 periods" (singular,

@@ -312,9 +312,10 @@ hr { margin: 0.5rem 0 !important; border-color: var(--fs-line) !important; }
    after a tap on a phone ---------- */
 html { -webkit-tap-highlight-color: transparent; }
 button, a, [role="button"], [role="tab"], label, summary, [data-baseweb="select"] { touch-action: manipulation; }
-button, [role="button"], [role="tab"] { -webkit-user-select: none; user-select: none; }
+button, [role="button"], [role="tab"] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .stButton button, .stDownloadButton button, .stFormSubmitButton button, .stLinkButton a, [data-testid="stPageLink"] a,
-[data-testid="stButtonGroup"] button { transition: transform 120ms ease-out, background-color 120ms ease-out; }
+[data-testid="stButtonGroup"] button { transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1),
+  background-color 120ms ease-out; }
 .stButton button:active, .stDownloadButton button:active, .stFormSubmitButton button:active, .stLinkButton a:active,
 [data-testid="stPageLink"] a:active, [data-testid="stButtonGroup"] button:active { transform: scale(0.97); }
 @media (prefers-reduced-motion: reduce) {
@@ -354,6 +355,7 @@ KITCHEN_CSS = """
 .stButton button p { white-space: normal; overflow-wrap: anywhere; }
 /* while a rerun is pending the old elements are marked stale: a tap must not land on the previous food's button */
 [data-stale="true"] button { pointer-events: none; }
+.st-key-fg-undo button { pointer-events: auto !important; }  /* its fragment reruns every 2 s: Undo must not miss a tap */
 [data-testid="stButtonGroup"] button { min-height: 44px; padding: 0 1rem; font-size: 1rem; }
 .fg-message { padding: 0.75rem 1rem; border: 1px solid var(--fs-line); background: var(--fs-card); border-radius: var(--fs-radius-card); margin: 0; }
 .fg-message b { font-weight: 600; }
@@ -371,7 +373,7 @@ KITCHEN_CSS = """
   margin-bottom: 1rem; }  /* st.markdown's container pulls the next block up by 1rem */
 .fg-card { display: flex; flex-direction: column; gap: 4px;
   background: var(--fs-card); border: 1px solid var(--fs-line-strong); border-radius: var(--fs-radius-card); padding: 14px 16px; min-width: 0; }
-.fg-card-cat { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; line-height: 1.2;
+.fg-card-cat { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; line-height: 1.2;
   color: var(--fs-brand); overflow-wrap: anywhere; }
 /* the same tile around the Material icon on widget cards (pantry button, shopping checkbox) */
 [class*="st-key-fg-wcard"] [data-testid="stIconMaterial"] { font-size: 1.15rem; padding: 6px; border-radius: var(--fs-radius-card);
@@ -401,8 +403,16 @@ KITCHEN_CSS = """
   color: var(--fs-muted); font-size: 0.95rem; font-variant-numeric: tabular-nums; }
 [class*="st-key-fg-home-actions"] button { min-height: 56px; font-size: 1.05rem; }
 .st-key-fg-demo-note { gap: 0.25rem; align-items: center; }
-.st-key-fg-undo { align-items: center; gap: 0.75rem; padding: 0.25rem 0.5rem 0.25rem 1rem; border: 1px solid var(--fs-line-strong);
-  background: var(--fs-card); border-radius: var(--fs-radius-card); }
+/* Undo: a snackbar pinned to the bottom, so it is in view wherever the delete happened (table or dialog) */
+.st-key-fg-undo { position: fixed; left: 50%; bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); z-index: 999990;
+  width: max-content !important; max-width: calc(100vw - 2rem); transform: translateX(-50%);
+  align-items: center; gap: 0.75rem; padding: 0.25rem 0.5rem 0.25rem 1rem; border: 1px solid var(--fs-line-strong);
+  background: var(--fs-card); border-radius: var(--fs-radius-card); box-shadow: 0 8px 24px rgb(0 0 0 / 0.28);
+  transition: opacity 200ms cubic-bezier(0.23, 1, 0.32, 1), transform 200ms cubic-bezier(0.23, 1, 0.32, 1); }
+@starting-style { .st-key-fg-undo { opacity: 0; transform: translate(-50%, 8px); } }
+@media (prefers-reduced-motion: reduce) {
+  @starting-style { .st-key-fg-undo { transform: translateX(-50%); } }
+}
 .st-key-fg-undo [data-testid="stMarkdownContainer"] p { margin: 0; }
 .st-key-fg-demo-note button { min-height: 44px; }
 [class*="st-key-fg-wcard"] [data-testid="stCheckbox"] label { min-height: 44px; align-items: flex-start; padding-top: 10px; }  /* whole row is the tap target; box stays on the first line when a name wraps */
