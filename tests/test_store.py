@@ -219,3 +219,15 @@ def test_delete_all_for_one_user_leaves_other_users_and_other_tables(store, two_
     assert store.delete_all_checks(alice) == 1 and store.checks(alice).empty
     assert len(store.checks(bob)) == 1 and store.purchases(bob)["food"].tolist() == ["Rice"]
     assert store.delete_all_checks(alice) == 0  # nothing left: no error
+
+
+def test_delete_rows_returns_only_what_it_deleted_and_never_touches_another_user(store, two_users):
+    """A double tap on "Delete selected" must not crash, and Undo must not put back rows this tap did not delete."""
+    alice, bob = two_users
+    mine = int(store.purchases(alice)["id"].iloc[0])
+    theirs = int(store.purchases(bob)["id"].iloc[0])
+    assert store.delete_rows(alice, "purchases", [mine, theirs]) == [mine]
+    assert store.delete_rows(alice, "purchases", [mine]) == []  # second tap: already gone
+    assert store.purchases(bob)["id"].tolist() == [theirs]
+    check = int(store.checks(alice)["id"].iloc[0])
+    assert store.delete_rows(alice, "checks", [check]) == [check] and store.checks(alice).empty

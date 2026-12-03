@@ -110,9 +110,10 @@ def editable_table(frame: pd.DataFrame, kind: str, editable: list[str], config: 
                 st.error(str(error))
         if st.button(t("delete_selected", n=len(selected)), disabled=not selected, key=f"delete_{kind}"):
             store_kind = "purchases" if kind == "purchases" else "checks"
-            for entry in selected:  # at once: the Undo bar replaces an "Are you sure?" step
-                (db.delete_purchase if store_kind == "purchases" else db.delete_check)(uid, entry)
-            remember_for_undo(store_kind, frame[frame["id"].isin(selected)])
+            # at once: the Undo bar replaces an "Are you sure?" step; a double tap finds the rows gone
+            gone = db.delete_rows(uid, store_kind, selected)
+            if gone:
+                remember_for_undo(store_kind, frame[frame["id"].isin(gone)])
             personal.saved_quietly()
             st.rerun()
 
