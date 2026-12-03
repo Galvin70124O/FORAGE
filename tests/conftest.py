@@ -1,4 +1,6 @@
+import os
 import sys
+import tomllib
 from pathlib import Path
 
 import pandas as pd
@@ -6,6 +8,22 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
+
+
+def pytest_configure(config):
+    config.addinivalue_line("markers", "postgres: store test against the Postgres URL in .streamlit/secrets.toml "
+                                       "(a Neon test branch, never production); skipped when there is none")
+
+
+def postgres_url() -> str | None:
+    """FORAGE_DATABASE_URL or [connections.sql] url, as the scripts read it, but only when it is Postgres."""
+    from store import normalise_database_url
+    url = os.environ.get("FORAGE_DATABASE_URL")
+    secrets = ROOT / ".streamlit" / "secrets.toml"
+    if not url and secrets.exists():
+        url = tomllib.loads(secrets.read_text(encoding="utf-8")).get("connections", {}).get("sql", {}).get("url")
+    url = normalise_database_url(url) if url else None
+    return url if url and url.startswith("postgresql") else None
 
 
 def make_raw_row(**overrides):

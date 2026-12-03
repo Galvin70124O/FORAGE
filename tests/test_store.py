@@ -1,7 +1,10 @@
 """The data-access module: per-user isolation, idempotent setup, retries, imports; and identity rules."""
 
+import uuid
+
 import pandas as pd
 import pytest
+from conftest import postgres_url
 from sqlalchemy import create_engine
 from sqlalchemy.exc import OperationalError
 
@@ -9,21 +12,38 @@ from identity import ALLOWED, LOCAL_EMAIL, NOT_ALLOWED, SIGN_IN, access, allowed
 from store import NotFound, Store
 
 
+# The delete and undo tests also run on Postgres when a URL is configured (see conftest.postgres_url).
+BOTH_BACKENDS = pytest.mark.parametrize("store", ["sqlite", pytest.param("postgres", marks=pytest.mark.postgres)],
+                                        indirect=True)
+
+
 @pytest.fixture
-def store():
-    s = Store(create_engine("sqlite://"), retry_wait=0)
+def store(request):
+    if getattr(request, "param", "sqlite") == "postgres":
+        url = postgres_url()
+        if not url:
+            pytest.skip("no Postgres URL in .streamlit/secrets.toml [connections.sql] or FORAGE_DATABASE_URL")
+        engine = create_engine(url, pool_pre_ping=True)
+    else:
+        engine = create_engine("sqlite://")
+    s = Store(engine, retry_wait=0)
     s.create_tables()
-    return s
+    yield s
+    engine.dispose()
 
 
 @pytest.fixture
 def two_users(store):
-    alice = store.user_id_for("alice@example.com", "Alice")
-    bob = store.user_id_for("bob@example.com", "Bob")
+    """Two users with random emails, removed afterwards, so a shared Postgres database keeps nothing."""
+    tag = uuid.uuid4().hex[:10]
+    alice = store.user_id_for(f"alice-{tag}@example.invalid", "Alice")
+    bob = store.user_id_for(f"bob-{tag}@example.invalid", "Bob")
     store.add_purchase(alice, "2026-03-01", "Milk", 2, "L", 120, category="Dairy", shelf_life_days=5)
     store.add_check(alice, "2026-03-04", "Milk", remaining=0.5, wasted=0.25)
     store.add_purchase(bob, "2026-03-01", "Rice", 5, "kg", 350)
-    return alice, bob
+    yield alice, bob
+    store.delete_user(alice)
+    store.delete_user(bob)
 
 
 def test_create_tables_is_idempotent(store):
@@ -159,6 +179,7 @@ def test_database_urls_get_the_psycopg_driver():
     assert normalise_database_url("sqlite:///x.db") == "sqlite:///x.db"
 
 
+@BOTH_BACKENDS
 def test_deleting_a_user_removes_only_their_rows(store, two_users):
     alice, bob = two_users
     store.set_setting(alice, "k", "v")
@@ -194,6 +215,7 @@ def test_indexes_on_user_and_date_exist_after_setup(store):
     store.create_tables()  # still idempotent with indexes present
 
 
+@BOTH_BACKENDS
 def test_restore_puts_deleted_rows_back_for_that_user_only(store, two_users):
     alice, bob = two_users
     bought = store.purchases(alice).drop(columns="id").to_dict("records")
@@ -209,6 +231,7 @@ def test_restore_puts_deleted_rows_back_for_that_user_only(store, two_users):
     assert store.restore(alice, "checks", checked) == 0  # that day's check is back already: not duplicated
 
 
+@BOTH_BACKENDS
 def test_delete_all_for_one_user_leaves_other_users_and_other_tables(store, two_users):
     alice, bob = two_users
     store.add_check(bob, "2026-03-04", "Rice", remaining=2)
@@ -221,6 +244,7 @@ def test_delete_all_for_one_user_leaves_other_users_and_other_tables(store, two_
     assert store.delete_all_checks(alice) == 0  # nothing left: no error
 
 
+@BOTH_BACKENDS
 def test_delete_rows_returns_only_what_it_deleted_and_never_touches_another_user(store, two_users):
     """A double tap on "Delete selected" must not crash, and Undo must not put back rows this tap did not delete."""
     alice, bob = two_users
