@@ -1,11 +1,12 @@
 """The active palette file: WCAG AA contrast in both modes, and green kept for status only."""
 
 import colorsys
+import re
 import tomllib
 
 import pytest
 
-from ui.theme import PALETTE, palette_file
+from ui.theme import CSS, KITCHEN_CSS, PALETTE, ROOT, palette_file
 
 RAW = tomllib.loads(palette_file().read_text(encoding="utf-8"))
 TEXT, UI = 4.5, 3.0  # WCAG AA: body text; large text and UI marks
@@ -68,6 +69,14 @@ def test_heatmap_end_colours_carry_their_label_colour(mode):
     negative, _, positive = PALETTE[mode]["diverging"]
     for end in (negative, positive):
         assert contrast(PALETTE[mode]["text_on_strong"], end) >= TEXT
+
+
+def test_corners_come_from_the_two_radius_tokens():
+    """Controls square, cards and tags 2 px: every border-radius in the stylesheets is one of the two tokens."""
+    config = tomllib.loads((ROOT / ".streamlit" / "config.toml").read_text(encoding="utf-8"))
+    assert config["theme"]["baseRadius"] == "0px"
+    values = re.findall(r"border-radius:\s*([^;}!]+)", CSS + KITCHEN_CSS)
+    assert values and {v.strip() for v in values} <= {"var(--fs-radius-control)", "var(--fs-radius-card)"}
 
 
 STATUS = {"fresh", "fresh_text", "fresh_tint"}  # the only tokens allowed to be green

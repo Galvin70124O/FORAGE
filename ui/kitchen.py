@@ -9,7 +9,6 @@ import streamlit as st
 
 from i18n import LANGUAGES, STRINGS, translate
 from ui.components import freshness_status
-from ui.icons import icon_tile
 
 WALKTHROUGH = [("walk1_title", "walk1_body"), ("walk2_title", "walk2_body"), ("walk3_title", "walk3_body")]
 ONBOARDED = "onboarded"
@@ -34,8 +33,9 @@ def freshness_chip(days_left: float | None) -> str:
 
 def food_card(food: str, amount: str | None = None, days_left: float | None = None, *, category: str | None = None,
               note: str | None = None, chip: bool = True) -> str:
-    """One food card as HTML: icon, name, amount left and the days-left chip. Every value is escaped."""
-    parts = [icon_tile(category), f'<p class="fg-card-name">{escape(str(food))}</p>']
+    """One food card as HTML: category tag, name, amount left and the days-left chip. Every value is escaped."""
+    parts = [f'<span class="fg-card-cat">{escape(category_name(category))}</span>',
+             f'<p class="fg-card-name">{escape(str(food))}</p>']
     if amount:
         parts.append(f'<p class="fg-card-amount">{escape(amount)}</p>')
     if chip:
@@ -47,7 +47,7 @@ def food_card(food: str, amount: str | None = None, days_left: float | None = No
 
 def food_cards(cards: list[str]) -> None:
     """A responsive grid of food cards (4 per row on a desktop, 2 on a phone)."""
-    if cards:  # st.markdown, not st.html: st.html strips the inline SVG category icons
+    if cards:
         st.markdown(f'<div class="fg-cards">{"".join(cards)}</div>', unsafe_allow_html=True)
 
 

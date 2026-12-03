@@ -9,7 +9,7 @@ headingFont = "Fraunces:https://fonts.googleapis.com/css2?family=Fraunces:opsz,w
 headingFontWeights = [600, 600, 600, 600, 600, 600]
 headingFontSizes = ["2rem", "1.35rem", "1.1rem", "1rem", "0.95rem", "0.9rem"]
 baseFontSize = 15
-baseRadius = "10px"
+baseRadius = "0px"  # buttons, inputs, selects, tabs square; cards and tags get 2 px in ui/theme.py
 showSidebarBorder = true
 showWidgetBorder = true
 

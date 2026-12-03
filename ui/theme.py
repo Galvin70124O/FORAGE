@@ -114,7 +114,16 @@ def _adaptive_variables() -> str:
 CSS = """
 /* ---------- Streamlit chrome: no footer or Deploy button; tighter top. The ⋮ menu stays: it holds the
    System / Light / Dark switch ---------- */
-[data-testid="stAppDeployButton"], .stDeployButton, footer, [data-testid="stDecoration"] { display: none !important; }
+[data-testid="stAppDeployButton"], .stDeployButton, footer, [data-testid="stDecoration"],
+[data-testid="stToolbarActions"] { display: none !important; }  /* toolbar actions: Fork / GitHub / Deploy; the ⋮ menu is separate */
+/* ---------- Corners: controls square, containers 2 px, nothing round (baseRadius 0 in config.toml) ---------- */
+:root { --fs-radius-control: 0; --fs-radius-card: 2px; }
+[data-testid="stButtonGroup"] button, [data-baseweb="checkbox"] > div, [data-testid="stTabs"] [data-baseweb="tab"] {
+  border-radius: var(--fs-radius-control) !important; }  /* pills, segmented control and toggle draw their own pill shape */
+[data-baseweb="tooltip"], [data-baseweb="tooltip"] > div, [data-baseweb="popover"] > div, [data-testid="stTooltipContent"],
+[data-testid="stToast"] { border-radius: var(--fs-radius-card) !important; }
+/* tabular figures everywhere text runs, so quantities, ₹ and dates line up */
+.block-container, [data-testid="stSidebar"], [data-testid="stToast"] { font-variant-numeric: tabular-nums; }
 [data-testid="stMainMenu"] button { min-width: 44px; min-height: 44px; }
 header[data-testid="stHeader"] { background: transparent; }
 .block-container { padding-top: 2.5rem; padding-bottom: 4rem; max-width: 1232px; }
@@ -125,11 +134,11 @@ h3 { padding-bottom: 0 !important; }
 hr { margin: 0.5rem 0 !important; border-color: var(--fs-line) !important; }
 [data-testid="stCaptionContainer"], .stCaption { color: var(--fs-muted); opacity: 1; }  /* Streamlit's 0.6 fails contrast on dark */
 
-/* ---------- Surfaces: 16 px cards, 1 px warm borders, almost no shadow ---------- */
-[data-testid="stVerticalBlockBorderWrapper"], [data-testid="stVerticalBlock"][class*="border"] { border-radius: 16px; }
-[data-testid="stExpander"] details { border-radius: 16px; border-color: var(--fs-line); background: var(--fs-card); }
+/* ---------- Surfaces: 2 px cards, 1 px cinnamon borders, almost no shadow ---------- */
+[data-testid="stVerticalBlockBorderWrapper"], [data-testid="stVerticalBlock"][class*="border"] { border-radius: var(--fs-radius-card); }
+[data-testid="stExpander"] details { border-radius: var(--fs-radius-card); border-color: var(--fs-line); background: var(--fs-card); }
 [data-testid="stExpander"] summary p { font-weight: 600; }
-[data-testid="stAlertContainer"] { border-radius: 12px; border: 1px solid var(--fs-line); }
+[data-testid="stAlertContainer"] { border-radius: var(--fs-radius-card); border: 1px solid var(--fs-line); }
 [data-testid="stAlertContainer"]:has([data-testid="stAlertContentInfo"]) { background: var(--fs-stone-tint); }
 [data-testid="stAlertContainer"]:has([data-testid="stAlertContentWarning"]) { background: var(--fs-soon-tint); }
 [data-testid="stAlertContainer"]:has([data-testid="stAlertContentSuccess"]) { background: var(--fs-fresh-tint); }
@@ -153,7 +162,7 @@ hr { margin: 0.5rem 0 !important; border-color: var(--fs-line) !important; }
 
 /* ---------- Sidebar: brand, navigation, signed-in user ---------- */
 [data-testid="stSidebarHeader"] { padding-bottom: 0.5rem; }
-[data-testid="stSidebarNav"] a { border-radius: 10px; min-height: 40px; }
+[data-testid="stSidebarNav"] a { border-radius: var(--fs-radius-control); min-height: 40px; }
 [data-testid="stSidebarNav"] a[aria-current="page"] { background: var(--fs-brand-tint); }
 [data-testid="stSidebarNav"] a[aria-current="page"] span { color: var(--fs-brand); font-weight: 600; }
 /* label only: letter-spacing / small caps on the collapse icon break its ligature into stray glyphs */
@@ -165,7 +174,7 @@ hr { margin: 0.5rem 0 !important; border-color: var(--fs-line) !important; }
 /* ---------- Page header ---------- */
 .fg-purpose { margin: 0.25rem 0 0 0; font-size: 0.97rem; color: var(--fs-muted); max-width: 48rem; line-height: 1.5; }
 .fg-detail { font-size: 0.8rem; color: var(--fs-muted); margin-top: 0.25rem; }
-.fg-pill { display: inline-block; float: right; margin-top: 0.5rem; padding: 0.25rem 0.75rem; border-radius: 999px;
+.fg-pill { display: inline-block; float: right; margin-top: 0.5rem; padding: 0.25rem 0.75rem; border-radius: var(--fs-radius-card);
   border: 1px solid var(--fs-line-strong); background: var(--fs-card); font-size: 0.78rem; font-weight: 500;
   white-space: nowrap; color: var(--fs-muted); }
 .fg-pill b { font-weight: 600; color: var(--fs-text); }
@@ -180,7 +189,7 @@ hr { margin: 0.5rem 0 !important; border-color: var(--fs-line) !important; }
 .fg-action:last-child { border-bottom: none; }
 .fg-action-title { font-weight: 600; }
 .fg-action-why { font-size: 0.85rem; color: var(--fs-muted); }
-.fg-tag { display: inline-block; font-size: 0.78rem; font-weight: 600; padding: 0.1rem 0.6rem; border-radius: 999px;
+.fg-tag { display: inline-block; font-size: 0.78rem; font-weight: 600; padding: 0.1rem 0.6rem; border-radius: var(--fs-radius-card);
   margin-right: 0.5rem; vertical-align: 1px; white-space: nowrap; background: var(--fs-stone-tint); color: var(--fs-stone-text); }
 .fg-tag.fs-gone { background: var(--fs-gone-tint); color: var(--fs-gone-text); }
 .fg-tag.fs-soon { background: var(--fs-soon-tint); color: var(--fs-soon-text); }
@@ -188,7 +197,7 @@ hr { margin: 0.5rem 0 !important; border-color: var(--fs-line) !important; }
 
 /* ---------- 1. Pantry-label KPI cards ---------- */
 .fs-labels { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
-.fs-label { position: relative; background: var(--fs-card); border: 1px solid var(--fs-line-strong); border-radius: 16px;
+.fs-label { position: relative; background: var(--fs-card); border: 1px solid var(--fs-line-strong); border-radius: var(--fs-radius-card);
   padding: 14px 18px 14px; box-shadow: inset 0 0 0 4px var(--fs-card), inset 0 0 0 5px var(--fs-line); min-width: 0; }
 .fs-label-name { font-weight: 500; font-size: 13px; color: var(--fs-muted); line-height: 1.3;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -202,13 +211,13 @@ hr { margin: 0.5rem 0 !important; border-color: var(--fs-line) !important; }
 .fs-good { color: var(--fs-fresh-text); } .fs-bad { color: var(--fs-gone-text); } .fs-flat { color: var(--fs-stone-text); }
 .fs-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: -4px; }
 .fs-chip { font-size: 0.8rem; color: var(--fs-muted); background: var(--fs-card); border: 1px solid var(--fs-line);
-  border-radius: 999px; padding: 2px 10px; font-variant-numeric: tabular-nums; }
+  border-radius: var(--fs-radius-card); padding: 2px 10px; font-variant-numeric: tabular-nums; }
 .fs-chip b { color: var(--fs-text); font-weight: 600; }
 
 /* ---------- 2. Freshness meter ---------- */
-.fs-meter { position: relative; height: 6px; border-radius: 999px; background: var(--fs-stone-tint); overflow: hidden;
+.fs-meter { position: relative; height: 6px; border-radius: var(--fs-radius-control); background: var(--fs-stone-tint); overflow: hidden;
   margin-top: 4px; }
-.fs-meter-fill { position: absolute; inset: 0 auto 0 0; border-radius: 999px; }
+.fs-meter-fill { position: absolute; inset: 0 auto 0 0; border-radius: var(--fs-radius-control); }
 .fs-meter-fill.fs-fresh { background: var(--fs-fresh); } .fs-meter-fill.fs-soon { background: var(--fs-soon); }
 .fs-meter-fill.fs-gone { background: var(--fs-gone); }
 .fs-meter-text { font-size: 0.75rem; font-weight: 700; line-height: 1.2; margin-top: 8px; white-space: nowrap;
@@ -220,20 +229,20 @@ hr { margin: 0.5rem 0 !important; border-color: var(--fs-line) !important; }
 .fs-shelf { margin: 4px 0 8px 0; }
 .fs-shelf-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
 .fs-shelf-title { font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 1.1rem; margin: 0; }
-.fs-shelf-count { font-size: 0.75rem; font-weight: 700; border-radius: 999px; padding: 1px 9px; background: var(--fs-stone-tint);
+.fs-shelf-count { font-size: 0.75rem; font-weight: 700; border-radius: var(--fs-radius-card); padding: 1px 9px; background: var(--fs-stone-tint);
   color: var(--fs-stone-text); font-variant-numeric: tabular-nums; }
 .fs-shelf-note { font-size: 0.82rem; color: var(--fs-muted); }
 .fs-shelf-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 14px;
   align-items: end; padding: 8px 6px 10px; }
 .fs-shelf-empty { font-size: 0.9rem; color: var(--fs-muted); padding: 10px 6px 12px; font-style: italic; }
-.fs-plank { position: relative; height: 9px; border-radius: 3px; margin: 0 0 18px 0;
+.fs-plank { position: relative; height: 9px; border-radius: var(--fs-radius-control); margin: 0 0 18px 0;
   background: linear-gradient(180deg, var(--fs-wood) 0%, var(--fs-wood) 55%, var(--fs-wood-dark) 100%); }
 .fs-plank::before, .fs-plank::after { content: ""; position: absolute; top: 9px; width: 10px; height: 8px;
   background: var(--fs-wood-dark); clip-path: polygon(0 0, 100% 0, 50% 100%); }
 .fs-plank::before { left: 7%; } .fs-plank::after { right: 7%; }
-.fs-jar { position: relative; background: var(--fs-card); border: 1px solid var(--fs-line-strong); border-radius: 12px;
+.fs-jar { position: relative; background: var(--fs-card); border: 1px solid var(--fs-line-strong); border-radius: var(--fs-radius-card);
   padding: 12px 12px 10px; margin-top: 6px; box-shadow: inset 0 0 0 3px var(--fs-card), inset 0 0 0 4px var(--fs-line); }
-.fs-jar::before { content: ""; position: absolute; left: 22%; right: 22%; top: -6px; height: 6px; border-radius: 4px 4px 0 0;
+.fs-jar::before { content: ""; position: absolute; left: 22%; right: 22%; top: -6px; height: 6px; border-radius: var(--fs-radius-control);
   background: var(--fs-stone); }
 .fs-jar.fs-fresh::before { background: var(--fs-fresh); } .fs-jar.fs-soon::before { background: var(--fs-soon); }
 .fs-jar.fs-gone::before { background: var(--fs-gone); }
@@ -241,7 +250,7 @@ hr { margin: 0.5rem 0 !important; border-color: var(--fs-line) !important; }
 .fs-jar-qty { font-size: 0.8rem; color: var(--fs-muted); font-variant-numeric: tabular-nums; }
 
 /* ---------- 4. Waste-bin gauge ---------- */
-.fs-gauge { background: var(--fs-card); border: 1px solid var(--fs-line); border-radius: 16px; padding: 16px 18px;
+.fs-gauge { background: var(--fs-card); border: 1px solid var(--fs-line); border-radius: var(--fs-radius-card); padding: 16px 18px;
   text-align: center; height: 100%; }
 .fs-gauge svg { width: 100%; max-width: 260px; height: auto; display: block; margin: 4px auto 0; }
 .fs-gauge-name { font-weight: 500; font-size: 13px; color: var(--fs-muted); text-align: left; }
@@ -250,7 +259,7 @@ hr { margin: 0.5rem 0 !important; border-color: var(--fs-line) !important; }
 
 /* ---------- 5. Demand cards ---------- */
 .fs-demands { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
-.fs-demand { position: relative; background: var(--fs-card); border: 1px solid var(--fs-line-strong); border-radius: 16px;
+.fs-demand { position: relative; background: var(--fs-card); border: 1px solid var(--fs-line-strong); border-radius: var(--fs-radius-card);
   padding: 14px 16px; box-shadow: inset 0 0 0 4px var(--fs-card), inset 0 0 0 5px var(--fs-line); min-width: 0; }
 .fs-demand-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
 .fs-demand-name { font-weight: 600; font-size: 1rem; line-height: 1.25; overflow-wrap: anywhere; }
@@ -260,11 +269,11 @@ hr { margin: 0.5rem 0 !important; border-color: var(--fs-line) !important; }
 .fs-demand-what { font-size: 0.78rem; color: var(--fs-muted); }
 .fs-confidence { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; margin-top: 10px; color: var(--fs-muted); }
 .fs-dots { display: inline-flex; gap: 3px; }
-.fs-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--fs-stone-tint); border: 1px solid var(--fs-line-strong); }
+.fs-dots i { width: 7px; height: 7px; border-radius: var(--fs-radius-control); background: var(--fs-stone-tint); border: 1px solid var(--fs-line-strong); }
 .fs-dots i.on { background: var(--fs-brand); border-color: var(--fs-brand); }
 .fs-demand-note { font-size: 0.8rem; color: var(--fs-muted); margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--fs-line);
   line-height: 1.4; }
-.fs-stamp { display: inline-block; flex: none; border-radius: 999px; padding: 0.1rem 0.6rem; font-weight: 600;
+.fs-stamp { display: inline-block; flex: none; border-radius: var(--fs-radius-card); padding: 0.1rem 0.6rem; font-weight: 600;
   font-size: 0.78rem; line-height: 1.4; white-space: nowrap; }
 .fs-stamp.fs-more { background: var(--fs-fresh-tint); color: var(--fs-fresh-text); }
 .fs-stamp.fs-less { background: var(--fs-gone-tint); color: var(--fs-gone-text); }
@@ -277,7 +286,7 @@ hr { margin: 0.5rem 0 !important; border-color: var(--fs-line) !important; }
 
 /* ---------- 7. Loading placeholders: a grey bar inside the same paragraph / caption element as the text it
    stands in for, so the line keeps its final height ---------- */
-.fs-skeleton { display: inline-block; height: 0.75em; border-radius: 6px; vertical-align: -0.05em;
+.fs-skeleton { display: inline-block; height: 0.75em; border-radius: var(--fs-radius-card); vertical-align: -0.05em;
   background: linear-gradient(90deg, var(--fs-stone-tint) 30%, var(--fs-line) 50%, var(--fs-stone-tint) 70%);
   background-size: 300% 100%; animation: fs-shimmer 1.6s ease-in-out infinite; }
 @keyframes fs-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
@@ -342,10 +351,10 @@ KITCHEN_CSS = """
 [class*="st-key-fg-levels"] button { min-height: 64px; min-width: 120px; font-size: 1.05rem; flex: 1 1 40%; }
 [class*="st-key-fg-tiles"], [class*="st-key-fg-levels"] { gap: 0.5rem; }
 [data-testid="stButtonGroup"] button { min-height: 44px; padding: 0 1rem; font-size: 1rem; }
-.fg-message { padding: 0.75rem 1rem; border: 1px solid var(--fs-line); background: var(--fs-card); border-radius: 12px; margin: 0; }
+.fg-message { padding: 0.75rem 1rem; border: 1px solid var(--fs-line); background: var(--fs-card); border-radius: var(--fs-radius-card); margin: 0; }
 .fg-message b { font-weight: 600; }
 .fg-messages { list-style: none; margin: 0; padding: 0 1rem; border: 1px solid var(--fs-line); background: var(--fs-card);
-  border-radius: 12px; }
+  border-radius: var(--fs-radius-card); }
 .fg-messages li { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 0.7rem 0;
   border-bottom: 1px solid var(--fs-line); margin: 0; }
 .fg-messages li:last-child { border-bottom: none; }
@@ -353,16 +362,15 @@ KITCHEN_CSS = """
 .fg-message-aside { flex: none; color: var(--fs-muted); font-size: 0.9rem; font-variant-numeric: tabular-nums; text-align: right; }
 .fg-list { margin: 0; padding-left: 1.2rem; }
 .fg-list li { padding: 0.2rem 0; }
-/* Food cards: icon, name, amount left, days-left chip. A tone step and a firm border, no shadow. */
+/* Food cards: category tag, name, amount left, days-left chip. A tone step and a firm border, no shadow. */
 .fg-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px;
   margin-bottom: 1rem; }  /* st.markdown's container pulls the next block up by 1rem */
-.fg-card { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; row-gap: 4px; align-content: start;
-  background: var(--fs-card); border: 1px solid var(--fs-line-strong); border-radius: 16px; padding: 14px 16px; min-width: 0; }
-.fg-card-icon { grid-row: span 3; align-self: start; display: inline-flex; align-items: center; justify-content: center;
-  width: 36px; height: 36px; border-radius: 10px; background: var(--fs-brand-tint); color: var(--fs-brand); }
-.fg-card-icon svg { width: 22px; height: 22px; fill: currentColor; }
+.fg-card { display: flex; flex-direction: column; gap: 4px;
+  background: var(--fs-card); border: 1px solid var(--fs-line-strong); border-radius: var(--fs-radius-card); padding: 14px 16px; min-width: 0; }
+.fg-card-cat { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; line-height: 1.2;
+  color: var(--fs-brand); overflow-wrap: anywhere; }
 /* the same tile around the Material icon on widget cards (pantry button, shopping checkbox) */
-[class*="st-key-fg-wcard"] [data-testid="stIconMaterial"] { font-size: 1.15rem; padding: 6px; border-radius: 8px;
+[class*="st-key-fg-wcard"] [data-testid="stIconMaterial"] { font-size: 1.15rem; padding: 6px; border-radius: var(--fs-radius-card);
   background: var(--fs-brand-tint); color: var(--fs-brand); }
 .fg-cards .fg-card-name { margin: 0; font-weight: 600; font-size: 1.05rem; line-height: 1.3; overflow-wrap: anywhere; }
 .fg-cards .fg-card-amount { margin: 0; color: var(--fs-muted); font-size: 0.95rem; font-variant-numeric: tabular-nums; }
@@ -375,7 +383,7 @@ KITCHEN_CSS = """
   gap: 12px; align-items: start; }
 [class*="st-key-fg-cardrow"] > * { width: auto !important; min-width: 0; }
 [class*="st-key-fg-wcard"] { gap: 0.15rem !important; padding: 12px 16px !important; height: auto !important;
-  border-color: var(--fs-line-strong) !important; border-radius: 16px !important; background: var(--fs-card); }
+  border-color: var(--fs-line-strong) !important; border-radius: var(--fs-radius-card) !important; background: var(--fs-card); }
 [class*="st-key-fg-wcard"] [data-testid="stCaptionContainer"] { padding-left: 1.75rem; font-variant-numeric: tabular-nums; }
 [class*="st-key-fg-wcard"] button { justify-content: flex-start; font-weight: 600; min-height: 48px; font-size: 1.05rem; }
 [class*="st-key-fg-wcard"] button > div { justify-content: flex-start; align-items: flex-start; }
@@ -395,10 +403,7 @@ KITCHEN_CSS = """
 @media (max-width: 640px) {
   [class*="st-key-fg-tiles"] button { flex: 1 1 calc(33% - 0.5rem); min-width: 96px; }
   .fg-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .fg-card { padding: 12px; column-gap: 8px; }
-  .fg-card-icon { grid-row: span 2; width: 30px; height: 30px; border-radius: 8px; }
-  .fg-card-icon svg { width: 18px; height: 18px; }
-  .fg-card .fg-tag { grid-column: 1 / -1; }  /* own row under the icon: a long Tamil chip word needs the full width */
+  .fg-card { padding: 12px; }
   [class*="st-key-fg-cardrow"] { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   [class*="st-key-fg-home-actions"] > div { flex: 1 1 100%; }
 }

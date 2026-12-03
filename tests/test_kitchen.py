@@ -141,11 +141,16 @@ def test_food_card_chip_uses_the_insights_freshness_thresholds_and_always_has_te
 
 
 def test_food_icons_follow_the_category_with_a_generic_fallback():
-    from ui.icons import FALLBACK_ICON, PATHS, category_icon, icon_tile, material
+    from ui.icons import FALLBACK_ICON, category_icon, material
     assert category_icon(" Protein ") == "egg" and material("Dairy") == ":material/water_full:"
     assert category_icon(None) == category_icon("Other") == category_icon("Something new") == FALLBACK_ICON
-    assert all(category_icon(c) in PATHS for c in kitchen.CATEGORIES)  # every category has a drawable icon
-    assert icon_tile("Grains").startswith('<span class="fg-card-icon" aria-hidden="true"><svg')
+
+
+def test_food_card_shows_a_text_category_tag_instead_of_an_icon():
+    from ui.kitchen import food_card
+    card = food_card("Milk", "1 L", 2, category="Dairy")
+    assert '<span class="fg-card-cat">Dairy</span>' in card and "<svg" not in card
+    assert '<span class="fg-card-cat">Other</span>' in food_card("Saffron", category=None)  # blank category
 
 
 EMOJI = re.compile("[\U0001F000-\U0001FAFF☀-➿️‍]")
