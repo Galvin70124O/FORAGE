@@ -384,6 +384,36 @@ def test_home_with_no_purchases_points_to_i_bought(local_app):
     assert any(p.label == "Log a purchase" and p.page.endswith("bought") for p in links), links
 
 
+def test_home_use_first_shows_five_soonest_then_all_on_request(local_app):
+    local_app.session_state["onboarded"] = True
+    local_app.run()
+    uid = local_app.session_state["user_id"]
+    yesterday = pd.Timestamp.today().normalize() - pd.Timedelta(days=1)
+    foods = ["Milk", "Curd", "Paneer", "Bread", "Spinach", "Tomato", "Banana"]
+    for days, food in enumerate(foods, start=1):  # Milk expires first, Banana last (all within 3 days)
+        _store().add_purchase(uid, yesterday, food, 1.0, "unit", 50.0, shelf_life_days=min(days, 4))
+    _fresh_reads()
+    local_app.switch_page("views/home.py").run()
+
+    def cards():
+        shown = " ".join(e.proto.body for e in local_app.markdown if "fg-card-name" in e.proto.body)
+        return re.findall(r'class="fg-card-name">([^<]+)<', shown)
+
+    assert not local_app.exception, [e.value for e in local_app.exception]
+    first = cards()
+    assert len(first) == 5 and first[0] == "Milk", first
+    _button(local_app, translate("show_all", "en", n=len(foods))).click().run()
+    assert sorted(cards()) == sorted(foods)
+
+
+def test_home_puts_i_bought_first_and_the_rest_as_secondary(local_app):
+    local_app.session_state["onboarded"] = True
+    local_app.run()
+    local_app.switch_page("views/home.py").run()
+    kinds = {b.label: b.proto.type for b in local_app.button if b.key and b.key.startswith("home_")}
+    assert kinds == {"I bought…": "primary", "Pantry check": "secondary", "Shopping list": "secondary"}, kinds
+
+
 def test_mode_switch_is_remembered(local_app):
     local_app.session_state["onboarded"] = True
     local_app.run()

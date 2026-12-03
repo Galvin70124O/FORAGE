@@ -22,6 +22,9 @@ from services.personal import require_user
 from ui.components import empty_state, fmt_date, placeholder_lines, section
 from ui.kitchen import flash, food_card, food_cards, lang, page_title, t, walkthrough
 
+USE_FIRST_SHOWN = 5  # cards before "Show all", so the shopping and month sections stay in view
+SHOW_ALL_KEY = "fg_use_first_all"
+
 page_title("nav_home", "home_purpose")
 db, uid = require_user()
 if walkthrough(db, uid):
@@ -30,7 +33,7 @@ flash()
 
 with st.container(horizontal=True, key="fg-home-actions"):
     for page, label, icon, kind in [("views/bought.py", "nav_bought", "add_shopping_cart", "primary"),
-                                    ("views/pantry.py", "nav_pantry", "kitchen", "primary"),
+                                    ("views/pantry.py", "nav_pantry", "kitchen", "secondary"),
                                     ("views/shopping.py", "nav_shopping", "list_alt", "secondary")]:
         if st.button(t(label), icon=f":material/{icon}:", type=kind, width="stretch", key=f"home_{label}"):
             st.switch_page(page)
@@ -74,7 +77,11 @@ if unlocked("buy_list", cover)[0]:
             cards.append(use_first_card(row.Food, days, t("risk_note", amount=indian_number(value)) if value
                                         else t("risk_note_plain")))
 if cards:
-    food_cards(cards)
+    show_all = st.session_state.get(SHOW_ALL_KEY, False) or len(cards) <= USE_FIRST_SHOWN
+    food_cards(cards if show_all else cards[:USE_FIRST_SHOWN])  # soonest first, so the cut keeps the most urgent
+    if not show_all:
+        st.button(t("show_all", n=len(cards)), type="tertiary", key="home_use_first_all",
+                  on_click=st.session_state.update, kwargs={SHOW_ALL_KEY: True})
 else:
     st.write(t("nothing_expiring"))
 

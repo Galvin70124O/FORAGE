@@ -62,6 +62,7 @@ STRINGS: dict[str, dict[str, str]] = {
     "spent_month": {"en": "You spent ₹{amount} on food this month.", "hi": "इस महीने आपने खाने पर ₹{amount} खर्च किए।",
                     "ta": "இந்த மாதம் உணவுக்கு ₹{amount} செலவழித்தீர்கள்."},
     "use_first": {"en": "Use first", "hi": "पहले इस्तेमाल करें", "ta": "முதலில் பயன்படுத்துங்கள்"},
+    "show_all": {"en": "Show all ({n})", "hi": "सभी दिखाएँ ({n})", "ta": "அனைத்தையும் காட்டு ({n})"},
     "use_today": {"en": "Use the {food} today.", "hi": "{food} आज ही इस्तेमाल करें।",
                   "ta": "{food} இன்றே பயன்படுத்துங்கள்."},
     "use_tomorrow": {"en": "Use the {food} by tomorrow.", "hi": "{food} कल तक इस्तेमाल करें।",
