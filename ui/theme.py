@@ -95,17 +95,27 @@ def plotly_template() -> str:
 
 # --- CSS ---------------------------------------------------------------------
 
+CSS_TOKENS = ["bg", "card", "text", "muted", "line", "line_strong", "brand", "brand_hover", "brand_tint", "fresh",
+              "fresh_text", "fresh_tint", "soon", "soon_text", "soon_tint", "gone", "gone_text", "gone_tint", "stone",
+              "stone_text", "stone_tint", "wood", "wood_dark", "on_brand"]
+
+
 def _variables(p: dict) -> str:
-    keys = ["bg", "card", "text", "muted", "line", "line_strong", "brand", "brand_hover", "brand_tint", "fresh", "fresh_text",
-            "fresh_tint", "soon", "soon_text", "soon_tint", "gone", "gone_text", "gone_tint", "stone", "stone_text",
-            "stone_tint", "wood", "wood_dark", "on_brand"]
-    return " ".join(f"--fs-{key.replace('_', '-')}: {p[key]};" for key in keys)
+    return " ".join(f"--fs-{key.replace('_', '-')}: {p[key]};" for key in CSS_TOKENS)
+
+
+def _adaptive_variables() -> str:
+    """Both modes at once: light-dark() follows Streamlit's active scheme, so a switch from the ⋮ menu (which does
+    not rerun the script) recolours FORAGE's own pieces at once instead of on the next rerun."""
+    light, dark = PALETTE["light"], PALETTE["dark"]
+    return " ".join(f"--fs-{key.replace('_', '-')}: light-dark({light[key]}, {dark[key]});" for key in CSS_TOKENS)
 
 
 CSS = """
-/* ---------- Streamlit chrome: no menu, footer or Deploy button; tighter top ---------- */
-[data-testid="stMainMenu"], [data-testid="stAppDeployButton"], .stDeployButton, footer,
-[data-testid="stDecoration"] { display: none !important; }
+/* ---------- Streamlit chrome: no footer or Deploy button; tighter top. The ⋮ menu stays: it holds the
+   System / Light / Dark switch ---------- */
+[data-testid="stAppDeployButton"], .stDeployButton, footer, [data-testid="stDecoration"] { display: none !important; }
+[data-testid="stMainMenu"] button { min-width: 44px; min-height: 44px; }
 header[data-testid="stHeader"] { background: transparent; }
 .block-container { padding-top: 2.5rem; padding-bottom: 4rem; max-width: 1232px; }
 [data-testid="stVerticalBlock"] { gap: 1rem; }
@@ -143,7 +153,9 @@ hr { margin: 0.5rem 0 !important; border-color: var(--fs-line) !important; }
 [data-testid="stSidebarNav"] a { border-radius: 10px; min-height: 40px; }
 [data-testid="stSidebarNav"] a[aria-current="page"] { background: var(--fs-brand-tint); }
 [data-testid="stSidebarNav"] a[aria-current="page"] span { color: var(--fs-brand); font-weight: 600; }
-[data-testid="stNavSectionHeader"] span { font-variant: all-small-caps; letter-spacing: 0.1em; font-weight: 600; }
+/* label only: letter-spacing / small caps on the collapse icon break its ligature into stray glyphs */
+[data-testid="stNavSectionHeader"] [data-testid="stMarkdownContainer"] { font-variant: all-small-caps;
+  letter-spacing: 0.1em; font-weight: 600; }
 .st-key-fs-account { border-top: 1px solid var(--fs-line); padding-top: 0.75rem; }
 .fg-footer { font-size: 0.75rem; color: var(--fs-muted); line-height: 1.6; }
 
@@ -339,10 +351,16 @@ KITCHEN_CSS = """
 .fg-list { margin: 0; padding-left: 1.2rem; }
 .fg-list li { padding: 0.2rem 0; }
 /* Food cards: icon, name, amount left, days-left chip. A tone step and a firm border, no shadow. */
-.fg-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+.fg-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px;
+  margin-bottom: 1rem; }  /* st.markdown's container pulls the next block up by 1rem */
 .fg-card { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; row-gap: 4px; align-content: start;
   background: var(--fs-card); border: 1px solid var(--fs-line-strong); border-radius: 16px; padding: 14px 16px; min-width: 0; }
-.fg-card-icon { grid-row: span 3; font-size: 1.9rem; line-height: 1.1; }
+.fg-card-icon { grid-row: span 3; align-self: start; display: inline-flex; align-items: center; justify-content: center;
+  width: 36px; height: 36px; border-radius: 10px; background: var(--fs-brand-tint); color: var(--fs-brand); }
+.fg-card-icon svg { width: 22px; height: 22px; fill: currentColor; }
+/* the same tile around the Material icon on widget cards (pantry button, shopping checkbox) */
+[class*="st-key-fg-wcard"] [data-testid="stIconMaterial"] { font-size: 1.15rem; padding: 6px; border-radius: 8px;
+  background: var(--fs-brand-tint); color: var(--fs-brand); }
 .fg-cards .fg-card-name { margin: 0; font-weight: 600; font-size: 1.05rem; line-height: 1.3; overflow-wrap: anywhere; }
 .fg-cards .fg-card-amount { margin: 0; color: var(--fs-muted); font-size: 0.95rem; font-variant-numeric: tabular-nums; }
 .fg-card .fg-tag, .fg-card-meta .fg-tag { justify-self: start; margin: 4px 0 0 0; white-space: normal; max-width: 100%;
@@ -375,7 +393,8 @@ KITCHEN_CSS = """
   [class*="st-key-fg-tiles"] button { flex: 1 1 calc(33% - 0.5rem); min-width: 96px; }
   .fg-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .fg-card { padding: 12px; column-gap: 8px; }
-  .fg-card-icon { font-size: 1.5rem; grid-row: span 2; }
+  .fg-card-icon { grid-row: span 2; width: 30px; height: 30px; border-radius: 8px; }
+  .fg-card-icon svg { width: 18px; height: 18px; }
   .fg-card .fg-tag { grid-column: 1 / -1; }  /* own row under the icon: a long Tamil chip word needs the full width */
   [class*="st-key-fg-cardrow"] { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   [class*="st-key-fg-home-actions"] > div { flex: 1 1 100%; }
@@ -410,6 +429,9 @@ def wordmark_svg() -> str:
 
 
 def apply_styles(*, kitchen: bool = False) -> None:
-    """Inject the stylesheet (called once per run from app.py), with the tokens of the active mode."""
-    css = f":root {{ {_variables(colors())} }}\n{CSS}" + (KITCHEN_CSS if kitchen else "")
+    """Inject the stylesheet (called once per run from app.py): the active mode's tokens, then both modes via
+    light-dark() where the browser supports it (iOS 17.5+, Chrome 123+); older browsers keep the active mode's."""
+    css = (f":root {{ {_variables(colors())} }}\n"
+           f"@supports (color: light-dark(#000, #fff)) {{ :root {{ {_adaptive_variables()} }} }}\n{CSS}"
+           + (KITCHEN_CSS if kitchen else ""))
     st.html(f"<style>{css}</style>")

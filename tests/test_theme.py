@@ -55,6 +55,14 @@ def test_meets_wcag_aa_contrast(mode, fg, bg, minimum, where):
     assert contrast(p[fg], p[bg]) >= minimum, f"{mode} {where}: {fg} on {bg} is {contrast(p[fg], p[bg]):.2f}"
 
 
+def test_logo_reads_on_both_modes_sidebars():
+    """The logo is an image drawn by the script, so after a switch from the ⋮ menu it keeps the old mode's colour
+    until the next rerun: each mode's logo must also read on the other mode's sidebar."""
+    for drawn in ("light", "dark"):
+        for shown in ("light", "dark"):
+            assert contrast(PALETTE[drawn]["logo"], tokens(shown)["sidebar"]) >= UI, f"{drawn} logo on {shown} sidebar"
+
+
 @pytest.mark.parametrize("mode", ["light", "dark"])
 def test_heatmap_end_colours_carry_their_label_colour(mode):
     negative, _, positive = PALETTE[mode]["diverging"]

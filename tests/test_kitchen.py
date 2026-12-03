@@ -1,5 +1,6 @@
 """Kitchen mode: everyday amounts, pantry levels, repeat purchases, the share text, translations and the pages."""
 
+import re
 from pathlib import Path
 
 import pandas as pd
@@ -139,11 +140,22 @@ def test_food_card_chip_uses_the_insights_freshness_thresholds_and_always_has_te
         assert tone == f"fs-{components.freshness_status(days)}" and tone in chip
 
 
-def test_food_icons_fall_back_to_category_then_a_tin():
-    from ui.kitchen import FALLBACK_ICON, food_icon
-    assert food_icon(" Milk ") == "🥛"
-    assert food_icon("Ragi", "Grains") == "🌾"
-    assert food_icon("Something new", None) == FALLBACK_ICON
+def test_food_icons_follow_the_category_with_a_generic_fallback():
+    from ui.icons import FALLBACK_ICON, PATHS, category_icon, icon_tile, material
+    assert category_icon(" Protein ") == "egg" and material("Dairy") == ":material/water_full:"
+    assert category_icon(None) == category_icon("Other") == category_icon("Something new") == FALLBACK_ICON
+    assert all(category_icon(c) in PATHS for c in kitchen.CATEGORIES)  # every category has a drawable icon
+    assert icon_tile("Grains").startswith('<span class="fg-card-icon" aria-hidden="true"><svg')
+
+
+EMOJI = re.compile("[\U0001F000-\U0001FAFF☀-➿️‍]")
+
+
+def test_no_emoji_in_any_language_or_on_a_food_card():
+    from ui.kitchen import food_card
+    texts = [text for by_lang in STRINGS.values() for text in by_lang.values()]
+    texts.append(food_card("Milk", "1 L", 2, category="Dairy", note="note"))
+    assert [text for text in texts if EMOJI.search(text)] == []
 
 
 def test_kitchen_text_has_no_jargon():

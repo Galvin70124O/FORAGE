@@ -9,29 +9,10 @@ import streamlit as st
 
 from i18n import LANGUAGES, STRINGS, translate
 from ui.components import freshness_status
+from ui.icons import icon_tile
 
 WALKTHROUGH = [("walk1_title", "walk1_body"), ("walk2_title", "walk2_body"), ("walk3_title", "walk3_body")]
 ONBOARDED = "onboarded"
-
-# Food card icons: edit freely. Lookup is by lower-case food name, then by category, then the tin.
-FOOD_ICONS = {
-    "milk": "🥛", "curd": "🥣", "paneer": "🧀", "butter": "🧈", "ghee": "🧈", "cheese": "🧀", "eggs": "🥚",
-    "egg": "🥚", "chicken": "🍗", "fish": "🐟", "rice": "🍚", "atta": "🌾", "wheat flour": "🌾", "bread": "🍞",
-    "onion": "🧅", "tomato": "🍅", "potato": "🥔", "carrot": "🥕", "spinach": "🥬", "cabbage": "🥬",
-    "brinjal": "🍆", "chilli": "🌶️", "green chilli": "🌶️", "garlic": "🧄", "ginger": "🫚", "cucumber": "🥒",
-    "corn": "🌽", "banana": "🍌", "apple": "🍎", "mango": "🥭", "orange": "🍊", "grapes": "🍇", "lemon": "🍋",
-    "coconut": "🥥", "dal": "🫘", "toor dal": "🫘", "chana": "🫘", "rajma": "🫘", "sugar": "🍬", "tea": "🍵",
-    "oil": "🫗", "biscuits": "🍪",
-}
-CATEGORY_ICONS = {"dairy": "🥛", "vegetables": "🥬", "fruits": "🍎", "grains": "🌾", "pulses": "🫘", "bakery": "🍞",
-                  "protein": "🥚", "snacks": "🍪"}
-FALLBACK_ICON = "🥫"
-
-
-def food_icon(food: str, category: str | None = None) -> str:
-    key = str(food).strip().lower()
-    return FOOD_ICONS.get(key) or CATEGORY_ICONS.get(str(category or "").strip().lower()) or FALLBACK_ICON
-
 
 def category_name(category: str | None) -> str:
     """The translated category heading; unknown or blank categories fall back to the raw value or "Other"."""
@@ -54,8 +35,7 @@ def freshness_chip(days_left: float | None) -> str:
 def food_card(food: str, amount: str | None = None, days_left: float | None = None, *, category: str | None = None,
               note: str | None = None, chip: bool = True) -> str:
     """One food card as HTML: icon, name, amount left and the days-left chip. Every value is escaped."""
-    parts = [f'<span class="fg-card-icon" aria-hidden="true">{food_icon(food, category)}</span>',
-             f'<p class="fg-card-name">{escape(str(food))}</p>']
+    parts = [icon_tile(category), f'<p class="fg-card-name">{escape(str(food))}</p>']
     if amount:
         parts.append(f'<p class="fg-card-amount">{escape(amount)}</p>')
     if chip:
@@ -67,8 +47,8 @@ def food_card(food: str, amount: str | None = None, days_left: float | None = No
 
 def food_cards(cards: list[str]) -> None:
     """A responsive grid of food cards (4 per row on a desktop, 2 on a phone)."""
-    if cards:
-        st.html(f'<div class="fg-cards">{"".join(cards)}</div>')
+    if cards:  # st.markdown, not st.html: st.html strips the inline SVG category icons
+        st.markdown(f'<div class="fg-cards">{"".join(cards)}</div>', unsafe_allow_html=True)
 
 
 def lang() -> str:

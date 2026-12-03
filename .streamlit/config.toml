@@ -14,7 +14,7 @@ showSidebarBorder = true
 showWidgetBorder = true
 
 [client]
-toolbarMode = "minimal"
+toolbarMode = "viewer"  # keeps the ⋮ menu, whose System / Light / Dark switch is the only theme control on a phone
 showErrorDetails = "none"  # a generic message only; false still shows the traceback and source line
 
 [browser]

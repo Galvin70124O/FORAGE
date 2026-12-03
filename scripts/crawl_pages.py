@@ -5,7 +5,7 @@ Dev tool (needs `pip install playwright` and `python -m playwright install chrom
     python scripts/crawl_pages.py --url http://localhost:8501 --out shots --modes light dark --widths 1440 390
     python scripts/crawl_pages.py --url ... --exercise   # also logs a purchase and a pantry check
 
-Exit code 1 if any page shows an exception, a browser console error or a Vega warning.
+Exit code 1 if any page shows an exception, a browser console error, a Vega warning or a broken icon glyph.
 """
 
 import argparse
@@ -69,9 +69,19 @@ def choose_source(page, source):
     return True
 
 
+# A Material icon is one ligature glyph, about 1em wide. Inherited letter-spacing or small caps split it into
+# several stray glyphs (seen next to the sidebar's KITCHEN header), so anything over 1.5em is reported.
+BROKEN_ICONS = """async () => { await document.fonts.ready;
+  return [...document.querySelectorAll('[data-testid="stIconMaterial"]')].filter(icon => {
+    const range = document.createRange(); range.selectNodeContents(icon);
+    return range.getBoundingClientRect().width > 1.5 * parseFloat(getComputedStyle(icon).fontSize);
+  }).map(icon => icon.textContent); }"""
+
+
 def check(page, label, console, results):
     exceptions = page.locator('[data-testid="stException"]').all_inner_texts()
     problems = [f"exception: {e[:300]}" for e in exceptions] + [f"console: {c[:300]}" for c in console]
+    problems += [f"broken icon glyph: {name}" for name in page.evaluate(BROKEN_ICONS)]
     results.append((label, problems))
     print(("OK      " if not problems else "PROBLEM ") + label)
     for problem in problems:

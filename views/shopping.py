@@ -9,7 +9,8 @@ from services.personal import checks as personal_checks
 from services.personal import purchases as personal_purchases
 from services.personal import require_user
 from ui.components import empty_state, section
-from ui.kitchen import flash, food_card, food_cards, food_icon, page_title, t
+from ui.icons import material
+from ui.kitchen import flash, food_card, food_cards, page_title, t
 
 page_title("nav_shopping", "shop_purpose")
 db, uid = require_user()
@@ -38,7 +39,7 @@ if not items:
 with st.container(horizontal=True, key="fg-cardrow-shop"):
     for i, (food, amount) in enumerate(items):
         with st.container(border=True, key=f"fg-wcard-shop-{i}"):
-            st.checkbox(f"{food_icon(food, categories.get(food))} **{food}**", key=f"k_got_{food}")
+            st.checkbox(f"{material(categories.get(food))} **{food}**", key=f"k_got_{food}")
             st.caption(amount)
 st.caption(t("list_note"))
 if not reliable:

@@ -15,7 +15,8 @@ from pantry import TOLERANCE, expected_stock, stock_batches
 from services import personal
 from services.personal import require_user
 from ui.components import empty_state, section
-from ui.kitchen import category_name, flash, food_icon, freshness_chip, page_title, success, t
+from ui.icons import material
+from ui.kitchen import category_name, flash, freshness_chip, page_title, success, t
 
 page_title("nav_pantry", "pantry_purpose")
 db, uid = require_user()
@@ -133,7 +134,7 @@ for g, (group, foods) in enumerate(sorted(groups.items())):
         for food in foods:
             with st.container(border=True, key=f"fg-wcard-check-{ordered.index(food)}"):
                 # The button label stays the plain food name (tests and screen readers find it by name).
-                if st.button(food, icon=food_icon(food, by_food.at[food, "Category"]), width="stretch",
+                if st.button(food, icon=material(by_food.at[food, "Category"]), width="stretch",
                              key=f"check_{ordered.index(food)}", type="primary" if food == selected else "secondary"):
                     st.session_state["k_check_food"] = None if food == selected else food
                     st.rerun()
