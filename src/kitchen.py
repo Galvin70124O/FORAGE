@@ -106,13 +106,40 @@ def everyday_amount(quantity: float, unit: str | None) -> tuple[str, float]:
     return f"{rounded:.0f}", rounded
 
 
-def amount_text(quantity: float, unit: str | None) -> str:
-    """A stored amount in words, without rounding up (for 'you should have about ...')."""
-    quantity = float(quantity)
+COUNT_NAMES = {"piece": ("piece", "pieces"), "loaf": ("loaf", "loaves"), "pack": ("packet", "packets"),
+               "bunch": ("bunch", "bunches"), "unit": ("", "")}
+# Foods bought by the dozen that read better by name ("about 1 banana"); any other dozen food reads in pieces.
+DOZEN_NAMES = {"egg": ("egg", "eggs"), "eggs": ("egg", "eggs"), "banana": ("banana", "bananas"),
+               "bananas": ("banana", "bananas")}
+
+
+def _counted(value: float, one: str, many: str, step: float, *, mark_rounded: bool = True) -> str:
+    """value rounded to `step` with its word; 'less than 1 ...' for anything above 0 but under half of one,
+    so a rounded amount never reads 'about 0'."""
+    if value <= 0:
+        return f"0 {many}".strip()
+    if value < 0.5:
+        return f"less than 1 {one}".strip()
+    rounded = round(value / step) * step
+    shown = _fraction(rounded) if step < 1 else f"{rounded:.0f}"
+    prefix = "about " if mark_rounded and not math.isclose(rounded, value, abs_tol=1e-6) else ""
+    return f"{prefix}{shown} {one if rounded <= 1 else many}".strip()
+
+
+def amount_text(quantity: float, unit: str | None, food: str | None = None) -> str:
+    """A stored amount in everyday words, without rounding up: '120 g', '6 eggs', 'about 1 banana' (a dozen
+    food in pieces), '½ packet'. 'about' marks a rounded count."""
+    quantity = max(float(quantity), 0.0)
+    if unit == "dozen":
+        one, many = DOZEN_NAMES.get(" ".join(str(food or "").lower().split()), ("piece", "pieces"))
+        return _counted(quantity * 12, one, many, 1)
     if unit in ("kg", "L") and quantity < 1:
-        return f"{quantity * 1000:.0f} {'g' if unit == 'kg' else 'ml'}"
+        small = "g" if unit == "kg" else "ml"
+        return _counted(quantity * 1000, small, small, 1, mark_rounded=False)
+    if unit in COUNT_NAMES or not unit:
+        return _counted(quantity, *COUNT_NAMES.get(unit or "unit"), 0.25)
     shown = _fraction(quantity) if abs(quantity * 4 - round(quantity * 4)) < 1e-6 else f"{quantity:.2f}".rstrip("0").rstrip(".")
-    return f"{shown} {unit or ''}".strip()
+    return f"{shown} {unit}"
 
 
 def pantry_amounts(available: float, level: str, waste: str = "nothing") -> tuple[float, float]:

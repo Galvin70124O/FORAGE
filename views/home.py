@@ -55,7 +55,7 @@ categories = stock.set_index("Food")["Category"].to_dict() if not stock.empty el
 
 def use_first_card(food: str, days: float | None, note: str | None = None) -> str:
     """Same items as before (expiring within 3 days, then likely to be wasted), shown as a card."""
-    amount = amount_text(on_hand.at[food, "Quantity"], on_hand.at[food, "Unit"]) if food in on_hand.index else None
+    amount = amount_text(on_hand.at[food, "Quantity"], on_hand.at[food, "Unit"], food) if food in on_hand.index else None
     return food_card(food, amount, days, category=categories.get(food), note=note)
 
 

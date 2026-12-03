@@ -31,7 +31,7 @@ known_units = dict(zip(foods["name"], foods["unit"])) if not foods.empty else {}
 
 
 def describe(row) -> str:
-    return f"{preset_for(row['unit'], row['quantity']) or amount_text(row['quantity'], row['unit'])}"
+    return f"{preset_for(row['unit'], row['quantity']) or amount_text(row['quantity'], row['unit'], row['food'])}"
 
 
 def search_key() -> str:
@@ -127,7 +127,7 @@ if food:
 
     if st.button(t("save"), type="primary", width="stretch", key="k_save"):
         if custom > 0:
-            quantity, unit_saved, amount_label = custom, custom_unit, amount_text(custom, custom_unit)
+            quantity, unit_saved, amount_label = custom, custom_unit, amount_text(custom, custom_unit, food)
         elif choice:
             quantity, unit_saved, amount_label = dict(options)[choice], unit, choice
         else:

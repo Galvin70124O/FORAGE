@@ -140,6 +140,25 @@ def test_food_card_chip_uses_the_insights_freshness_thresholds_and_always_has_te
         assert tone == f"fs-{components.freshness_status(days)}" and tone in chip
 
 
+@pytest.mark.parametrize("quantity,unit,food,expected", [
+    (0.05, "dozen", "Banana", "about 1 banana"),  # 0.6 of a banana: the old "0.05 dozen"
+    (0.5, "dozen", "Eggs", "6 eggs"),
+    (1.3, "dozen", "Banana", "about 16 bananas"),
+    (0.03, "dozen", "Banana", "less than 1 banana"),  # under half a piece: never "about 0"
+    (0.5, "dozen", "Mango", "6 pieces"),  # a dozen food without a known plural
+    (0.0, "dozen", "Eggs", "0 eggs"),
+    (0.12, "kg", None, "120 g"),
+    (0.0003, "kg", None, "less than 1 g"),
+    (0.4, "pack", None, "less than 1 packet"),
+    (0.5, "pack", None, "½ packet"),
+    (2.0, "loaf", None, "2 loaves"),
+    (1.6, "piece", None, "about 1½ pieces"),
+    (1.5, "kg", None, "1½ kg"),
+])
+def test_amount_text_reads_as_an_everyday_amount(quantity, unit, food, expected):
+    assert kitchen.amount_text(quantity, unit, food) == expected
+
+
 def test_food_icons_follow_the_category_with_a_generic_fallback():
     from ui.icons import FALLBACK_ICON, category_icon, material
     assert category_icon(" Protein ") == "egg" and material("Dairy") == ":material/water_full:"
