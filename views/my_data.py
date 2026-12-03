@@ -7,7 +7,7 @@ import pandas as pd
 import streamlit as st
 
 from pantry import read_import
-from services import personal
+from services import personal, session
 from services.personal import queue_toast, require_user, toast_pending
 from ui.components import empty_state, fit_height, kpi_row, quantity, rupees, section, table
 from ui.kitchen import page_title, t
@@ -16,6 +16,7 @@ TEMPLATE_DIR = Path(__file__).resolve().parent.parent / "data" / "templates"
 TEMPLATES = {"purchases": TEMPLATE_DIR / "purchases_template.csv",
              "pantry checks": TEMPLATE_DIR / "pantry_checks_template.csv"}
 VISIBLE_ROWS = 10  # editors show at most this many whole rows and scroll for the rest
+CONFIRM = "fg_confirm"  # which delete dialog is open; kept in session state so a full rerun does not close it
 
 page_title("nav_my_data", "my_data_purpose")
 db, uid = require_user()
@@ -158,3 +159,40 @@ with files_tab:
                             added, skipped = (db.import_checks if kind == "checks" else db.import_purchases)(uid, rows)
                         queue_toast(f"Imported {counted(added, kind)}; skipped {skipped:,} already present.")
                         st.rerun()
+
+
+def close_confirm() -> None:
+    st.session_state.pop(CONFIRM, None)
+
+
+@st.dialog(t("delete_account"), on_dismiss=close_confirm)
+def confirm_delete_account(person) -> None:
+    st.write(t("deletes_for_good"))
+    st.markdown("\n".join([f"- {t('your_account', email=person.email, name=person.name)}",
+                           f"- {t('purchases')}: {len(buys):,}", f"- {t('pantry_checks')}: {len(checks):,}",
+                           f"- {t('foods')}: {len(foods):,}", f"- {t('your_settings')}"]))
+    typed = st.text_input(t("type_email", email=person.email), key="confirm_account")
+    with st.container(horizontal=True):
+        if st.button(t("delete_account_now"), type="primary"):
+            if typed.strip().lower() != person.email.lower():
+                st.error(t("type_mismatch"))
+                return
+            db.delete_user(uid)
+            personal._read.clear()
+            close_confirm()
+            st.session_state[session.ACCOUNT_DELETED] = True
+            st.rerun()
+        if st.button(t("cancel")):
+            close_confirm()
+            st.rerun()
+
+
+person = session.identity()
+with st.expander(t("delete_data")):
+    if person is None or person.local:  # demo / single-user mode: one account shared by everyone
+        st.caption(t("demo_unavailable"))
+    else:
+        st.button(t("delete_account"), key="open_delete_account", on_click=st.session_state.update,
+                  kwargs={CONFIRM: "account"})
+if person is not None and not person.local and st.session_state.get(CONFIRM) == "account":
+    confirm_delete_account(person)

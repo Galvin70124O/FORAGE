@@ -5,11 +5,13 @@ run the tests, show `git diff --cached`, wait for an OK, then commit.
 
 ## First, in this order
 
-- [ ] **(c) Delete my account and data.** In My data: "Delete my account and data", with a typed confirmation
+- [x] **(c) Delete my account and data.** In My data: "Delete my account and data", with a typed confirmation
   that names exactly what is deleted (email and name, purchases, pantry checks, foods, settings). Calls the
   existing `store.delete_user` for the signed-in user only, signs them out, shows a success message. Extend the
   isolation test: deleting user A leaves user B's rows untouched. EN/HI/TA labels. Then change the Privacy page's
   "email us to delete your account" line to point at this button.
+  Done 3 Dec: confirmation is typing your email; hidden in Demo mode (one shared account). The goodbye screen
+  stays up until you press Sign out, because st.logout starts a new session and would drop the message.
 - [ ] **(d) Open sign-in, opt-in.** In `src/identity.py`, `ALLOWED_EMAILS = ["*"]` lets in any signed-in Google
   account whose `email_verified` is true (missing means not verified). Explicit emails still work alongside
   `"*"`; a missing or empty list still lets nobody in. Update the docstring, `.streamlit/secrets.example.toml`

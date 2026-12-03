@@ -17,8 +17,20 @@ from store import Store
 from ui.components import empty_state
 
 
+def account_deleted_screen() -> None:
+    """After "Delete my account and data", the only screen for the rest of the session. st.logout starts a new
+    session, which would drop the confirmation, so the person signs out from here."""
+    if not st.session_state.get(session.ACCOUNT_DELETED):
+        return
+    from ui.kitchen import t
+    empty_state(t("account_deleted"), t("account_deleted_body"))
+    st.button(t("log_out"), on_click=st.logout, type="primary", key="fg-deleted-logout")
+    st.stop()
+
+
 def require_user() -> tuple[Store, int]:
     """(store, user_id) for the current person, or render the right screen and stop the page."""
+    account_deleted_screen()
     if session.current_mode() == "misconfigured":
         empty_state("Personal pages are not available",
                     "Sign-in is configured but no database is. Add [connections.sql] to the secrets "

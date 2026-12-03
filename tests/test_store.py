@@ -162,10 +162,14 @@ def test_database_urls_get_the_psycopg_driver():
 def test_deleting_a_user_removes_only_their_rows(store, two_users):
     alice, bob = two_users
     store.set_setting(alice, "k", "v")
+    store.set_setting(bob, "k", "bob's")
+    store.add_check(bob, "2026-03-04", "Rice", remaining=2)
     store.delete_user(alice)
     assert store.purchases(alice).empty and store.checks(alice).empty and store.foods(alice).empty
     assert store.get_setting(alice, "k") is None
     assert store.purchases(bob)["food"].tolist() == ["Rice"]
+    assert store.checks(bob)["remaining"].tolist() == [2.0] and store.foods(bob)["name"].tolist() == ["Rice"]
+    assert store.get_setting(bob, "k") == "bob's"
 
 
 def test_allowlist_decides_access_after_sign_in():

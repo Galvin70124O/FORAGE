@@ -49,8 +49,9 @@ In line with India's Digital Personal Data Protection Act, 2023:
 
 - **Access**: *My data → Download and upload* gives you everything you have logged as files.
 - **Correction**: change any entry in *My data*.
-- **Deletion**: delete any entry in *My data*. To delete your whole account, email the address below and it
-  will be done within 30 days.
+- **Deletion**: delete any entry in *My data*. To delete your whole account, open *My data → Delete data →
+  Delete my account and data*: it removes your email and name, purchases, pantry checks, foods and settings at
+  once. If you cannot sign in any more, email the address below and it will be done within 30 days.
 
 ### Contact
 

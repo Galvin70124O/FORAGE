@@ -19,6 +19,7 @@ from store import Store, normalise_database_url
 from ui.kitchen import t
 
 # FORAGE_LOCAL_DB lets a test server use a throwaway file instead of the real local database.
+ACCOUNT_DELETED = "account_deleted"  # set for the rest of the session once the person deletes their account
 LOCAL_DB = Path(os.environ.get("FORAGE_LOCAL_DB") or Path(__file__).resolve().parent.parent / "data" / "forage_local.db")
 
 
@@ -84,7 +85,7 @@ def store() -> Store | None:
 def user_id() -> int | None:
     """The signed-in (or local) user's id in the store, cached for the session."""
     person = identity()
-    if person is None:
+    if person is None or st.session_state.get(ACCOUNT_DELETED):  # never recreate a just-deleted account
         return None
     if st.session_state.get("user_email") != person.email:
         db = store()
@@ -97,7 +98,8 @@ def user_id() -> int | None:
 
 def personal_available() -> bool:
     """Whether personal pages can be used in this session right now."""
-    return identity() is not None and current_mode() != "misconfigured"
+    return (identity() is not None and current_mode() != "misconfigured"
+            and not st.session_state.get(ACCOUNT_DELETED))
 
 
 def sign_in() -> None:

@@ -21,6 +21,7 @@ if str(SRC_DIR) not in sys.path:
 import public_data  # noqa: E402
 from kitchen import default_mode  # noqa: E402
 from services.data import SOURCES, data_as_of  # noqa: E402
+from services.personal import account_deleted_screen  # noqa: E402
 from services.session import personal_available, render_account, store, user_id  # noqa: E402
 from ui.kitchen import install_help, language_picker, t  # noqa: E402
 from ui.theme import VERSION, apply_styles, icon_svg, wordmark_svg  # noqa: E402
@@ -122,6 +123,7 @@ def main() -> None:
     signed_in = personal_available()
     kitchen = current_mode(signed_in) == "kitchen"
     apply_styles(kitchen=kitchen)
+    account_deleted_screen()
     if kitchen:
         navigation = st.navigation({t("section_kitchen"): kitchen_pages()}, position="sidebar")
         render_kitchen_sidebar(signed_in)

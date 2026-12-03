@@ -348,3 +348,55 @@ def test_privacy_and_terms_open_for_a_visitor_who_has_not_signed_in(local_app, p
     assert not local_app.exception
     assert any(heading in m.value for m in local_app.markdown)
     assert "galvin.g.godsberry@gmail.com" in " ".join(m.value for m in local_app.markdown)
+
+
+# --- My data: deleting things ---------------------------------------------------------------
+@pytest.fixture
+def signed_in(local_app, monkeypatch):
+    """The app with a real (not shared local) signed-in person, so the account and bulk deletes are offered."""
+    from identity import ALLOWED, Identity
+    from services import session
+    monkeypatch.setattr(session, "access_status", lambda: (ALLOWED, Identity("ann@example.com", "Ann")))
+    local_app.session_state["onboarded"] = True
+    return local_app
+
+
+def _my_data(app):
+    app.run()
+    uid = app.session_state["user_id"]
+    db = _store()
+    day = pd.Timestamp.today().normalize() - pd.Timedelta(days=2)
+    db.add_purchase(uid, day, "Milk", 1.0, "L", 60.0)
+    db.add_check(uid, day, "Milk", 0.5, 0.0)
+    other = db.user_id_for("bob@example.com", "Bob")
+    db.add_purchase(other, day, "Rice", 5.0, "kg", 300.0)
+    _fresh_reads()
+    app.switch_page("views/my_data.py").run()
+    return db, uid, other
+
+
+def test_demo_user_is_shared_so_account_and_bulk_deletes_are_hidden(local_app):
+    local_app.session_state["onboarded"] = True
+    _my_data(local_app)
+    assert not local_app.exception
+    labels = {b.label for b in local_app.button}
+    assert not labels & {translate(k, "en") for k in ("delete_account", "delete_all_purchases", "delete_all_checks")}
+    assert any(translate("demo_unavailable", "en") in c.value for c in local_app.caption)
+
+
+def test_delete_account_needs_the_typed_email_and_leaves_other_users_alone(signed_in):
+    db, uid, other = _my_data(signed_in)
+    _button(signed_in, translate("delete_account", "en")).click().run()
+    assert any("ann@example.com" in m.value for m in signed_in.markdown)  # names exactly what goes
+    signed_in.text_input(key="confirm_account").set_value("someone@else.com").run()
+    _button(signed_in, translate("delete_account_now", "en")).click().run()
+    assert not db.purchases(uid).empty  # wrong email: nothing deleted
+    signed_in.text_input(key="confirm_account").set_value(" Ann@Example.com ").run()
+    _button(signed_in, translate("delete_account_now", "en")).click().run()
+    assert not signed_in.exception
+    assert db.purchases(uid).empty and db.checks(uid).empty and db.foods(uid).empty
+    assert db.purchases(other)["food"].tolist() == ["Rice"]
+    assert any(translate("account_deleted", "en") in s.value for s in signed_in.markdown)
+    assert translate("log_out", "en") in {b.label for b in signed_in.button}
+    signed_in.switch_page("views/bought.py").run()  # every personal page stays on the goodbye screen
+    assert db.user_id_for("bob@example.com") == other and db.foods(uid).empty
