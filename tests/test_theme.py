@@ -79,6 +79,12 @@ def test_corners_come_from_the_two_radius_tokens():
     assert values and {v.strip() for v in values} <= {"var(--fs-radius-control)", "var(--fs-radius-card)"}
 
 
+def test_demo_note_keeps_hide_beside_the_text():
+    """On a phone the notice wrapped Hide onto a 44 px line of its own: an empty band above My data's KPIs."""
+    rule = re.search(r"\.st-key-fg-demo-note \{([^}]*)\}", KITCHEN_CSS).group(1)
+    assert "flex-wrap: nowrap" in rule
+
+
 STATUS = {"fresh", "fresh_text", "fresh_tint"}  # the only tokens allowed to be green
 
 

@@ -402,7 +402,10 @@ KITCHEN_CSS = """
 .fg-card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 2px 4px 0;
   color: var(--fs-muted); font-size: 0.95rem; font-variant-numeric: tabular-nums; }
 [class*="st-key-fg-home-actions"] button { min-height: 56px; font-size: 1.05rem; }
-.st-key-fg-demo-note { gap: 0.25rem; align-items: center; }
+/* one row on a phone too: the text wraps beside Hide instead of Hide taking a 44 px line of its own */
+.st-key-fg-demo-note { gap: 0.25rem; align-items: center; flex-wrap: nowrap; }
+.st-key-fg-demo-note > div:first-child { flex: 1 1 auto; min-width: 0; }
+.st-key-fg-demo-note > div:last-child { flex: 0 0 auto; width: auto !important; }
 /* Undo: a snackbar pinned to the bottom, so it is in view wherever the delete happened (table or dialog) */
 .st-key-fg-undo { position: fixed; left: 50%; bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); z-index: 999990;
   width: max-content !important; max-width: calc(100vw - 2rem); transform: translateX(-50%);
