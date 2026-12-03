@@ -15,7 +15,7 @@ import pandas as pd
 
 from i18n import translate
 
-UNITS =["kg", "g", "L", "ml", "piece", "dozen", "loaf", "pack", "bunch", "unit"]
+UNITS = ["kg", "g", "L", "ml", "piece", "dozen", "loaf", "pack", "bunch", "unit"]
 CATEGORIES = ["Dairy", "Vegetables", "Fruits", "Grains", "Pulses", "Bakery", "Protein", "Snacks", "Essentials", "Other"]
 
 # Everyday choices per base unit: (label, quantity in the base unit).
@@ -212,7 +212,9 @@ def default_mode(signed_in: bool) -> str:
 
 
 def indian_number(value: float) -> str:
-    """A whole number grouped the Indian way, for ₹ amounts: 126765 -> '1,26,765', -2233 -> '-2,233'."""
+    """A whole number grouped the Indian way, for ₹ amounts: 126765 -> '1,26,765', -2233 -> '-2,233'; '–' if missing."""
+    if value is None or pd.isna(value):
+        return "–"
     whole = round(float(value))
     digits = str(abs(whole))
     head, tail = digits[:-3], digits[-3:]

@@ -110,6 +110,7 @@ def test_rupee_amounts_use_indian_grouping():
     values = (0, 999, 999.6, 1000, 99999, 100000, 126765, 12345678, -2233)
     assert [kitchen.indian_number(v) for v in values] == \
         ["0", "999", "1,000", "1,000", "99,999", "1,00,000", "1,26,765", "1,23,45,678", "-2,233"]
+    assert kitchen.indian_number(float("nan")) == kitchen.indian_number(None) == "–"  # missing: a dash, not a crash
 
 
 def test_signed_rupee_change_puts_the_sign_before_the_symbol():
