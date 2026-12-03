@@ -78,6 +78,16 @@ def test_frequent_foods(buys):
     assert kitchen.frequent_foods(buys.iloc[0:0]) == kitchen.STARTER_FOODS
 
 
+def test_starter_tiles_top_up_after_the_first_purchase(buys):
+    """One purchase used to shrink the tiles from 9 starters to 1; starters not yet bought fill the rest,
+    matched without case or spacing so a "milk " purchase does not add a second Milk tile."""
+    first = buys.iloc[:1].assign(food="milk ")
+    tiles = kitchen.frequent_foods(first)
+    assert tiles[0] == "milk " and len(tiles) == 9 and "Milk" not in tiles
+    assert tiles[1:] == [f for f in kitchen.STARTER_FOODS if f != "Milk"][:8]
+    assert kitchen.frequent_foods(buys)[:3] == ["Milk", "Eggs", "Rice"] and len(kitchen.frequent_foods(buys)) == 9
+
+
 def test_shopping_items_and_share_text():
     plan = pd.DataFrame({"Food": ["Rice", "Milk", "Salt"], "Unit": ["kg", "L", "kg"],
                          "Need": [1.2, 3.5, 0.1], "Usable_Stock": [0.0, 2.1, 0.5], "Buy": [1.2, 1.4, 0.0]})

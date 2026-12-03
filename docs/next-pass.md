@@ -28,7 +28,7 @@ run the tests, show `git diff --cached`, wait for an OK, then commit.
   `st.toast`; `[data-stale="true"] button { pointer-events: none; }` so a tap during a rerun can't land on an
   old food's button. Confirm buttons re-enable after a normal, an error and a slow run. Regression test: two
   taps in one run save exactly one check and the queue advances by one.
-- [ ] **Starter tiles vanish (P2).** After the first purchase, "Your usual foods" drops from 9 starter tiles to
+- [x] **Starter tiles vanish (P2).** After the first purchase, "Your usual foods" drops from 9 starter tiles to
   1 (`src/kitchen.py:141-146`). Top up with `STARTER_FOODS` not yet bought.
 - [ ] **Undo instead of confirm (B).** My data deletes happen at once with a "Deleted N purchase(s) · Undo"
   toast; Undo restores the rows. Singular/plural via `translate()`; EN/HI/TA.

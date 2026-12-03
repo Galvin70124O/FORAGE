@@ -49,9 +49,14 @@ LEVELS = {"full": 1.0, "half": 0.5, "almost_empty": 0.1, "finished": 0.0}
 WASTE_LEVELS = {"nothing": 0.0, "a_little": 0.1, "about_half": 0.5}
 
 
+def _key(food) -> str:
+    """A food name for matching: lower case, single spaces (the same rule as store.name_key)."""
+    return " ".join(str(food).lower().split())
+
+
 def guess(food: str) -> tuple[str, str, int]:
     """(unit, category, shelf-life days) for a new food; a neutral default for anything unknown."""
-    return COMMON_FOODS.get(" ".join(str(food).lower().split()), ("unit", "Other", 7))
+    return COMMON_FOODS.get(_key(food), ("unit", "Other", 7))
 
 
 def presets(unit: str | None) -> list[tuple[str, float]]:
@@ -131,7 +136,7 @@ def amount_text(quantity: float, unit: str | None, food: str | None = None) -> s
     food in pieces), '½ packet'. 'about' marks a rounded count."""
     quantity = max(float(quantity), 0.0)
     if unit == "dozen":
-        one, many = DOZEN_NAMES.get(" ".join(str(food or "").lower().split()), ("piece", "pieces"))
+        one, many = DOZEN_NAMES.get(_key(food or ""), ("piece", "pieces"))
         return _counted(quantity * 12, one, many, 1)
     if unit in ("kg", "L") and quantity < 1:
         small = "g" if unit == "kg" else "ml"
@@ -166,11 +171,13 @@ def last_week(purchases: pd.DataFrame, today) -> pd.DataFrame:
 
 
 def frequent_foods(purchases: pd.DataFrame, n: int = 9) -> list[str]:
-    """Most often bought first (ties: most recent first); starter foods before anything is logged."""
+    """Most often bought first (ties: most recent first), topped up with starter foods not bought yet."""
     if purchases.empty:
         return STARTER_FOODS[:n]
     stats = purchases.groupby("food").agg(times=("id", "size"), last=("date", "max"))
-    return stats.sort_values(["times", "last"], ascending=False).head(n).index.tolist()
+    bought = stats.sort_values(["times", "last"], ascending=False).head(n).index.tolist()
+    seen = {_key(food) for food in bought}
+    return (bought + [food for food in STARTER_FOODS if _key(food) not in seen])[:n]
 
 
 def shopping_items(plan: pd.DataFrame) -> tuple[list[tuple[str, str]], list[str]]:
