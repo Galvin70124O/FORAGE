@@ -337,6 +337,17 @@ def test_kitchen_pages_render_in_every_language(local_app, page, lang):
                                                    "views/my_data.py": "nav_my_data"}[page], lang)
 
 
+def test_home_with_no_purchases_points_to_i_bought(local_app):
+    local_app.session_state["onboarded"] = True
+    local_app.run()
+    local_app.switch_page("views/home.py").run()
+    assert not local_app.exception, [e.value for e in local_app.exception]
+    shown = " ".join(str(getattr(e, "proto", "")) for e in local_app.get("html") + local_app.get("markdown"))
+    assert "Start by logging what you buy" in shown and "tap I bought…" in shown
+    links = [link.proto for link in local_app.get("page_link")]
+    assert any(p.label == "Log a purchase" and p.page.endswith("bought") for p in links), links
+
+
 def test_mode_switch_is_remembered(local_app):
     local_app.session_state["onboarded"] = True
     local_app.run()
