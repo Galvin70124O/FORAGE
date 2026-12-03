@@ -207,3 +207,15 @@ def test_restore_puts_deleted_rows_back_for_that_user_only(store, two_users):
     assert store.checks(alice)[["food", "remaining", "wasted"]].values.tolist() == [["Milk", 0.5, 0.25]]
     assert store.purchases(bob)["food"].tolist() == ["Rice"] and store.checks(bob).empty
     assert store.restore(alice, "checks", checked) == 0  # that day's check is back already: not duplicated
+
+
+def test_delete_all_for_one_user_leaves_other_users_and_other_tables(store, two_users):
+    alice, bob = two_users
+    store.add_check(bob, "2026-03-04", "Rice", remaining=2)
+    assert store.delete_all_purchases(alice) == 1
+    assert store.purchases(alice).empty
+    assert len(store.checks(alice)) == 1 and store.foods(alice)["name"].tolist() == ["Milk"]  # checks and foods stay
+    assert store.purchases(bob)["food"].tolist() == ["Rice"] and len(store.checks(bob)) == 1
+    assert store.delete_all_checks(alice) == 1 and store.checks(alice).empty
+    assert len(store.checks(bob)) == 1 and store.purchases(bob)["food"].tolist() == ["Rice"]
+    assert store.delete_all_checks(alice) == 0  # nothing left: no error

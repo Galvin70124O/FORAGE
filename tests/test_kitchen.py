@@ -462,3 +462,19 @@ def test_undo_bar_goes_after_ten_seconds_or_the_next_action(local_app, age, show
                                           "shown": shown}  # shown: this is already the next rerun after the delete
     local_app.switch_page("views/my_data.py").run()
     assert translate("undo", "en") not in {b.label for b in local_app.button}
+
+
+def test_delete_all_purchases_needs_the_count_typed_and_can_be_undone(signed_in):
+    db, uid, other = _my_data(signed_in)
+    _button(signed_in, translate("delete_all_purchases", "en")).click().run()
+    signed_in.text_input(key="confirm_purchases").set_value("2").run()
+    signed_in.button(key="do_delete_purchases").click().run()  # the dialog's own button
+    assert len(db.purchases(uid)) == 1  # wrong count: nothing deleted
+    signed_in.text_input(key="confirm_purchases").set_value("1").run()
+    signed_in.button(key="do_delete_purchases").click().run()
+    assert not signed_in.exception
+    assert db.purchases(uid).empty and len(db.checks(uid)) == 1  # checks stay
+    assert db.purchases(other)["food"].tolist() == ["Rice"]
+    assert any(translate("deleted_purchases", "en", n=1) in m.value for m in signed_in.markdown)
+    _button(signed_in, translate("undo", "en")).click().run()
+    assert db.purchases(uid)[["food", "total_price"]].values.tolist() == [["Milk", 60.0]]

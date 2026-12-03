@@ -10,7 +10,7 @@ import streamlit as st
 from pantry import read_import
 from services import personal, session
 from services.personal import queue_toast, require_user, toast_pending
-from ui.components import empty_state, fit_height, kpi_row, quantity, rupees, section, table
+from ui.components import empty_state, fit_height, fmt_date, kpi_row, quantity, rupees, section, table
 from ui.kitchen import page_title, t
 
 TEMPLATE_DIR = Path(__file__).resolve().parent.parent / "data" / "templates"
@@ -216,12 +216,44 @@ def confirm_delete_account(person) -> None:
             st.rerun()
 
 
+@st.dialog(t("delete_data"), on_dismiss=close_confirm)
+def confirm_delete_all(kind: str) -> None:
+    """Every purchase or every pantry check of this user, after the count is typed; Undo afterwards."""
+    rows, label = (buys, "purchases") if kind == "purchases" else (checks, "pantry_checks")
+    st.write(t("this_deletes"))
+    st.markdown("- " + t("delete_all_what", what=t(label), n=f"{len(rows):,}", start=fmt_date(rows["date"].min()),
+                           end=fmt_date(rows["date"].max())))
+    st.caption(t("undo_note", seconds=UNDO_SECONDS))
+    typed = st.text_input(t("type_count", n=len(rows)), key=f"confirm_{kind}")
+    with st.container(horizontal=True):
+        if st.button(t(f"delete_all_{kind}"), type="primary", key=f"do_delete_{kind}"):
+            if typed.strip().replace(",", "") != str(len(rows)):
+                st.error(t("type_mismatch"))
+                return
+            (db.delete_all_purchases if kind == "purchases" else db.delete_all_checks)(uid)
+            remember_for_undo(kind, rows)
+            personal.saved_quietly()
+            close_confirm()
+            st.rerun()
+        if st.button(t("cancel"), key=f"cancel_{kind}"):
+            close_confirm()
+            st.rerun()
+
+
 person = session.identity()
+can_delete = person is not None and not person.local  # demo / single-user mode: one account shared by everyone
 with st.expander(t("delete_data")):
-    if person is None or person.local:  # demo / single-user mode: one account shared by everyone
+    if not can_delete:
         st.caption(t("demo_unavailable"))
     else:
-        st.button(t("delete_account"), key="open_delete_account", on_click=st.session_state.update,
-                  kwargs={CONFIRM: "account"})
-if person is not None and not person.local and st.session_state.get(CONFIRM) == "account":
+        with st.container(horizontal=True):
+            st.button(t("delete_all_purchases"), key="open_delete_purchases", disabled=buys.empty,
+                      on_click=st.session_state.update, kwargs={CONFIRM: "purchases"})
+            st.button(t("delete_all_checks"), key="open_delete_checks", disabled=checks.empty,
+                      on_click=st.session_state.update, kwargs={CONFIRM: "checks"})
+            st.button(t("delete_account"), key="open_delete_account", on_click=st.session_state.update,
+                      kwargs={CONFIRM: "account"})
+if can_delete and st.session_state.get(CONFIRM) == "account":
     confirm_delete_account(person)
+elif can_delete and st.session_state.get(CONFIRM) in ("purchases", "checks"):
+    confirm_delete_all(st.session_state[CONFIRM])

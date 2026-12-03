@@ -389,6 +389,18 @@ class Store:
         return added, skipped
 
     @with_retry
+    def delete_all_purchases(self, user_id: int) -> int:
+        """Every purchase of this user, in one statement; their foods and pantry checks stay. Returns the count."""
+        with self.engine.begin() as conn:
+            return conn.execute(delete(purchases).where(purchases.c.user_id == user_id)).rowcount
+
+    @with_retry
+    def delete_all_checks(self, user_id: int) -> int:
+        """Every pantry check of this user, in one statement; purchases and foods stay. Returns the count."""
+        with self.engine.begin() as conn:
+            return conn.execute(delete(pantry_checks).where(pantry_checks.c.user_id == user_id)).rowcount
+
+    @with_retry
     def delete_user(self, user_id: int) -> None:
         """Remove a user and every row they own (explicit deletes, so it works on SQLite and Postgres)."""
         with self.engine.begin() as conn:
