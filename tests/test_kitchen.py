@@ -476,7 +476,7 @@ def test_demo_user_is_shared_so_account_and_bulk_deletes_are_hidden(local_app):
 def test_delete_account_needs_the_typed_email_and_leaves_other_users_alone(signed_in):
     db, uid, other = _my_data(signed_in)
     _button(signed_in, translate("delete_account", "en")).click().run()
-    assert any("ann@example.com" in m.value for m in signed_in.markdown)  # names exactly what goes
+    assert any("ann@example.com" in e.value for e in signed_in.text)  # names exactly what goes
     signed_in.text_input(key="confirm_account").set_value("someone@else.com").run()
     _button(signed_in, translate("delete_account_now", "en")).click().run()
     assert not db.purchases(uid).empty  # wrong email: nothing deleted
@@ -489,6 +489,21 @@ def test_delete_account_needs_the_typed_email_and_leaves_other_users_alone(signe
     assert translate("log_out", "en") in {b.label for b in signed_in.button}
     signed_in.switch_page("views/bought.py").run()  # every personal page stays on the goodbye screen
     assert db.user_id_for("bob@example.com") == other and db.foods(uid).empty
+
+
+def test_delete_account_dialog_shows_the_name_as_plain_text(local_app, monkeypatch):
+    """A Google name is user-controlled: '**Ann** [x](…)' must read literally, not bold or as a link."""
+    from identity import ALLOWED, Identity
+    from services import session
+    name = "**Ann** <b>x</b> [link](http://e.invalid) _y_"
+    monkeypatch.setattr(session, "access_status", lambda: (ALLOWED, Identity("ann@example.com", name)))
+    local_app.session_state["onboarded"] = True
+    _my_data(local_app)
+    _button(local_app, translate("delete_account", "en")).click().run()
+    assert not local_app.exception
+    expected = translate("your_account", "en", email="ann@example.com", name=name)
+    assert expected in [e.value for e in local_app.text]
+    assert not any("**Ann**" in m.value for m in local_app.markdown)
 
 
 def test_check_everything_saves_once_per_run_and_says_saved_without_moving_the_buttons(local_app):

@@ -198,8 +198,8 @@ def close_confirm() -> None:
 @st.dialog(t("delete_account"), on_dismiss=close_confirm)
 def confirm_delete_account(person) -> None:
     st.write(t("deletes_for_good"))
-    st.markdown("\n".join([f"- {t('your_account', email=person.email, name=person.name)}",
-                           f"- {t('purchases')}: {len(buys):,}", f"- {t('pantry_checks')}: {len(checks):,}",
+    st.text(t("your_account", email=person.email, name=person.name))  # a Google name is user text: no markdown
+    st.markdown("\n".join([f"- {t('purchases')}: {len(buys):,}", f"- {t('pantry_checks')}: {len(checks):,}",
                            f"- {t('foods')}: {len(foods):,}", f"- {t('your_settings')}"]))
     typed = st.text_input(t("type_email", email=person.email), key="confirm_account")
     with st.container(horizontal=True):
