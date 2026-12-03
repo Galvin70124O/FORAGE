@@ -13,6 +13,7 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
+from kitchen import amount_text
 from waste import food_waste, rupee_summary
 
 
@@ -80,12 +81,12 @@ def demo_dashboard() -> dict:
     for row in plan.sort_values(["Days_Until_Expiry", "Waste_Risk"], ascending=[True, False]).itertuples():
         unit = row.Quantity_Unit
         if "short shelf life" in row.Alerts and row.Current_Remaining_Quantity > 0:
-            actions.append({"tag": "Use first", "title": f"Use the {row.Current_Remaining_Quantity:.2f} {unit} of "
-                            f"{row.Food} in stock first",
+            left = amount_text(row.Current_Remaining_Quantity, unit, row.Food)
+            actions.append({"tag": "Use first", "title": f"Use the {row.Food} in stock first ({left} left)",
                             "why": f"It reaches its shelf life in {row.Days_Until_Expiry:.0f} days."})
         elif "likely to be wasted" in row.Alerts:
-            actions.append({"tag": "Buy less", "title": f"Buy no more than {row.Recommended_Purchase_Quantity:.2f} "
-                            f"{unit} of {row.Food}",
+            cap = amount_text(row.Recommended_Purchase_Quantity, unit, row.Food)
+            actions.append({"tag": "Buy less", "title": f"Buy no more than {cap} of {row.Food}",
                             "why": f"The waste-risk model gives this purchase a {row.Waste_Risk:.0f}% chance of "
                                    "ending up high waste."})
         if len(actions) == 5:

@@ -25,7 +25,7 @@ INPUTS = [
     "data/raw_food_data.csv", "data/cleaned_food_data.csv",
     "src/prediction.py", "src/horizon.py", "src/waste_risk.py", "src/recommendations.py", "src/backtest.py",
     "src/explain.py", "src/waste.py", "src/clean_data.py", "src/hypothesis.py", "src/stats.py",
-    "services/data.py", "services/overview.py",
+    "services/data.py", "services/overview.py", "src/kitchen.py",  # kitchen: amounts in the action list
 ]
 
 

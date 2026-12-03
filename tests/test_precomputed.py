@@ -28,3 +28,10 @@ def test_fingerprint_changes_with_inputs_and_ignores_line_endings(tmp_path, monk
     assert artifacts.fingerprint() == first          # CRLF checkout on Windows, LF on Linux: same hash
     (tmp_path / "a.py").write_bytes(b"x = 2\n")
     assert artifacts.fingerprint() != first          # any real change invalidates the saved results
+
+
+def test_demo_action_list_uses_everyday_amounts():
+    """'Use the 0.61 loaf of Bread' read like a database dump: amounts go through kitchen.amount_text."""
+    import re
+    titles = [action["title"] for action in artifacts.load()["demo_dashboard"]["actions"]]
+    assert titles and not [title for title in titles if re.search(r"\d\.\d\d", title)]
