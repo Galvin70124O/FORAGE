@@ -1,0 +1,104 @@
+# FORAGE palette B, "Spice market": dark-first. Roasted coffee and cocoa surfaces, oat text, saffron accent,
+# chili for risk; label-paper and charcoal for the light variant with the same saffron and chili.
+# Every colour in the app lives in this one file. .streamlit/config.toml points at it (theme.base) and
+# ui/theme.py reads it too, so trying another palette means one new file and one changed line there.
+#
+# [theme.*] are Streamlit's own options. [forage.*] are the tokens ui/theme.py adds for its CSS and charts.
+# Roles: primary = primaryColor (accent text: links, active tab, checkbox), brand_fill = primary button fill,
+# surface = backgroundColor (bg), surface-2 = card, raised = secondaryBackgroundColor, border = borderColor (line,
+# cinnamon), text = textColor, text-muted = muted (text at about 65 %, blended to a solid colour so contrast can be
+# checked), status-ok / warn / bad = fresh (cardamom) / soon (turmeric) / gone (chili).
+# Cardamom green is for "fresh / OK" only; tests/test_theme.py fails if any other token turns green.
+# Spec colours that are too faint as words on a surface keep their value as fills and get a *_text shade
+# (light: saffron 2.0:1 on paper, so accent text is a deeper saffron; dark: chili fills are a touch brighter
+# to reach 3:1 on cocoa). tests/test_theme.py checks WCAG AA for every text and UI pair in both modes.
+
+[theme.light]
+primaryColor = "#8F5400"
+backgroundColor = "#F4EDE0"
+secondaryBackgroundColor = "#EAE1D0"
+textColor = "#2B2622"
+borderColor = "#E2D2C2"
+dataframeBorderColor = "#E2D2C2"
+dataframeHeaderBackgroundColor = "#EDE4D3"
+linkColor = "#8F5400"
+chartCategoricalColors = ["#B06A18", "#C9B8A4", "#7A4A2E"]
+chartSequentialColors = ["#F7E9CF", "#EBD8B8", "#E0C8A1", "#D4B78A", "#C9A773", "#BD965C", "#B28645", "#A6752E", "#9B6517", "#8F5400"]
+
+[theme.light.sidebar]
+backgroundColor = "#EDE4D3"
+secondaryBackgroundColor = "#E4D9C5"
+
+[theme.dark]
+primaryColor = "#E39B2D"
+backgroundColor = "#1E1714"
+secondaryBackgroundColor = "#352A24"
+textColor = "#F2E6D3"
+borderColor = "#573625"
+dataframeBorderColor = "#573625"
+dataframeHeaderBackgroundColor = "#2A211C"
+linkColor = "#E39B2D"
+chartCategoricalColors = ["#E39B2D", "#6B5A4C", "#C98A63"]
+chartSequentialColors = ["#2A211C", "#3F2F1E", "#533C20", "#684A22", "#7C5724", "#916525", "#A57227", "#BA8029", "#CE8D2B", "#E39B2D"]
+
+[theme.dark.sidebar]
+backgroundColor = "#191310"
+secondaryBackgroundColor = "#2A211C"
+
+[forage.light]
+card = "#FBF7EF"
+muted = "#635E57"
+line_strong = "#D2B49C"
+brand_fill = "#E39B2D"
+brand_hover = "#D08A1C"
+brand_tint = "#F6E3C4"
+on_brand = "#1E1714"
+logo = "#B06A18"
+logo_tint = "#F0C04A"
+fresh = "#6E7D42"
+fresh_text = "#4F5A2F"
+fresh_tint = "#E2E3CE"
+soon = "#A87A12"
+soon_text = "#6E4F00"
+soon_tint = "#F7E4B5"
+gone = "#B8372A"
+gone_text = "#A8341F"
+gone_tint = "#EFD4CC"
+stone = "#8A7F72"
+stone_text = "#5E564D"
+stone_tint = "#EDE5D8"
+wood = "#9C5B3A"
+wood_dark = "#7A4A2E"
+grid = "#E9E0D1"
+axis = "#C9B8A4"
+diverging = ["#7A4A2E", "#F4EDE0", "#8F5400"]
+text_on_strong = "#FFFFFF"
+
+[forage.dark]
+card = "#2A211C"
+muted = "#A89E90"
+line_strong = "#6E4330"
+brand_fill = "#E39B2D"
+brand_hover = "#EDB04F"
+brand_tint = "#4B371F"
+on_brand = "#1E1714"
+logo = "#B06A18"
+logo_tint = "#F0C04A"
+fresh = "#8A9A5B"
+fresh_text = "#A9B77F"
+fresh_tint = "#3D3E2A"
+soon = "#F0C04A"
+soon_text = "#F0C04A"
+soon_tint = "#524125"
+gone = "#D04A38"
+gone_text = "#EE8A74"
+gone_tint = "#552820"
+stone = "#9E9384"
+stone_text = "#B5AA9A"
+stone_tint = "#352A24"
+wood = "#7A4A2E"
+wood_dark = "#573625"
+grid = "#352A24"
+axis = "#5E4636"
+diverging = ["#C98A63", "#2A211C", "#E39B2D"]
+text_on_strong = "#1E1714"

@@ -1,11 +1,11 @@
 """FORAGE's design tokens, the one stylesheet and the one Plotly template.
 
 Every colour comes from the palette file that .streamlit/config.toml names in theme.base
-(ui/themes/indigo.toml): Streamlit reads its [theme.*] tables, this module reads the same file,
+(ui/themes/spice.toml): Streamlit reads its [theme.*] tables, this module reads the same file,
 so switching palettes is that one line. Injected once per run by app.py:
 
 - PALETTE: light and dark tokens. Status colours mean the same in both modes:
-  fresh (green), use soon (turmeric), expired / wasted (tomato), neutral (stone).
+  fresh (cardamom), use today / soon (turmeric), expired / wasted (chili), neutral (stone).
   tests/test_theme.py checks text at 4.5:1 and marks at 3:1 against their surfaces.
 - CSS: Streamlit chrome, the pantry-label KPI cards, freshness meters, shelves,
   the waste gauge, demand cards and empty states (see ui/components.py).
@@ -29,7 +29,7 @@ def palette_file() -> Path:
     config = tomllib.loads((ROOT / ".streamlit" / "config.toml").read_text(encoding="utf-8"))
     base = config.get("theme", {}).get("base")
     if not base or base in {"light", "dark"}:
-        raise RuntimeError("Set theme.base in .streamlit/config.toml to a palette file such as ui/themes/indigo.toml")
+        raise RuntimeError("Set theme.base in .streamlit/config.toml to a palette file such as ui/themes/spice.toml")
     return ROOT / base
 
 
@@ -97,7 +97,7 @@ def plotly_template() -> str:
 
 CSS_TOKENS = ["bg", "card", "text", "muted", "line", "line_strong", "brand", "brand_hover", "brand_tint", "fresh",
               "fresh_text", "fresh_tint", "soon", "soon_text", "soon_tint", "gone", "gone_text", "gone_tint", "stone",
-              "stone_text", "stone_tint", "wood", "wood_dark", "on_brand"]
+              "stone_text", "stone_tint", "wood", "wood_dark", "on_brand", "brand_fill"]
 
 
 def _variables(p: dict) -> str:
@@ -140,6 +140,9 @@ hr { margin: 0.5rem 0 !important; border-color: var(--fs-line) !important; }
 [data-testid="stAlertContentError"], [data-testid="stAlertContentError"] * { color: var(--fs-gone-text) !important; }
 [data-testid="stDataFrame"], [data-testid="stTable"] { font-variant-numeric: tabular-nums; }
 [data-testid="stTabs"] [data-baseweb="tab"] p { font-weight: 600; }
+/* primary fill is saffron in both modes; primaryColor stays the text-safe accent (deeper saffron in light) */
+[data-testid="stBaseButton-primary"], [data-testid="stBaseLinkButton-primary"] { background: var(--fs-brand-fill);
+  border-color: var(--fs-brand-fill); }
 [data-testid="stBaseButton-primary"], [data-testid="stBaseButton-primary"] p,
 [data-testid="stBaseLinkButton-primary"], [data-testid="stBaseLinkButton-primary"] * { color: var(--fs-on-brand) !important; }
 @media (hover: hover) and (pointer: fine) {

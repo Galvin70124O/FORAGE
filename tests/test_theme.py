@@ -36,7 +36,7 @@ PAIRS = [  # (foreground, background, minimum, where it is used)
     ("muted", "surface_2", TEXT, "placeholders"), ("muted", "stone_tint", TEXT, "muted on neutral fills"),
     ("brand", "bg", TEXT, "links"), ("brand", "card", TEXT, "links in cards"),
     ("brand", "brand_tint", TEXT, "active nav item"), ("brand", "sidebar", TEXT, "sidebar links"),
-    ("on_brand", "brand", TEXT, "primary button label"), ("on_brand", "brand_hover", TEXT, "hovered primary button"),
+    ("on_brand", "brand_fill", TEXT, "primary button label"), ("on_brand", "brand_hover", TEXT, "hovered primary button"),
     ("brand", "stone_tint", UI, "confidence dots"), ("brand", "line_strong", UI, "primary vs border"),
     ("logo", "bg", UI, "logo"), ("logo", "sidebar", UI, "sidebar logo"), ("logo", "card", UI, "logo on card"),
     ("stone_text", "stone_tint", TEXT, "neutral chip"), ("stone_text", "card", TEXT, "neutral text"),

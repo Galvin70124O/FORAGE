@@ -3,7 +3,7 @@
 # add a file next to it and change this one line.
 
 [theme]
-base = "ui/themes/indigo.toml"
+base = "ui/themes/spice.toml"
 font = "DM Sans:https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap, system-ui, sans-serif"
 headingFont = "Fraunces:https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap, Georgia, serif"
 headingFontWeights = [600, 600, 600, 600, 600, 600]

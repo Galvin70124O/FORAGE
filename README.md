@@ -88,12 +88,14 @@ tests/                     pytest suite
 
 ## Look and feel
 
-FORAGE's visual identity is a well-kept hostel pantry shelf with handwritten jar labels: linen background, near-white
-cards with 1 px borders, deep indigo (#3B3394) for the brand with lilac tints for chips and hover, near-black ink,
-**Fraunces** for titles and big numbers and **DM Sans** for everything else (tabular figures for quantities and ₹).
-Green, turmeric and tomato are kept for status only: fresh, use soon, expired / wasted. Every colour lives in
-`ui/themes/indigo.toml`, which `.streamlit/config.toml` names in `theme.base`; `tests/test_theme.py` checks that
-text is at least 4.5:1 against its background in light and dark mode. Dark mode follows the device setting.
+FORAGE looks like a spice market at night. Dark mode is the main one: roasted-coffee background, cocoa cards, oat
+text, saffron for primary buttons and links, chili for anything at risk (past date, waste, delete). Cinnamon draws
+borders and dividers. Cardamom green only ever means "fresh / OK" and turmeric means "use today". The light variant
+is label paper with charcoal text and the same saffron and chili. Titles and big numbers are in **Fraunces**, the
+rest in **DM Sans**, with tabular figures for quantities, ₹ and dates. Buttons, inputs and tabs have square
+corners; cards and tags have a 2 px corner. Every colour lives in `ui/themes/spice.toml`, which
+`.streamlit/config.toml` names in `theme.base`; `tests/test_theme.py` checks that text is at least 4.5:1 against
+its background in light and dark mode. Dark mode follows the device setting.
 
 | Piece | Where |
 | --- | --- |
