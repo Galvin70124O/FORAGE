@@ -13,18 +13,19 @@ import streamlit as st
 from kitchen import LEVELS, WASTE_LEVELS, amount_text, pantry_amounts
 from pantry import TOLERANCE, expected_stock, stock_batches
 from services import personal
-from services.personal import require_user
+from services.personal import require_user, saved, toast_pending
 from ui.components import empty_state, section
 from ui.icons import material
-from ui.kitchen import category_name, flash, freshness_chip, page_title, success, t
+from ui.kitchen import category_name, freshness_chip, page_title, t
 
 page_title("nav_pantry", "pantry_purpose")
 db, uid = require_user()
-flash()
+toast_pending()  # "Saved" as a toast: a line inserted above the card moved the next food's buttons under the thumb
 
 buys, checks = personal.purchases(uid), personal.checks(uid)
 today = pd.Timestamp.today().normalize()
-with st.expander(t("checked_another_day")):
+# kept open while a past date is picked, so the next food's buttons do not jump up after a save
+with st.expander(t("checked_another_day"), expanded=st.session_state.get("k_check_day", today.date()) != today.date()):
     day = pd.Timestamp(st.date_input(t("date"), value=today.date(), format="DD/MM/YYYY", key="k_check_day"))
 stock = expected_stock(buys, checks, day)
 
@@ -62,7 +63,7 @@ def save(food: str, left: float, wasted: float) -> bool:
         st.error(message)
         return False
     db.add_check(uid, day, food, float(left), float(wasted))
-    success(t("saved_check", food=food, left=amount_text(left, units.get(food), food)))
+    saved(t("saved_check", food=food, left=amount_text(left, units.get(food), food)))
     return True
 
 

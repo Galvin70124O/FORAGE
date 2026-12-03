@@ -350,6 +350,8 @@ KITCHEN_CSS = """
 [class*="st-key-fg-tiles"] button { min-height: 56px; min-width: 104px; font-size: 1.02rem; padding: 0 1rem; }
 [class*="st-key-fg-levels"] button { min-height: 64px; min-width: 120px; font-size: 1.05rem; flex: 1 1 40%; }
 [class*="st-key-fg-tiles"], [class*="st-key-fg-levels"] { gap: 0.5rem; }
+/* while a rerun is pending the old elements are marked stale: a tap must not land on the previous food's button */
+[data-stale="true"] button { pointer-events: none; }
 [data-testid="stButtonGroup"] button { min-height: 44px; padding: 0 1rem; font-size: 1rem; }
 .fg-message { padding: 0.75rem 1rem; border: 1px solid var(--fs-line); background: var(--fs-card); border-radius: var(--fs-radius-card); margin: 0; }
 .fg-message b { font-weight: 600; }

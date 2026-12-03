@@ -400,3 +400,23 @@ def test_delete_account_needs_the_typed_email_and_leaves_other_users_alone(signe
     assert translate("log_out", "en") in {b.label for b in signed_in.button}
     signed_in.switch_page("views/bought.py").run()  # every personal page stays on the goodbye screen
     assert db.user_id_for("bob@example.com") == other and db.foods(uid).empty
+
+
+def test_check_everything_saves_once_per_run_and_says_saved_without_moving_the_buttons(local_app):
+    """Fast taps: two level taps in one run save one check and advance the queue by one; "Saved" is a toast,
+    not a line inserted above the card that pushes the next food's buttons under the thumb."""
+    local_app.session_state["onboarded"] = True
+    local_app.run()
+    uid = local_app.session_state["user_id"]
+    day = pd.Timestamp.today().normalize() - pd.Timedelta(days=2)
+    for food in ("Rice", "Milk"):
+        _store().add_purchase(uid, day, food, 2.0, kitchen.guess(food)[0], 100.0)
+    _fresh_reads()
+    local_app.switch_page("views/pantry.py").run()
+    _button(local_app, translate("check_everything", "en", n=2)).click().run()
+    _button(local_app, "Half").click()
+    _button(local_app, "Full").click()
+    local_app.run()
+    assert not local_app.exception
+    assert len(_store().checks(uid)) == 1 and local_app.session_state["k_queue_pos"] == 1
+    assert not local_app.success and any("Saved" in toast.value for toast in local_app.toast)

@@ -22,7 +22,7 @@ run the tests, show `git diff --cached`, wait for an OK, then commit.
 
 ## Then
 
-- [ ] **Pantry check, fast taps lost (P2).** The "Saved" line is inserted above the card (`views/pantry.py:20`,
+- [x] **Pantry check, fast taps lost (P2).** The "Saved" line is inserted above the card (`views/pantry.py:20`,
   `:62`) and a past-date expander collapses after the first save; the level buttons move 70-128 px under the
   thumb, so a quick second tap misses with no message (slow taps saved 5/5). Fix: show the queue's "Saved" as
   `st.toast`; `[data-stale="true"] button { pointer-events: none; }` so a tap during a rerun can't land on an
