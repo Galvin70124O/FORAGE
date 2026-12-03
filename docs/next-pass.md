@@ -30,8 +30,10 @@ run the tests, show `git diff --cached`, wait for an OK, then commit.
   taps in one run save exactly one check and the queue advances by one.
 - [x] **Starter tiles vanish (P2).** After the first purchase, "Your usual foods" drops from 9 starter tiles to
   1 (`src/kitchen.py:141-146`). Top up with `STARTER_FOODS` not yet bought.
-- [ ] **Undo instead of confirm (B).** My data deletes happen at once with a "Deleted N purchase(s) · Undo"
+- [x] **Undo instead of confirm (B).** My data deletes happen at once with a "Deleted N purchase(s) · Undo"
   toast; Undo restores the rows. Singular/plural via `translate()`; EN/HI/TA.
+  Done 3 Dec as a bar at the top of My data (st.toast cannot hold a button); it goes after 10 s or on
+  the next action.
 - [ ] **No "terminal" look (step 3).** `views/shopping.py:52`: replace `st.code(text)` with the list in the app
   font plus a "Copy list" button (keep Send on WhatsApp); drop "copy button on the right" from `share_help`.
   Waste & Expiry: move the monospace formulas and the long methods paragraph into the Methods expander as

@@ -79,6 +79,11 @@ def saved(message: str) -> None:
 queue_toast = saved  # older name used by some pages
 
 
+def saved_quietly() -> None:
+    """After a write that shows its own message (the Undo bar): clear the cached reads, no toast."""
+    _read.clear()
+
+
 def toast_pending() -> None:
     """Show a toast queued before the last rerun."""
     if message := st.session_state.pop("toast", None):

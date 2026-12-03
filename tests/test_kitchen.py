@@ -430,3 +430,34 @@ def test_check_everything_saves_once_per_run_and_says_saved_without_moving_the_b
     assert not local_app.exception
     assert len(_store().checks(uid)) == 1 and local_app.session_state["k_queue_pos"] == 1
     assert not local_app.success and any("Saved" in toast.value for toast in local_app.toast)
+
+
+def _undo_payload(uid, at):
+    row = {"date": "2026-03-01", "food": "Milk", "category": "Dairy", "quantity": 1.0, "unit": "L",
+           "total_price": 60.0, "shelf_life_days": 3}
+    return {"kind": "purchases", "rows": [row], "uid": uid, "at": at, "shown": False}
+
+
+def test_undo_bar_puts_deleted_purchases_back(local_app):
+    import time
+    local_app.session_state["onboarded"] = True
+    local_app.run()
+    uid = local_app.session_state["user_id"]
+    local_app.session_state["fg_undo"] = _undo_payload(uid, time.time())
+    local_app.switch_page("views/my_data.py").run()
+    assert any(translate("deleted_purchases", "en", n=1) in m.value for m in local_app.markdown)
+    _button(local_app, translate("undo", "en")).click().run()
+    assert not local_app.exception
+    assert _store().purchases(uid)[["food", "total_price"]].values.tolist() == [["Milk", 60.0]]
+    assert translate("undo", "en") not in {b.label for b in local_app.button}
+
+
+@pytest.mark.parametrize("age, shown", [(11, False), (1, True)])
+def test_undo_bar_goes_after_ten_seconds_or_the_next_action(local_app, age, shown):
+    import time
+    local_app.session_state["onboarded"] = True
+    local_app.run()
+    local_app.session_state["fg_undo"] = {**_undo_payload(local_app.session_state["user_id"], time.time() - age),
+                                          "shown": shown}  # shown: this is already the next rerun after the delete
+    local_app.switch_page("views/my_data.py").run()
+    assert translate("undo", "en") not in {b.label for b in local_app.button}

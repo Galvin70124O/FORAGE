@@ -192,3 +192,18 @@ def test_indexes_on_user_and_date_exist_after_setup(store):
     names = {ix["name"] for table in ("purchases", "pantry_checks") for ix in inspect(store.engine).get_indexes(table)}
     assert {"ix_purchases_user_date", "ix_pantry_checks_user_date"} <= names
     store.create_tables()  # still idempotent with indexes present
+
+
+def test_restore_puts_deleted_rows_back_for_that_user_only(store, two_users):
+    alice, bob = two_users
+    bought = store.purchases(alice).drop(columns="id").to_dict("records")
+    checked = store.checks(alice).drop(columns="id").to_dict("records")
+    for row in store.purchases(alice)["id"]:
+        store.delete_purchase(alice, int(row))
+    for row in store.checks(alice)["id"]:
+        store.delete_check(alice, int(row))
+    assert store.restore(alice, "purchases", bought) == 1 and store.restore(alice, "checks", checked) == 1
+    assert store.purchases(alice)[["food", "quantity", "unit", "total_price"]].values.tolist() == [["Milk", 2.0, "L", 120.0]]
+    assert store.checks(alice)[["food", "remaining", "wasted"]].values.tolist() == [["Milk", 0.5, 0.25]]
+    assert store.purchases(bob)["food"].tolist() == ["Rice"] and store.checks(bob).empty
+    assert store.restore(alice, "checks", checked) == 0  # that day's check is back already: not duplicated

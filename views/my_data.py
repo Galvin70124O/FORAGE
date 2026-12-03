@@ -1,6 +1,7 @@
 """My data: edit or delete purchases, pantry checks and foods; export and import CSVs (in memory)."""
 
 import io
+import time
 from pathlib import Path
 
 import pandas as pd
@@ -17,10 +18,46 @@ TEMPLATES = {"purchases": TEMPLATE_DIR / "purchases_template.csv",
              "pantry checks": TEMPLATE_DIR / "pantry_checks_template.csv"}
 VISIBLE_ROWS = 10  # editors show at most this many whole rows and scroll for the rest
 CONFIRM = "fg_confirm"  # which delete dialog is open; kept in session state so a full rerun does not close it
+UNDO = "fg_undo"  # the rows of the last delete, for the Undo bar
+UNDO_SECONDS = 10  # the bar goes after this long, or on the next action, whichever comes first
+UNDO_TICK = 2  # seconds between the bar's own checks of its age
 
 page_title("nav_my_data", "my_data_purpose")
 db, uid = require_user()
 toast_pending()
+
+
+def remember_for_undo(kind: str, rows: pd.DataFrame) -> None:
+    """Keep deleted rows (kind "purchases" or "checks") so the Undo bar can put them back."""
+    records = rows.drop(columns="id").assign(date=rows["date"].dt.strftime("%Y-%m-%d")).astype(object)
+    st.session_state[UNDO] = {"kind": kind, "rows": records.where(records.notna(), None).to_dict("records"),
+                              "uid": uid, "at": time.time(), "shown": False}
+
+
+undo = st.session_state.get(UNDO)
+if undo and undo["shown"] and not st.session_state.get("fg-undo-button"):
+    st.session_state.pop(UNDO)  # a new action since the delete: the chance to undo has passed
+elif undo:
+    undo["shown"] = True
+
+
+@st.fragment(run_every=UNDO_TICK)
+def undo_bar() -> None:
+    """"Deleted 3 purchases · Undo" for UNDO_SECONDS after a delete. Ticks on its own, without rerunning the page."""
+    undo = st.session_state.get(UNDO)
+    if not undo or undo["uid"] != uid or time.time() - undo["at"] > UNDO_SECONDS:
+        st.session_state.pop(UNDO, None)
+        return
+    with st.container(horizontal=True, key="fg-undo"):
+        st.markdown(t(f"deleted_{undo['kind']}", n=len(undo["rows"])))
+        if st.button(t("undo"), key="fg-undo-button", icon=":material/undo:"):
+            restored = db.restore(uid, undo["kind"], undo["rows"])
+            st.session_state.pop(UNDO, None)
+            queue_toast(t("restored", n=restored))
+            st.rerun()
+
+
+undo_bar()
 buys, checks, foods = personal.purchases(uid), personal.checks(uid), personal.foods(uid)
 
 def analyse_mine() -> None:
@@ -33,19 +70,6 @@ else:
     kpi_row([(t("purchases"), f"{len(buys):,}"), (t("pantry_checks"), f"{len(checks):,}"),
              (t("foods"), f"{len(foods):,}")])
     st.button(t("analyse_mine"), on_click=analyse_mine, icon=":material/query_stats:")
-
-
-@st.dialog(t("delete"))
-def confirm_delete(kind: str, ids: list[int]) -> None:
-    st.write(t("delete_confirm", n=len(ids)))
-    with st.container(horizontal=True):
-        if st.button(t("delete"), type="primary"):
-            for entry in ids:
-                (db.delete_purchase if kind == "purchases" else db.delete_check)(uid, int(entry))
-            queue_toast(f"Deleted {counted(len(ids), kind)}.")
-            st.rerun()
-        if st.button(t("cancel")):
-            st.rerun()
 
 
 def counted(n: int, kind: str) -> str:
@@ -85,7 +109,12 @@ def editable_table(frame: pd.DataFrame, kind: str, editable: list[str], config: 
             except ValueError as error:
                 st.error(str(error))
         if st.button(t("delete_selected", n=len(selected)), disabled=not selected, key=f"delete_{kind}"):
-            confirm_delete(kind, selected)
+            store_kind = "purchases" if kind == "purchases" else "checks"
+            for entry in selected:  # at once: the Undo bar replaces an "Are you sure?" step
+                (db.delete_purchase if store_kind == "purchases" else db.delete_check)(uid, entry)
+            remember_for_undo(store_kind, frame[frame["id"].isin(selected)])
+            personal.saved_quietly()
+            st.rerun()
 
 
 purchases_tab, checks_tab, foods_tab, files_tab = st.tabs([t("purchases"), t("pantry_checks"), t("foods"), t("files")])
@@ -178,7 +207,7 @@ def confirm_delete_account(person) -> None:
                 st.error(t("type_mismatch"))
                 return
             db.delete_user(uid)
-            personal._read.clear()
+            personal.saved_quietly()
             close_confirm()
             st.session_state[session.ACCOUNT_DELETED] = True
             st.rerun()

@@ -399,6 +399,9 @@ KITCHEN_CSS = """
   color: var(--fs-muted); font-size: 0.95rem; font-variant-numeric: tabular-nums; }
 [class*="st-key-fg-home-actions"] button { min-height: 56px; font-size: 1.05rem; }
 .st-key-fg-demo-note { gap: 0.25rem; align-items: center; }
+.st-key-fg-undo { align-items: center; gap: 0.75rem; padding: 0.25rem 0.5rem 0.25rem 1rem; border: 1px solid var(--fs-line-strong);
+  background: var(--fs-card); border-radius: var(--fs-radius-card); }
+.st-key-fg-undo [data-testid="stMarkdownContainer"] p { margin: 0; }
 .st-key-fg-demo-note button { min-height: 44px; }
 [class*="st-key-fg-wcard"] [data-testid="stCheckbox"] label { min-height: 44px; align-items: flex-start; padding-top: 10px; }  /* whole row is the tap target; box stays on the first line when a name wraps */
 [class*="st-key-fg-wcard"] [data-testid="stCheckbox"] p { overflow-wrap: anywhere; }

@@ -318,6 +318,41 @@ class Store:
         if result.rowcount == 0:
             raise NotFound(f"Pantry check {check_id} not found.")
 
+    @with_retry
+    def restore(self, user_id: int, kind: str, rows: list[dict]) -> int:
+        """Undo a delete: put back rows read earlier from purchases() or checks(), in one transaction and exactly
+        as they were (not through the importers, which would drop a real repeat purchase as a duplicate). A
+        check whose food and day has been checked again since is skipped. Returns the rows put back."""
+        def blank(value) -> bool:
+            return value is None or (isinstance(value, float) and pd.isna(value))
+
+        restored = 0
+        with self.engine.begin() as conn:
+            for row in rows:
+                food_id = self._food_id(conn, user_id, row["food"], None if blank(row.get("category")) else row["category"],
+                                        None if blank(row.get("unit")) else row["unit"],
+                                        None if blank(row.get("shelf_life_days")) else row["shelf_life_days"])
+                day = _as_date(row["date"])
+                if kind == "purchases":
+                    price = row.get("total_price")
+                    conn.execute(insert(purchases).values(
+                        user_id=user_id, food_id=food_id, date=day, quantity=float(row["quantity"]),
+                        unit=None if blank(row.get("unit")) else row["unit"],
+                        total_price=None if blank(price) else float(price)))
+                elif kind == "checks":
+                    taken = conn.execute(select(pantry_checks.c.id).where(and_(
+                        pantry_checks.c.user_id == user_id, pantry_checks.c.food_id == food_id,
+                        pantry_checks.c.date == day))).scalar()
+                    if taken is not None:
+                        continue
+                    conn.execute(insert(pantry_checks).values(user_id=user_id, food_id=food_id, date=day,
+                                                              remaining=float(row["remaining"]),
+                                                              wasted=float(row.get("wasted") or 0)))
+                else:
+                    raise ValueError(f"Unknown kind: {kind}")
+                restored += 1
+        return restored
+
     # bulk import with de-duplication -----------------------------------------
     def import_purchases(self, user_id: int, rows: pd.DataFrame) -> tuple[int, int]:
         """Add purchases not already present (same date, food, quantity and price). Returns (added, skipped)."""
