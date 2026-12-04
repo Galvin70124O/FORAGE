@@ -507,6 +507,22 @@ def test_delete_account_dialog_shows_the_name_as_plain_text(local_app, monkeypat
     assert not any("**Ann**" in m.value for m in local_app.markdown)
 
 
+def test_delete_account_label_shows_an_email_with_underscores_literally(local_app, monkeypatch):
+    """Widget labels are markdown: 'first_last_x@example.com' showed 'last' in italics."""
+    from identity import ALLOWED, Identity
+    from services import session
+    email = "first_last_x@example.com"
+    monkeypatch.setattr(session, "access_status", lambda: (ALLOWED, Identity(email, "F")))
+    local_app.session_state["onboarded"] = True
+    db, uid, _ = _my_data(local_app)
+    _button(local_app, translate("delete_account", "en")).click().run()
+    box = local_app.text_input(key="confirm_account")
+    assert box.label == translate("type_email", "en", email=r"first\_last\_x@example\.com")
+    box.set_value(email).run()  # the check still compares the real address
+    _button(local_app, translate("delete_account_now", "en")).click().run()
+    assert not local_app.exception and db.purchases(uid).empty
+
+
 def test_check_everything_saves_once_per_run_and_says_saved_without_moving_the_buttons(local_app):
     """Fast taps: two level taps in one run save one check and advance the queue by one; "Saved" is a toast,
     not a line inserted above the card that pushes the next food's buttons under the thumb."""

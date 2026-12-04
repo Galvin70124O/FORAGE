@@ -10,7 +10,17 @@ import streamlit as st
 from pantry import read_import
 from services import personal, session
 from services.personal import queue_toast, require_user, toast_pending
-from ui.components import empty_state, fit_height, fmt_date, kpi_row, quantity, rupees, section, table
+from ui.components import (
+    empty_state,
+    fit_height,
+    fmt_date,
+    kpi_row,
+    plain_label,
+    quantity,
+    rupees,
+    section,
+    table,
+)
 from ui.kitchen import page_title, t
 
 TEMPLATE_DIR = Path(__file__).resolve().parent.parent / "data" / "templates"
@@ -201,7 +211,7 @@ def confirm_delete_account(person) -> None:
     st.text(t("your_account", email=person.email, name=person.name))  # a Google name is user text: no markdown
     st.markdown("\n".join([f"- {t('purchases')}: {len(buys):,}", f"- {t('pantry_checks')}: {len(checks):,}",
                            f"- {t('foods')}: {len(foods):,}", f"- {t('your_settings')}"]))
-    typed = st.text_input(t("type_email", email=person.email), key="confirm_account")
+    typed = st.text_input(t("type_email", email=plain_label(person.email)), key="confirm_account")
     with st.container(horizontal=True):
         if st.button(t("delete_account_now"), type="primary"):
             if typed.strip().lower() != person.email.lower():

@@ -21,6 +21,11 @@ import pandas as pd
 import streamlit as st
 
 
+def plain_label(text: str) -> str:
+    """User text for a widget label, which Streamlit reads as markdown: 'a_b_c@x.com' must not turn italic."""
+    return re.sub(r"([\\`*_{}\[\]()#+\-.!|~<>$])", r"\\\1", str(text))
+
+
 def page_header(title: str, purpose: str, *, pill: str | None = None, detail: str | None = None,
                 greeting: str | None = None) -> None:
     """Title and one-line purpose on the left; the data-source pill on the right; an optional detail line."""
