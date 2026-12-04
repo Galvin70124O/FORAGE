@@ -116,6 +116,13 @@ def test_expiring_soon_is_empty_when_nothing_expires_in_the_window():
     assert expiring_soon(batches, today, 7).empty
 
 
+def test_expiring_soon_is_empty_when_everything_bought_is_used_up():
+    """No batches left at all: the empty Expiry column is object dtype and the subtraction crashed Home."""
+    buys = purchases([("2026-11-01", "Rice", 2, 200, 180)])
+    stock = pd.DataFrame([{"Food": "Rice", "Unit": "kg", "Expected": 0.0, "Daily_Rate": 0.5, "Shelf_Life_Days": 180}])
+    assert expiring_soon(stock_batches(buys, stock), pd.Timestamp("2026-11-30"), 3).empty
+
+
 def test_likely_waste_eats_oldest_batches_first():
     buys = purchases([("2026-03-01", "Rice", 3, 300, 10), ("2026-03-05", "Rice", 3, 300, 20)])
     stock = pd.DataFrame([{"Food": "Rice", "Unit": "kg", "Expected": 6.0, "Daily_Rate": 0.5,

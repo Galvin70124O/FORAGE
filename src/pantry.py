@@ -192,7 +192,7 @@ def stock_batches(purchases: pd.DataFrame, stock: pd.DataFrame) -> pd.DataFrame:
 def expiring_soon(batches: pd.DataFrame, as_of, within_days: int = 3) -> pd.DataFrame:
     as_of = pd.Timestamp(as_of).normalize()
     batches = batches.dropna(subset=["Expiry"])  # a blank expiry broke the filter below (all-NaN rows)
-    days_left = (batches["Expiry"] - as_of).dt.days
+    days_left = (pd.to_datetime(batches["Expiry"]) - as_of).dt.days  # no batches left: the column is object dtype
     # assign before filtering: assigning a Series onto an empty frame adopts its index and resurrects NaN rows
     soon = batches.assign(Days_Left=days_left)[days_left.between(0, within_days)]
     return soon.sort_values(["Days_Left", "Quantity"], ascending=[True, False]).reset_index(drop=True)
