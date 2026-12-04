@@ -54,3 +54,15 @@ def test_home_messages_escape_food_names(monkeypatch):
     assert len(sent) == 2
     for html in sent:
         assert_text_only(html)
+
+
+def test_bill_photo_text_with_markup_reaches_the_page_only_as_text():
+    """OCR text goes to a text area, the parse_bill rows and a markdown caption; none may render it as HTML."""
+    from ocr import clean_ocr_text
+    from pantry import parse_bill
+
+    rows, skipped = parse_bill(clean_ocr_text("<script>alert(1)</script> 40\n<img src=x onerror=alert(1)>"))
+    assert not any("<" in food or ">" in food for food in rows["food"])
+    assert skipped == ["<img src=x onerror=alert(1)>"]  # shown by st.caption, which escapes raw HTML
+    source = (ROOT / "views" / "bought.py").read_text(encoding="utf-8")
+    assert "unsafe_allow_html" not in source and "st.html" not in source

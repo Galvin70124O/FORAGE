@@ -1,7 +1,8 @@
-"""I bought… (Kitchen mode): tap a food, choose an everyday amount, save. Repeat buttons and bill paste included."""
+"""I bought… (Kitchen mode): tap a food, choose an everyday amount, save. Repeat buttons, bill paste and bill photo included."""
 
 import pandas as pd
 import streamlit as st
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 from kitchen import (
     CATEGORIES,
@@ -15,6 +16,8 @@ from kitchen import (
     preset_for,
     presets,
 )
+from ocr import MAX_BYTES, MAX_SIDE, read_bill_image
+from ocr import available as ocr_available
 from pantry import parse_bill
 from services.personal import foods as cached_foods
 from services.personal import purchases as cached_purchases
@@ -145,16 +148,81 @@ if food:
             choose(None)
             st.rerun()
 
-with st.expander(t("paste_bill")):
+def read_bill_text(text: str) -> None:
+    """Bill text (pasted or read from a photo) -> the rows the user reviews below."""
+    rows, skipped = parse_bill(text, names)
+    st.session_state["bill_rows"], st.session_state["bill_skipped"] = rows, skipped
+
+
+def paste_tab() -> None:
     st.caption(t("bill_help"))
     bill = st.text_area(t("paste_bill"), height=140, label_visibility="collapsed",
                         placeholder="Milk 2 L 120\nEggs x12 84\nTomato 1kg 40")
     if st.button(t("read_bill")):
         if bill.strip():
-            rows, skipped = parse_bill(bill, names)
-            st.session_state["bill_rows"], st.session_state["bill_skipped"] = rows, skipped
+            read_bill_text(bill)
         else:
             st.error(t("paste_first"))
+
+
+def preview(photo) -> bool:
+    """A small preview of the photo; False (with the reason shown) when it is not a picture we can read."""
+    try:
+        image = Image.open(photo)
+        if max(image.size) > MAX_SIDE:
+            st.error(t("image_too_large"))
+            return False
+        image = ImageOps.exif_transpose(image)
+        image.thumbnail((480, 480))
+    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
+        st.error(t("image_unreadable"))
+        return False
+    st.image(image, width=240)
+    return True
+
+
+def scan_tab() -> None:
+    # The camera sits behind a toggle so the browser asks for camera access only when the person wants it.
+    photo = st.camera_input(t("take_photo"), key="ocr_camera",
+                                                                 label_visibility="collapsed") if st.toggle(t("take_photo"), key="ocr_use_camera") \
+        else None
+    upload = st.file_uploader(t("upload_photo"), type=["jpg", "jpeg", "png", "webp", "heic"], key="ocr_upload",
+                              max_upload_size=MAX_BYTES // (1024 * 1024))
+    photo = photo or upload
+    if photo is not None and preview(photo) and st.button(t("read_bill_image"), type="primary", key="ocr_read"):
+        with st.spinner(t("reading_bill")):
+            result = read_bill_image(photo.getvalue())  # in memory only: never saved or logged
+        st.session_state["ocr_warnings"] = result.warnings
+        if any(w in result.warnings for w in ("image_too_large", "image_unreadable", "ocr_unavailable")):
+            st.session_state.pop("ocr_text", None)
+        else:
+            st.session_state["ocr_text"] = result.text
+            read_bill_text(result.text)
+    warnings = st.session_state.get("ocr_warnings", [])
+    for key in warnings:
+        if key != "ocr_low_confidence":
+            st.error(t(key))
+    if "ocr_text" not in st.session_state:
+        return
+    rows = st.session_state.get("bill_rows")
+    if "ocr_low_confidence" in warnings:
+        st.info(f"{t('ocr_low_confidence')} {t('ocr_tips')}")
+    elif rows is not None and rows.empty:
+        st.info(t("ocr_tips"))
+    st.text_area(t("check_text"), key="ocr_text", height=200)
+    st.button(t("update_rows"), key="ocr_update", on_click=lambda: read_bill_text(st.session_state["ocr_text"]))
+
+
+with st.expander(t("bill_area")):
+    if ocr_available():
+        scan, paste = st.tabs([t("scan_bill"), t("paste_text")])
+        with scan:
+            scan_tab()
+        with paste:
+            paste_tab()
+    else:
+        st.caption(t("ocr_unavailable"))
+        paste_tab()
     rows = st.session_state.get("bill_rows")
     if rows is not None:
         if st.session_state.get("bill_skipped"):
@@ -172,7 +240,8 @@ with st.expander(t("paste_bill")):
                 for row in chosen.itertuples():
                     db.add_purchase(uid, today, row.food, row.quantity, row.unit,
                                     row.total_price if row.total_price > 0 else None)
-                st.session_state.pop("bill_rows", None)
+                for key in ("bill_rows", "ocr_text", "ocr_warnings"):
+                    st.session_state.pop(key, None)
                 success(t("saved_many", n=len(chosen)))
                 choose(None)
                 st.rerun()

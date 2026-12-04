@@ -16,7 +16,7 @@ FORAGE has two modes, switched at the bottom of the sidebar. The choice is remem
 **Kitchen** (the default once signed in): built so someone non-technical can use it daily on a phone with no explanation, in plain language, in **English, हिन्दी or தமிழ்** (sidebar).
 
 - **Home:** what to use first ("Use the spinach today"), food you may not finish in time, how many things to buy this week ("You have enough rice, skip it this week") and "About ₹450 of food was thrown away this month".
-- **I bought…:** big tiles for your usual foods plus search, everyday amounts ("½ kg", "1 litre", "2 packets") stored in the food's base unit, a custom amount, **Repeat last purchase** and **Repeat last week**, the date defaulting to today, one Save button and a clear success message. You can also paste a shopping bill.
+- **I bought…:** big tiles for your usual foods plus search, everyday amounts ("½ kg", "1 litre", "2 packets") stored in the food's base unit, a custom amount, **Repeat last purchase** and **Repeat last week**, the date defaulting to today, one Save button and a clear success message. You can also paste a shopping bill, or photograph a shopping bill; FORAGE reads it and you check the rows before saving.
 - **Pantry check:** four big buttons per food, **Full / Half / Almost empty / Finished**, as shares of what you had, plus "Thrown any away?" and an optional exact amount. **Check everything** goes one food at a time with a progress count.
 - **Shopping list:** what to buy this week in everyday amounts, a tick box per item, copyable text and **Send on WhatsApp**.
 - **My data:** edit and delete entries (deletes ask for confirmation), export CSVs, and import CSVs, which skips rows you already have.

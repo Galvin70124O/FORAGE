@@ -13,5 +13,7 @@ Authlib==1.9.1
 httpx==0.28.1  # needed by Authlib for Google sign-in (st.login) on Streamlit's Starlette server
 SQLAlchemy==2.1.5
 psycopg[binary]==3.3.6
+# Reading bill photos (src/ocr.py). The Tesseract program itself comes from packages.txt
+Pillow==12.3.0
 # Tests
 pytest==9.1.1

@@ -44,7 +44,7 @@ def tesseract_command() -> str:
 @lru_cache(maxsize=1)
 def available() -> bool:
     try:
-        return subprocess.run([tesseract_command(), "--version"], capture_output=True, timeout=10).returncode == 0
+        return subprocess.run([tesseract_command(), "--version"], capture_output=True, timeout=10, check=False).returncode == 0
     except (OSError, subprocess.SubprocessError):
         return False
 
@@ -54,11 +54,11 @@ _NOISE = re.compile(
     r"\bgstin\b|\bgst\s*no\b|\b(?:invoice|bill)\s*(?:no|number|#)|\bdate\b|\btime\b"
     r"|\b\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}\b|\b\d{1,2}:\d{2}\b"
     r"|\bsub\s*total\b|\btotal\b|\b[cs]gst\b|\bround\s*off\b|\bcash\b|\bchange\b|\bupi\b|\bthank\s*you\b"
-    r"|\b(?:ph|phone|tel|mob|mobile)\b|(?:\+91[\s-]?)?\b\d{5}\s?\d{5}\b", re.I)
-_RUPEES = re.compile(r"(?:\b(?:rs\.?|inr)|₹)\s*(?=\d)", re.I)
+    r"|\b(?:ph|phone|tel|mob|mobile)\b|(?:\+91[\s-]?)?\b\d{5}\s?\d{5}\b", re.IGNORECASE)
+_RUPEES = re.compile(r"(?:\b(?:rs\.?|inr)|₹)\s*(?=\d)", re.IGNORECASE)
 _UNITS = "|".join(sorted(UNIT_ALIASES, key=len, reverse=True))
 # a whole word that is a number with OCR letter swaps, optionally ₹ before and a unit after: '4O.OO', 'S00g', '₹l20'
-_NUMBER_WORD = re.compile(r"(?<!\S)(₹?)([\dOoIlS.]*\d[\dOoIlS.]*?)(" + _UNITS + r")?(?!\S)", re.I)
+_NUMBER_WORD = re.compile(r"(?<!\S)(₹?)([\dOoIlS.]*\d[\dOoIlS.]*?)(" + _UNITS + r")?(?!\S)", re.IGNORECASE)
 _SWAPS = str.maketrans("OoIlS", "00115")
 _BARE_PRICE = re.compile(r"^₹?\d+(?:\.\d{1,2})?$")
 _ENDS_IN_NUMBER = re.compile(r"\d+(?:\.\d{1,2})?$")

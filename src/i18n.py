@@ -220,6 +220,38 @@ STRINGS: dict[str, dict[str, str]] = {
                   "ta": "ஒரு வரிக்கு ஒரு பொருள், கடைசியில் விலை, உதா. Milk 2 L 120. சேமிப்பதற்கு முன் வரிகளைச் "
                         "சரிபார்க்கலாம்."},
     "read_bill": {"en": "Read the bill", "hi": "बिल पढ़ें", "ta": "பில்லைப் படி"},
+    "bill_area": {"en": "Add from a shopping bill", "hi": "बिल से जोड़ें", "ta": "கடை பில்லிலிருந்து சேர்"},
+    "scan_bill": {"en": "Scan a bill", "hi": "बिल स्कैन करें", "ta": "பில்லை ஸ்கேன் செய்"},
+    "paste_text": {"en": "Paste text", "hi": "टेक्स्ट पेस्ट करें", "ta": "உரையை ஒட்டு"},
+    "take_photo": {"en": "Take a photo", "hi": "फ़ोटो लें", "ta": "புகைப்படம் எடு"},
+    "upload_photo": {"en": "Upload a photo of the bill", "hi": "बिल की फ़ोटो अपलोड करें",
+                     "ta": "பில்லின் புகைப்படத்தைப் பதிவேற்று"},
+    "read_bill_image": {"en": "Read the bill", "hi": "बिल पढ़ें", "ta": "பில்லைப் படி"},
+    "reading_bill": {"en": "Reading the bill…", "hi": "बिल पढ़ा जा रहा है…", "ta": "பில் படிக்கப்படுகிறது…"},
+    "check_text": {"en": "Check the text, fix anything wrong", "hi": "टेक्स्ट जाँचें, जो गलत हो उसे ठीक करें",
+                   "ta": "உரையைச் சரிபார்த்து, தவறானதைத் திருத்து"},
+    "update_rows": {"en": "Read the text again", "hi": "टेक्स्ट फिर से पढ़ें", "ta": "உரையை மீண்டும் படி"},
+    "ocr_low_confidence": {"en": "Parts of this photo were hard to read.", "hi": "इस फ़ोटो के कुछ हिस्से पढ़ना मुश्किल था।",
+                           "ta": "இந்தப் புகைப்படத்தின் சில பகுதிகளைப் படிப்பது கடினமாக இருந்தது."},
+    "ocr_tips": {"en": "For a clearer photo, lay the bill on a flat surface in good light, with the whole bill in the "
+                       "frame and no shadows on it. You can also fix the text below.",
+                 "hi": "साफ़ फ़ोटो के लिए बिल को अच्छी रोशनी में समतल जगह पर रखें, पूरा बिल फ़्रेम में हो और उस पर छाया न हो। "
+                       "आप नीचे टेक्स्ट भी ठीक कर सकते हैं।",
+                 "ta": "தெளிவான புகைப்படத்துக்கு, பில்லை நல்ல வெளிச்சத்தில் சமமான இடத்தில் வை; முழு பில்லும் சட்டகத்தில் "
+                       "இருக்கட்டும், அதன் மேல் நிழல் வேண்டாம். கீழே உள்ள உரையையும் திருத்தலாம்."},
+    "ocr_unavailable": {"en": "Scanning bills isn't available here, so paste the bill text instead.",
+                        "hi": "यहाँ बिल स्कैन करना उपलब्ध नहीं है, इसलिए बिल का टेक्स्ट पेस्ट करें।",
+                        "ta": "இங்கே பில்லை ஸ்கேன் செய்ய முடியாது; பில் உரையை ஒட்டவும்."},
+    "image_too_large": {"en": "This photo is too big. Use one under 10 MB and under 6000 pixels on each side.",
+                        "hi": "यह फ़ोटो बहुत बड़ी है। 10 MB से छोटी और हर तरफ़ 6000 पिक्सेल से कम वाली फ़ोटो लें।",
+                        "ta": "இந்தப் புகைப்படம் மிகப் பெரியது. 10 MB-க்குக் குறைவான, ஒவ்வொரு பக்கமும் 6000 பிக்சலுக்குக் "
+                              "குறைவான புகைப்படத்தைப் பயன்படுத்து."},
+    "image_unreadable": {"en": "This file couldn't be opened as a photo. Use a JPG, PNG or WebP picture "
+                               "(on an iPhone, share the photo as JPEG).",
+                         "hi": "यह फ़ाइल फ़ोटो के रूप में नहीं खुली। JPG, PNG या WebP तस्वीर लें (iPhone पर फ़ोटो को JPEG के "
+                               "रूप में भेजें)।",
+                         "ta": "இந்தக் கோப்பைப் புகைப்படமாகத் திறக்க முடியவில்லை. JPG, PNG அல்லது WebP படத்தைப் "
+                               "பயன்படுத்து (iPhone-இல் புகைப்படத்தை JPEG ஆகப் பகிர்)."},
     "paste_first": {"en": "Paste the bill text first.", "hi": "पहले बिल का टेक्स्ट पेस्ट करें।",
                     "ta": "முதலில் பில் உரையை ஒட்டவும்."},
     "not_read": {"en": "Not read: {lines}", "hi": "पढ़ा नहीं गया: {lines}", "ta": "படிக்க முடியவில்லை: {lines}"},

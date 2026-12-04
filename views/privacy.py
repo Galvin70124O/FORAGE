@@ -9,7 +9,7 @@ if lang() != "en":
     st.caption(t("legal_english_only"))
 
 st.markdown("""
-_Last updated 30 October 2026._
+_Last updated 4 December 2026._
 
 ### What is stored, and why
 
@@ -20,6 +20,9 @@ When you sign in with Google, FORAGE keeps:
   and **your list of foods** (name, category, unit, shelf life): this is the app itself; it turns them into
   "use first" reminders, a shopping list and waste figures.
 - **Two settings**: your language and whether you have seen the first-run walkthrough.
+
+A photo of a shopping bill is read in memory and then dropped: it is never written to disk or the database, and
+only the rows you choose to save are kept.
 
 Nothing else: no location, no contacts, no payment details, no advertising identifiers.
 

@@ -81,6 +81,7 @@ url = "<Neon pooled connection string>"
 
 ## Notes
 
+- **Bill photos (Tesseract):** *I bought… → Scan a bill* reads photos with the Tesseract program. On Streamlit Community Cloud, `packages.txt` installs it (`tesseract-ocr`, `tesseract-ocr-eng`). On Windows, install it with the UB Mannheim installer (<https://github.com/UB-Mannheim/tesseract/wiki>). FORAGE finds it at `C:\Program Files\Tesseract-OCR\tesseract.exe` or on `PATH`. If it is somewhere else, set the `TESSERACT_CMD` environment variable to the full path of `tesseract.exe`. Without Tesseract, the Scan tab is hidden and only Paste text is shown.
 - **Memory:** heavy models are trained once per app process and cached (`st.cache_resource`). M5 and Instacart are only loaded when chosen, and they are absent online. That keeps the app well under the Community Cloud limit.
 - **Updates:** pushing to `main` redeploys automatically. Re-run `scripts/init_db.py` after a release that adds tables. It only creates missing ones.
 - **Local check before pushing:** `python scripts/cloud_simulation.py` (no secrets) and `python scripts/cloud_simulation.py --secrets .streamlit/secrets.toml` (your test database). Both need Playwright installed locally (`pip install playwright && python -m playwright install chromium`).
