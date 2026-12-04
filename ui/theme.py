@@ -166,8 +166,28 @@ hr { margin: 0.5rem 0 !important; border-color: var(--fs-line) !important; }
 /* ---------- Sidebar: brand, navigation, signed-in user ---------- */
 [data-testid="stSidebarHeader"] { padding-bottom: 0.5rem; }
 [data-testid="stSidebarNav"] a { border-radius: var(--fs-radius-control); min-height: 40px; }
-[data-testid="stSidebarNav"] a[aria-current="page"] { background: var(--fs-brand-tint); }
-[data-testid="stSidebarNav"] a[aria-current="page"] span { color: var(--fs-brand); font-weight: 600; }
+[data-testid="stSidebarNav"] a[aria-current="page"] { background: color-mix(in srgb, var(--fs-brand-fill) 12%, transparent);
+  box-shadow: inset 2px 0 0 var(--fs-brand-fill); }  /* a bar, not a border: the label does not shift */
+/* label in the text colour: saffron text on the saffron tint sits right at 4.5:1 on the light sidebar */
+[data-testid="stSidebarNav"] a[aria-current="page"] span { color: var(--fs-text); font-weight: 600; }
+[data-testid="stSidebarNav"] a[aria-current="page"] [data-testid="stIconMaterial"] { color: var(--fs-brand); }
+/* secondary sidebar actions (Install on your phone, the mode switch, Log out): compact ghost buttons */
+.st-key-fg-install details, .st-key-switch_mode button, .st-key-fs-account .stButton button[kind="secondary"] {
+  background: transparent; border: 1px solid var(--fs-line); border-radius: var(--fs-radius-control); }
+.st-key-fg-install summary, .st-key-fg-install summary p, .st-key-switch_mode button, .st-key-switch_mode button p,
+.st-key-fs-account .stButton button[kind="secondary"], .st-key-fs-account .stButton button[kind="secondary"] p {
+  color: var(--fs-muted); font-size: 0.9rem; font-weight: 500; }
+.st-key-fg-install summary { min-height: 44px; padding-top: 0; padding-bottom: 0; }
+@media (pointer: fine) {  /* compact for a mouse; touch keeps the 44 px target */
+  .st-key-fg-install summary, .st-key-switch_mode button, .st-key-fs-account .stButton button[kind="secondary"] {
+    min-height: 36px; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .st-key-fg-install summary:hover p, .st-key-switch_mode button:hover p,
+  .st-key-fs-account .stButton button[kind="secondary"]:hover p { color: var(--fs-text); }
+  .st-key-switch_mode button:hover, .st-key-fs-account .stButton button[kind="secondary"]:hover {
+    border-color: var(--fs-line-strong); background: transparent; }
+}
 /* label only: letter-spacing / small caps on the collapse icon break its ligature into stray glyphs */
 [data-testid="stNavSectionHeader"] [data-testid="stMarkdownContainer"] { font-variant: all-small-caps;
   letter-spacing: 0.1em; font-weight: 600; }
@@ -282,10 +302,19 @@ hr { margin: 0.5rem 0 !important; border-color: var(--fs-line) !important; }
 .fs-stamp.fs-less { background: var(--fs-gone-tint); color: var(--fs-gone-text); }
 
 /* ---------- 6. Empty states ---------- */
-[class*="st-key-fs-empty"] { text-align: center; align-items: center; border-style: dashed !important; }
+[class*="st-key-fs-empty"] { text-align: center; align-items: center; background: var(--fs-card); padding: 48px 24px !important;
+  border: 1px solid color-mix(in srgb, var(--fs-brand-fill) 20%, transparent) !important; border-radius: var(--fs-radius-card); }
+/* the next step reads as the primary button: solid saffron, square, coffee text */
+[class*="st-key-fs-empty"] [data-testid="stPageLink"] a { background: var(--fs-brand-fill); border: 1px solid var(--fs-brand-fill);
+  border-radius: var(--fs-radius-control); padding: 0 1.25rem; justify-content: center; }
+[class*="st-key-fs-empty"] [data-testid="stPageLink"] a * { color: var(--fs-on-brand) !important; font-weight: 600; }
+@media (hover: hover) and (pointer: fine) {
+  [class*="st-key-fs-empty"] [data-testid="stPageLink"] a:hover { background: var(--fs-brand-hover); border-color: var(--fs-brand-hover); }
+}
+.fs-empty { text-align: center; margin-bottom: 8px; }  /* Streamlit's markdown wrapper sets text-align: left */
 .fs-empty svg { width: 56px; height: 56px; display: block; margin: 4px auto 6px; }
 .fs-empty-title { font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 1.15rem; margin: 0; }
-.fs-empty-body { color: var(--fs-muted); margin: 4px auto 0; max-width: 34rem; line-height: 1.5; }
+.fs-empty .fs-empty-body { color: var(--fs-muted); margin: 4px auto 0; max-width: 34rem; line-height: 1.5; }
 
 /* ---------- 7. Loading placeholders: a grey bar inside the same paragraph / caption element as the text it
    stands in for, so the line keeps its final height ---------- */
@@ -349,7 +378,8 @@ button, [role="button"], [role="tab"] { -webkit-user-select: none; user-select: 
 """
 
 KITCHEN_CSS = """
-/* Kitchen mode: readable text and touch targets of at least 44 px. */
+/* Kitchen mode: one centred 960 px column, readable text and touch targets of at least 44 px. */
+.block-container { max-width: 960px; margin: 0 auto; padding-left: 32px; padding-right: 32px; }
 .block-container p, .block-container li, .block-container label p { font-size: 1.02rem; }
 [class*="st-key-fg-tiles"] button { min-height: 56px; min-width: 104px; font-size: 1.02rem; padding: 0 1rem; }
 [class*="st-key-fg-levels"] button { min-height: 64px; min-width: 120px; font-size: 1.05rem; flex: 1 1 40%; }
@@ -404,7 +434,36 @@ KITCHEN_CSS = """
 }
 .fg-card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 2px 4px 0;
   color: var(--fs-muted); font-size: 0.95rem; font-variant-numeric: tabular-nums; }
-[class*="st-key-fg-home-actions"] button { min-height: 56px; font-size: 1.05rem; }
+/* Home quick actions: three equal cards. Each card is one button whose label is two paragraphs (name, subtitle). */
+.st-key-fg-home-actions { gap: 12px; align-items: stretch; }
+.st-key-fg-home-actions > * { flex: 1 1 0 !important; min-width: 0; width: auto !important; }
+.st-key-fg-home-actions .stButton, .st-key-fg-home-actions .stButton > div { height: 100%; }
+.st-key-fg-home-actions button { height: 100%; min-height: 112px; padding: 16px; justify-content: flex-start;
+  align-items: flex-start; border-radius: var(--fs-radius-card); text-align: left;
+  transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1), border-color 120ms ease-out, background-color 120ms ease-out; }
+.st-key-fg-home-actions button > div { width: 100%; justify-content: flex-start; align-items: flex-start; }
+.st-key-fg-home-actions button > div > span { flex-direction: column; align-items: flex-start; gap: 10px; }
+.st-key-fg-home-actions [data-testid="stIconMaterial"] { font-size: 1.5rem; margin: 0; }
+.st-key-fg-home-actions button p { display: block; margin: 0; text-align: left; line-height: 1.3; }  /* Streamlit inlines them */
+.st-key-fg-home-actions button p:first-child { font-size: 1.05rem; }
+.st-key-fg-home-actions button p + p { font-size: 0.9rem; font-weight: 400; margin-top: 2px; }
+.st-key-fg-home-actions button[kind="secondary"] { background: var(--fs-card);
+  border: 1px solid color-mix(in srgb, var(--fs-wood) 35%, transparent); }
+.st-key-fg-home-actions button[kind="secondary"] [data-testid="stIconMaterial"] { color: var(--fs-brand); }
+.st-key-fg-home-actions button[kind="secondary"] p + p { color: var(--fs-muted); }
+.st-key-fg-home-actions button:focus-visible { border-color: var(--fs-brand-fill);
+  outline: 2px solid var(--fs-text); outline-offset: 2px; box-shadow: none; }
+@media (hover: hover) and (pointer: fine) {
+  .st-key-fg-home-actions button[kind="secondary"]:hover { border-color: var(--fs-brand-fill); background: var(--fs-card); }
+  .st-key-fg-home-actions button[kind="secondary"]:hover p:first-child { color: var(--fs-text); }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .st-key-fg-home-actions button:hover:not(:active) { transform: translateY(-1px); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .st-key-fg-home-actions button:focus-visible:not(:active) { transform: translateY(-1px); }
+}
+@media (prefers-reduced-motion: reduce) { .st-key-fg-home-actions button { transition: none; } }
 /* one row on a phone too: the text wraps beside Hide instead of Hide taking a 44 px line of its own */
 .st-key-fg-demo-note { gap: 0.25rem; align-items: center; flex-wrap: nowrap; }
 .st-key-fg-demo-note > div:first-child { flex: 1 1 auto; min-width: 0; }
@@ -428,7 +487,11 @@ KITCHEN_CSS = """
   .fg-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .fg-card { padding: 12px; }
   [class*="st-key-fg-cardrow"] { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  [class*="st-key-fg-home-actions"] > div { flex: 1 1 100%; }
+}
+@media (max-width: 480px) {
+  .block-container { padding-left: 16px; padding-right: 16px; }
+  .st-key-fg-home-actions { flex-direction: column; }
+  .st-key-fg-home-actions button { min-height: 0; }
 }
 @media (max-width: 340px) {
   .fg-cards { grid-template-columns: 1fr; }

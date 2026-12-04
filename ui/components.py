@@ -294,7 +294,7 @@ def empty_state(title: str, body: str, *, page: str | None = None, page_label: s
         _svg_html(f'<div class="fs-empty">{EMPTY_JAR}<p class="fs-empty-title">{escape(title)}</p>'
                 f'<p class="fs-empty-body">{escape(body)}</p></div>')
         if page and page in KITCHEN_PAGES and st.session_state.get("app_mode") != "kitchen":
-            st.button(page_label or "Open", on_click=go_to_kitchen, args=(page,), key=f"goto_{page}")
+            st.button(page_label or "Open", on_click=go_to_kitchen, args=(page,), key=f"goto_{page}", type="primary")
         elif page:
             st.page_link(page, label=page_label or "Open")
 

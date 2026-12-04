@@ -411,8 +411,13 @@ def test_home_puts_i_bought_first_and_the_rest_as_secondary(local_app):
     local_app.session_state["onboarded"] = True
     local_app.run()
     local_app.switch_page("views/home.py").run()
-    kinds = {b.label: b.proto.type for b in local_app.button if b.key and b.key.startswith("home_")}
-    assert kinds == {"I bought…": "primary", "Pantry check": "secondary", "Shopping list": "secondary"}, kinds
+    cards = {b.key: (b.label, b.proto.type) for b in local_app.button if b.key and b.key.startswith("home_nav")}
+    assert {key: kind for key, (_, kind) in cards.items()} == {
+        "home_nav_bought": "primary", "home_nav_pantry": "secondary", "home_nav_shopping": "secondary"}, cards
+    # each card is one button: name on the first line, a one-line subtitle under it (the whole card is the target)
+    assert cards["home_nav_bought"][0] == "**I bought…**\n\nLog today's shopping"
+    assert cards["home_nav_pantry"][0] == "**Pantry check**\n\nUpdate what's left"
+    assert cards["home_nav_shopping"][0] == "**Shopping list**\n\nWhat to buy this week"
 
 
 def test_mode_switch_is_remembered(local_app):

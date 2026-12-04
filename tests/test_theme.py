@@ -102,6 +102,37 @@ def test_only_fresh_status_tokens_are_green(mode):
     assert [k for k, c in flat if is_green(c)] == []
 
 
+def over(colour: str, share: float, surface: str) -> str:
+    """`colour` at `share` opacity over `surface`, as CSS color-mix(in srgb, colour X%, transparent) paints it."""
+    mixed = [round(share * int(colour[i:i + 2], 16) + (1 - share) * int(surface[i:i + 2], 16)) for i in (1, 3, 5)]
+    return "#" + "".join(f"{c:02X}" for c in mixed)
+
+
+@pytest.mark.parametrize("mode", ["light", "dark"])
+def test_active_nav_item_text_reads_on_its_saffron_tint(mode):
+    rule = re.search(r'\[data-testid="stSidebarNav"\] a\[aria-current="page"\] \{([^}]*)\}', CSS).group(1)
+    share = int(re.search(r"color-mix\(in srgb, var\(--fs-brand-fill\) (\d+)%, transparent\)", rule).group(1)) / 100
+    label = re.search(r'a\[aria-current="page"\] span \{ color: var\(--fs-([a-z-]+)\)', CSS).group(1).replace("-", "_")
+    p = tokens(mode)
+    assert contrast(p[label], over(p["brand_fill"], share, p["sidebar"])) >= TEXT
+
+
+def test_home_cards_lift_only_for_a_mouse_and_only_when_motion_is_allowed():
+    """The 1 px lift must not stick after a phone tap or move anything under prefers-reduced-motion."""
+    outside, *blocks = KITCHEN_CSS.split("@media")
+    lifts = [block for block in blocks if "translateY(-1px)" in block]
+    assert lifts and "translateY(-1px)" not in outside
+    for block in lifts:
+        query = block.split("{")[0]
+        assert "prefers-reduced-motion: no-preference" in query
+        assert ":hover" not in block or "hover: hover" in query
+
+
+def test_empty_state_is_a_solid_card():
+    rule = re.search(r'\[class\*="st-key-fs-empty"\] \{([^}]*)\}', CSS).group(1)
+    assert "dashed" not in rule and "solid" in rule
+
+
 def test_primary_button_keeps_its_fill_after_a_tap():
     """Phones keep :hover/:focus after a tap; outside the mouse-only hover rule the fill must stay the saffron fill,
     or Streamlit's darker hover shows under the dark button text (seen on Scan a bill's Read the bill)."""

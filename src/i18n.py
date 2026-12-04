@@ -52,6 +52,12 @@ STRINGS: dict[str, dict[str, str]] = {
                          "சமையலறை சரிபார்ப்பு செய்யுங்கள். பிறகு எதை முதலில் பயன்படுத்த வேண்டும், எதை வாங்க "
                          "வேண்டும் என்று FORAGE சொல்லும்."},
     "log_purchase": {"en": "Log a purchase", "hi": "खरीदारी लिखें", "ta": "வாங்கியதைப் பதிவு செய்"},
+    # subtitles on Home's three quick-action cards
+    "home_sub_bought": {"en": "Log today's shopping", "hi": "आज की खरीदारी लिखें",
+                        "ta": "இன்று வாங்கியதைப் பதிவு செய்"},
+    "home_sub_pantry": {"en": "Update what's left", "hi": "बचा हुआ सामान बताएँ", "ta": "மீதி இருப்பதைச் சொல்லுங்கள்"},
+    "home_sub_shopping": {"en": "What to buy this week", "hi": "इस हफ़्ते क्या खरीदें",
+                          "ta": "இந்த வாரம் என்ன வாங்க வேண்டும்"},
     "this_month": {"en": "This month", "hi": "इस महीने", "ta": "இந்த மாதம்"},
     "wasted_month": {"en": "About ₹{amount} of food was thrown away this month.",
                      "hi": "इस महीने लगभग ₹{amount} का खाना फेंका गया।",

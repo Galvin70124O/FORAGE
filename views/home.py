@@ -31,11 +31,14 @@ if walkthrough(db, uid):
     st.stop()
 flash()
 
+# Three cards; each is one button (name, then a subtitle line), so the whole card is the click and focus target.
 with st.container(horizontal=True, key="fg-home-actions"):
-    for page, label, icon, kind in [("views/bought.py", "nav_bought", "add_shopping_cart", "primary"),
-                                    ("views/pantry.py", "nav_pantry", "kitchen", "secondary"),
-                                    ("views/shopping.py", "nav_shopping", "list_alt", "secondary")]:
-        if st.button(t(label), icon=f":material/{icon}:", type=kind, width="stretch", key=f"home_{label}"):
+    for page, label, sub, icon, kind in [
+            ("views/bought.py", "nav_bought", "home_sub_bought", "add_shopping_cart", "primary"),
+            ("views/pantry.py", "nav_pantry", "home_sub_pantry", "kitchen", "secondary"),
+            ("views/shopping.py", "nav_shopping", "home_sub_shopping", "list_alt", "secondary")]:
+        if st.button(f"**{t(label)}**\n\n{t(sub)}", icon=f":material/{icon}:", type=kind, width="stretch",
+                     key=f"home_{label}"):
             st.switch_page(page)
 
 buys, checks = personal_purchases(uid), personal_checks(uid)

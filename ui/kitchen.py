@@ -130,7 +130,7 @@ def walkthrough(db, uid: int) -> bool:
 
 
 def install_help() -> None:
-    with st.expander(t("install_title")):
+    with st.container(key="fg-install"), st.expander(t("install_title")):  # key: styled as a ghost button
         st.markdown(f"**Android**  \n{t('install_android')}")
         st.markdown(f"**iPhone**  \n{t('install_iphone')}")
         st.caption(t("install_after"))
