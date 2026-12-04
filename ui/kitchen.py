@@ -8,6 +8,7 @@ from html import escape
 import streamlit as st
 
 from i18n import LANGUAGES, STRINGS, translate
+from kitchen import food_category
 from ui.components import freshness_status
 
 WALKTHROUGH = [("walk1_title", "walk1_body"), ("walk2_title", "walk2_body"), ("walk3_title", "walk3_body")]
@@ -20,29 +21,40 @@ def category_name(category: str | None) -> str:
     return t(key) if key in STRINGS else raw
 
 
-def freshness_chip(days_left: float | None) -> str:
-    """The days-left chip: same colours and thresholds as the Insights shelves (freshness_status), text always
-    written out, and a neutral "No date" chip when there is no expiry."""
+def freshness_chip(days_left: float | None, *, urgency: bool = False) -> str:
+    """The days-left chip, text always written out, and a neutral "No date" chip when there is no expiry.
+    Colours: the Insights shelves' thresholds (freshness_status), or with urgency (Home's Use first) chili up to
+    1 day left, turmeric for 2-3 days and muted after that."""
     if days_left is None or (isinstance(days_left, float) and math.isnan(days_left)):
         return f'<span class="fg-tag">{escape(t("chip_no_date"))}</span>'
     days = math.floor(days_left)
     text = (t("chip_expired") if days < 0 else t("chip_today") if days == 0 else t("chip_one_day") if days == 1
             else t("chip_days", days=days))
-    return f'<span class="fg-tag fs-{freshness_status(days_left)}">{escape(text)}</span>'
+    tone = ("gone" if days <= 1 else "soon" if days <= 3 else None) if urgency else freshness_status(days_left)
+    return f'<span class="fg-tag{f" fs-{tone}" if tone else ""}">{escape(text)}</span>'
 
 
 def food_card(food: str, amount: str | None = None, days_left: float | None = None, *, category: str | None = None,
               note: str | None = None, chip: bool = True) -> str:
-    """One food card as HTML: category tag, name, amount left and the days-left chip. Every value is escaped."""
-    parts = [f'<span class="fg-card-cat">{escape(category_name(category))}</span>',
-             f'<p class="fg-card-name">{escape(str(food))}</p>']
+    """One food card as HTML: category tag (none when the category is unknown), name, amount left and the
+    urgency chip. Every value is escaped."""
+    known = food_category(food, category)
+    parts = [f'<span class="fg-card-cat">{escape(category_name(known))}</span>'] if known else []
+    parts.append(f'<p class="fg-card-name">{escape(str(food))}</p>')
     if amount:
         parts.append(f'<p class="fg-card-amount">{escape(amount)}</p>')
     if chip:
-        parts.append(freshness_chip(days_left))
+        parts.append(freshness_chip(days_left, urgency=True))
     if note:
         parts.append(f'<p class="fg-card-note">{escape(note)}</p>')
     return f'<div class="fg-card">{"".join(parts)}</div>'
+
+
+def stat_tiles(tiles: list[tuple[str, str]]) -> None:
+    """(value, label) tiles: a big tabular figure with a small label under it, 4 across (2 x 2 on a phone)."""
+    cells = "".join(f'<div class="fs-stat"><p class="fs-stat-value">{escape(value)}</p>'
+                    f'<p class="fs-stat-label">{escape(label)}</p></div>' for value, label in tiles)
+    st.markdown(f'<div class="fs-stats">{cells}</div>', unsafe_allow_html=True)
 
 
 def food_cards(cards: list[str]) -> None:

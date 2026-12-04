@@ -1,5 +1,7 @@
 """Home (Kitchen mode): what needs attention today, in plain words, from the user's own purchases and checks."""
 
+from html import escape
+
 import pandas as pd
 import streamlit as st
 
@@ -19,11 +21,22 @@ from pantry import (
 from services.personal import checks as personal_checks
 from services.personal import purchases as personal_purchases
 from services.personal import require_user
-from ui.components import empty_state, fmt_date, placeholder_lines, section
-from ui.kitchen import flash, food_card, food_cards, lang, page_title, t, walkthrough
+from ui.components import empty_state, placeholder_lines, section
+from ui.kitchen import (
+    flash,
+    food_card,
+    food_cards,
+    lang,
+    page_title,
+    stat_tiles,
+    t,
+    walkthrough,
+)
 
 USE_FIRST_SHOWN = 5  # cards before "Show all", so the shopping and month sections stay in view
 SHOW_ALL_KEY = "fg_use_first_all"
+CHECK_DUE_DAYS = 8  # a weekly check plus a day's grace
+UNKNOWN = "—"  # a tile figure that cannot be worked out yet (never a misleading ₹0 or 0)
 
 page_title("nav_home", "home_purpose")
 db, uid = require_user()
@@ -50,6 +63,14 @@ today = pd.Timestamp.today().normalize()
 cover = coverage(buys, checks)
 stock = expected_stock(buys, checks, today)
 batches = stock_batches(buys, stock)
+
+# Pantry-check reminder first, under the quick actions: it is the one thing that keeps every figure below right.
+last_check = checks["date"].max() if not checks.empty else None
+if last_check is not None and (days_since := int((today - last_check).days)) >= CHECK_DUE_DAYS:
+    with st.container(horizontal=True, key="fg-check-due"):
+        st.markdown(f'<p>{escape(t("check_due", days=days_since))}</p>', unsafe_allow_html=True)
+        if st.button(t("check_now"), key="home_check_now"):
+            st.switch_page("views/pantry.py")
 
 # Use first: what expires soon, then what will not be finished in time at the usual pace.
 section(t("use_first"))
@@ -88,31 +109,17 @@ if cards:
 else:
     st.write(t("nothing_expiring"))
 
-# This week's shopping
-section(t("shopping_head"))
+# At a glance: this month's spend and waste, this week's list and the last check as stat tiles. Deriving the
+# periods takes a few seconds on a long history, so placeholder lines hold the space while the figures are computed.
 shown, reliable, _ = unlocked("buy_list", cover)
-if not shown:
-    st.write(t("list_after_check"))
-    st.page_link("views/pantry.py", label=t("do_pantry_check"), icon=":material/kitchen:")
-else:
-    items, _ = shopping_items(buy_list(stock, batches, today, 7))  # "enough" foods live on the Shopping list page
-    st.write(t("to_buy_count", n=len(items)) if items else t("to_buy_none"))
-    if items:
-        st.page_link("views/shopping.py", label=t("open_list"), icon=":material/list_alt:")
-    if not reliable:
-        weeks = weeks_to_go("weeks", 3 - cover.get("weeks", 0), cover)
-        if weeks > 0:
-            st.caption(t("smarter_after", weeks=weeks, s="" if weeks == 1 else "s"))
-
-# This month: deriving the periods takes a few seconds on a long history, so placeholder lines hold the
-# section's final size while the figures are computed; the heading never stands alone and nothing jumps.
+items = shopping_items(buy_list(stock, batches, today, 7))[0] if shown else []
 show_waste = unlocked("waste", cover)[0]
-month_box = st.container()
-with month_box:
-    section(t("this_month"))
+glance = st.container()
+with glance:
+    section(t("at_a_glance"))
     loading = st.empty()
 with loading.container():
-    placeholder_lines([62, 48] if show_waste else [48], caption_width=36)
+    placeholder_lines([62, 48], caption_width=36)
 
 frame = analysis_frame(buys, checks)
 month = frame[frame["Date"] >= today.replace(day=1)] if not frame.empty else frame
@@ -120,21 +127,28 @@ spent = buys.loc[buys["date"] >= today.replace(day=1), "total_price"].sum()
 wasted = float(wasted_value(month).sum(min_count=1)) if show_waste and not month.empty else 0.0
 wasted = 0.0 if pd.isna(wasted) else wasted
 
+# The sentences that explain the tiles, as one muted line.
+notes = [t("month_quiet")] if spent <= 0 and wasted < 5 else []
+if checks.empty:
+    notes.append(t("no_check_yet"))
+elif not shown:
+    notes.append(t("list_after_check"))
+elif not reliable and (weeks := weeks_to_go("weeks", 3 - cover.get("weeks", 0), cover)) > 0:
+    notes.append(t("smarter_after", weeks=weeks, s="" if weeks == 1 else "s"))
+
 # Clear the placeholders and write the figures after them: refilling the same slot let the browser keep a
-# placeholder bar whenever the figures had fewer lines (the one-line "quiet" month).
+# placeholder bar whenever the figures had fewer lines.
 loading.empty()
-with month_box:
-    if spent <= 0 and wasted < 5:
-        st.write(t("month_quiet"))  # nothing logged this month: one friendly line instead of "₹0" figures
-    else:
-        if show_waste:
-            st.write(t("wasted_month", amount=indian_number(round_rupees(wasted))) if wasted >= 5 else t("no_waste_month"))
-        st.write(t("spent_month", amount=indian_number(spent)))
-    if checks.empty:
-        st.caption(t("no_check_yet"))
-    else:
-        last = checks["date"].max()
-        days = int((today - last).days)
-        st.caption(t("last_check", date=fmt_date(last)))
-        if days >= 8:
-            st.warning(t("check_due", days=days))
+with glance:
+    stat_tiles([
+        (f"₹{indian_number(spent)}", t("stat_spent")),
+        (f"₹{indian_number(round_rupees(wasted)) if wasted >= 5 else 0}" if show_waste else UNKNOWN, t("stat_wasted")),
+        (str(len(items)) if shown else UNKNOWN, t("stat_to_buy")),
+        (f"{last_check.day} {last_check:%b}" if last_check is not None else UNKNOWN, t("stat_last_check")),
+    ])
+    if notes:
+        st.caption(" ".join(notes))
+    if not shown:
+        st.page_link("views/pantry.py", label=t("do_pantry_check"), icon=":material/kitchen:")
+    elif items:
+        st.page_link("views/shopping.py", label=t("open_list"), icon=":material/list_alt:")

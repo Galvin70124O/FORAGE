@@ -188,6 +188,13 @@ def test_food_card_chip_uses_the_insights_freshness_thresholds_and_always_has_te
     (2.0, "loaf", None, "2 loaves"),
     (1.6, "piece", None, "about 1½ pieces"),
     (1.5, "kg", None, "1½ kg"),
+    (2.0, "L", "Milk", "2 L"),
+    (2.0, "l", "Milk", "2 L"),  # litre spellings from uploads and bills all read "L"
+    (0.5, "l", "Milk", "500 ml"),
+    (1.5, "Ltr", None, "1½ L"),
+    (1.0, "litre", None, "1 L"),
+    (3.0, "Liters", None, "3 L"),
+    (500, "ml", None, "500 ml"),
 ])
 def test_amount_text_reads_as_an_everyday_amount(quantity, unit, food, expected):
     assert kitchen.amount_text(quantity, unit, food) == expected
@@ -218,7 +225,35 @@ def test_food_card_shows_a_text_category_tag_instead_of_an_icon():
     from ui.kitchen import food_card
     card = food_card("Milk", "1 L", 2, category="Dairy")
     assert '<span class="fg-card-cat">Dairy</span>' in card and "<svg" not in card
-    assert '<span class="fg-card-cat">Other</span>' in food_card("Saffron", category=None)  # blank category
+    assert '<span class="fg-card-cat">Spices</span>' in food_card("Saffron", category=None)  # inferred from the name
+    assert "fg-card-cat" not in food_card("Mystery box", category="Other")  # unknown: no tag, never "Other"
+
+
+@pytest.mark.parametrize("food, stored, expected", [
+    ("Bread", "Bakery", "Bakery"),  # a stored category always wins
+    ("Spinach", None, "Vegetables"), ("Spinach", "Other", "Vegetables"), ("Spinach", " other ", "Vegetables"),
+    ("Milk", float("nan"), "Dairy"), ("Basmati rice", "", "Grains"), ("Toor dal", None, "Pulses"),
+    ("Tomatoes", None, "Vegetables"), ("Amul milk", None, "Dairy"), ("Chicken", None, "Meat"), ("Eggs", None, "Eggs"),
+    ("Turmeric powder", None, "Spices"), ("Mustard oil", None, "Oil"), ("Banana", None, "Fruits"),
+    ("Parle-G biscuits", None, "Snacks"), ("Wheat flour", None, "Grains"),
+    ("Boiled sweets", None, None), ("Steak sauce", None, None),  # whole words only: no "oil" in boiled, "tea" in steak
+    ("Mystery box", None, None), ("", None, None),
+])
+def test_food_category_uses_the_stored_one_then_the_name(food, stored, expected):
+    assert kitchen.food_category(food, stored) == expected
+
+
+def test_inferred_categories_have_a_label_in_every_language():
+    for category in set(kitchen.FOOD_CATEGORIES.values()):
+        assert f"cat_{category.lower()}" in STRINGS, category
+
+
+@pytest.mark.parametrize("days, tone", [(-1, "fs-gone"), (0, "fs-gone"), (1, "fs-gone"), (1.9, "fs-gone"),
+                                        (2, "fs-soon"), (3, "fs-soon"), (3.5, "fs-soon"), (4, None), (12, None)])
+def test_use_first_chip_is_chili_to_one_day_turmeric_to_three_then_muted(days, tone):
+    from ui.kitchen import food_card
+    chip = re.search(r'<span class="(fg-tag[^"]*)">', food_card("Milk", "1 L", days, category="Dairy")).group(1)
+    assert chip == (f"fg-tag {tone}" if tone else "fg-tag"), chip
 
 
 EMOJI = re.compile("[\U0001F000-\U0001FAFF☀-➿️‍]")
@@ -418,6 +453,44 @@ def test_home_puts_i_bought_first_and_the_rest_as_secondary(local_app):
     assert cards["home_nav_bought"][0] == "**I bought…**\n\nLog today's shopping"
     assert cards["home_nav_pantry"][0] == "**Pantry check**\n\nUpdate what's left"
     assert cards["home_nav_shopping"][0] == "**Shopping list**\n\nWhat to buy this week"
+
+
+@pytest.mark.parametrize("checked_days_ago, reminded", [(10, True), (0, False)])
+def test_home_pantry_reminder_sits_above_use_first_with_a_check_now_button(local_app, checked_days_ago, reminded):
+    local_app.session_state["onboarded"] = True
+    local_app.run()
+    uid = local_app.session_state["user_id"]
+    today = pd.Timestamp.today().normalize()
+    _store().add_purchase(uid, today - pd.Timedelta(days=12), "Rice", 2.0, "kg", 200.0)
+    _store().add_check(uid, today - pd.Timedelta(days=checked_days_ago), "Rice", 1.0, 0.0)
+    _fresh_reads()
+    local_app.switch_page("views/home.py").run()
+    assert not local_app.exception, [e.value for e in local_app.exception]
+    buttons = [b for b in local_app.button if b.key == "home_check_now"]
+    assert bool(buttons) == reminded
+    if reminded:
+        shown = " ".join(e.proto.body for e in local_app.markdown)
+        assert translate("check_due", "en", days=10) in shown
+        assert buttons[0].label == "Check now" and buttons[0].proto.type == "secondary"
+        assert local_app.subheader[0].value == translate("use_first", "en")  # reminder comes before it
+        buttons[0].click().run()
+        assert local_app.title[0].value == "Pantry check"
+
+
+def test_home_figures_are_stat_tiles_with_a_dash_for_what_is_not_known_yet(local_app):
+    local_app.session_state["onboarded"] = True
+    local_app.run()
+    uid = local_app.session_state["user_id"]
+    _store().add_purchase(uid, pd.Timestamp.today().normalize(), "Milk", 1.0, "L", 1250.0)
+    _fresh_reads()
+    local_app.switch_page("views/home.py").run()
+    assert not local_app.exception, [e.value for e in local_app.exception]
+    tiles = " ".join(e.proto.body for e in local_app.markdown if "fs-stats" in e.proto.body)
+    values = re.findall(r'class="fs-stat-value">([^<]+)<', tiles)
+    labels = re.findall(r'class="fs-stat-label">([^<]+)<', tiles)
+    # spent; waste not unlocked yet (never "₹0"); no list before the first check; no check yet
+    assert values == ["₹1,250", "—", "—", "—"], values
+    assert labels == [translate(k, "en") for k in ("stat_spent", "stat_wasted", "stat_to_buy", "stat_last_check")]
 
 
 def test_mode_switch_is_remembered(local_app):

@@ -10,7 +10,7 @@ from html import escape
 import pandas as pd
 import streamlit as st
 
-from kitchen import LEVELS, WASTE_LEVELS, amount_text, pantry_amounts
+from kitchen import LEVELS, WASTE_LEVELS, amount_text, food_category, pantry_amounts
 from pantry import TOLERANCE, expected_stock, stock_batches
 from services import personal
 from services.personal import require_user, saved, toast_pending
@@ -128,7 +128,7 @@ batches = stock_batches(buys, stock)
 expiry = batches.groupby("Food")["Expiry"].min() if not batches.empty else pd.Series(dtype="datetime64[ns]")
 groups: dict[str, list[str]] = {}
 for food in ordered:  # most recently bought first within each category
-    groups.setdefault(category_name(by_food.at[food, "Category"]), []).append(food)
+    groups.setdefault(category_name(food_category(food, by_food.at[food, "Category"])), []).append(food)  # unknown: Other
 for g, (group, foods) in enumerate(sorted(groups.items())):
     st.markdown(f'<p class="fg-group">{escape(group)}</p>', unsafe_allow_html=True)
     with st.container(horizontal=True, key=f"fg-cardrow-check-{g}"):

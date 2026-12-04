@@ -47,6 +47,26 @@ COMMON_FOODS = {
 }
 STARTER_FOODS = ["Milk", "Bread", "Eggs", "Rice", "Onion", "Tomato", "Potato", "Banana", "Curd"]
 
+# Fallback category tag for foods stored without one, by whole word ("Toor dal" -> Pulses). A stored category wins.
+FOOD_CATEGORIES = {
+    **dict.fromkeys(["spinach", "palak", "onion", "tomato", "potato", "carrot", "coriander", "cabbage", "cauliflower",
+                     "brinjal", "okra", "bhindi", "peas", "beans", "capsicum", "cucumber", "garlic", "ginger", "methi",
+                     "mushroom", "radish", "beetroot", "pumpkin", "gourd"], "Vegetables"),
+    **dict.fromkeys(["banana", "apple", "orange", "mango", "grape", "papaya", "guava", "pomegranate", "pineapple",
+                     "watermelon", "lemon"], "Fruits"),
+    **dict.fromkeys(["milk", "curd", "dahi", "paneer", "butter", "cheese", "ghee", "yogurt", "cream"], "Dairy"),
+    **dict.fromkeys(["rice", "atta", "oats", "bread", "flour", "wheat", "maida", "rava", "suji", "poha", "pasta",
+                     "noodles", "roti"], "Grains"),
+    **dict.fromkeys(["dal", "chana", "rajma", "moong", "toor", "masoor", "urad", "lentil", "chickpea"], "Pulses"),
+    **dict.fromkeys(["chicken", "mutton", "fish", "prawn", "meat"], "Meat"),
+    "egg": "Eggs",
+    **dict.fromkeys(["turmeric", "haldi", "cumin", "jeera", "saffron", "masala", "pepper", "cardamom", "cinnamon",
+                     "clove", "mustard"], "Spices"),
+    **dict.fromkeys(["biscuit", "chips", "namkeen", "cookie", "chocolate"], "Snacks"),
+    "oil": "Oil",
+}
+LITRE_SPELLINGS = {"l", "lt", "ltr", "ltrs", "litre", "litres", "liter", "liters"}
+
 # Pantry check: how full the food is, as a share of what was available.
 LEVELS = {"full": 1.0, "half": 0.5, "almost_empty": 0.1, "finished": 0.0}
 WASTE_LEVELS = {"nothing": 0.0, "a_little": 0.1, "about_half": 0.5}
@@ -60,6 +80,18 @@ def _key(food) -> str:
 def guess(food: str) -> tuple[str, str, int]:
     """(unit, category, shelf-life days) for a new food; a neutral default for anything unknown."""
     return COMMON_FOODS.get(_key(food), ("unit", "Other", 7))
+
+
+def food_category(food, stored=None) -> str | None:
+    """The stored category, else one inferred from the food's words (last word first, so "Mustard oil" is Oil);
+    None when neither is known. Blank, NaN and "Other" count as not stored."""
+    if isinstance(stored, str) and stored.strip() and stored.strip().lower() != "other":
+        return stored.strip()
+    for word in reversed(re.findall(r"[a-z]+", str(food).lower())):
+        for form in (word, word[:-1], word[:-2]) if word.endswith("s") else (word,):  # tomatoes, eggs, peas
+            if form in FOOD_CATEGORIES:
+                return FOOD_CATEGORIES[form]
+    return None
 
 
 def presets(unit: str | None) -> list[tuple[str, float]]:
@@ -143,6 +175,8 @@ def amount_text(quantity: float, unit: str | None, food: str | None = None, lang
     """A stored amount in everyday words, without rounding up: '120 g', '6 eggs', 'about 1 banana' (a dozen
     food in pieces), '½ packet'. 'about' marks a rounded count."""
     quantity = max(float(quantity), 0.0)
+    if isinstance(unit, str) and unit.strip().lower() in LITRE_SPELLINGS:  # "l", "ltr" from uploads and bills
+        unit = "L"
     if unit == "dozen":
         one, many = DOZEN_NAMES.get(_key(food or ""), ("piece", "pieces"))
         return _counted(quantity * 12, one, many, 1)

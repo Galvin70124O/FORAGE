@@ -137,6 +137,27 @@ def test_sidebar_ghost_buttons_keep_the_44px_touch_target():
     assert heights and min(heights) >= 44, heights
 
 
+def _token(rule: str, prop: str) -> str:
+    return re.search(rf"(?<![-\w]){prop}:\s*var\(--fs-([a-z-]+)\)", rule).group(1).replace("-", "_")
+
+
+@pytest.mark.parametrize("mode", ["light", "dark"])
+@pytest.mark.parametrize("selector", [r"\.fg-tag\.fs-gone", r"\.fg-tag\.fs-soon", r"\.fg-tag"])
+def test_use_first_chip_colours_meet_aa(mode, selector):
+    """Chili (to 1 day), turmeric (2-3 days) and the muted chip, read from the rules the chips actually use."""
+    rule = re.search(rf"(?:^|\n|\}})\s*{selector} \{{([^}}]*)\}}", CSS).group(1)
+    p = tokens(mode)
+    fg, bg = p[_token(rule, "color")], p[_token(rule, "background")]
+    assert contrast(fg, bg) >= TEXT, f"{mode} {selector}: {contrast(fg, bg):.2f}"
+
+
+def test_home_quick_actions_never_drop_below_44px():
+    """Round 1 left 'min-height: 0' on the phone tiles, which beat the 44 px touch-target rule."""
+    heights = [int(px) for selector, body in re.findall(r"([^{}]+)\{([^{}]*)\}", KITCHEN_CSS)
+               if "fg-home-actions" in selector for px in re.findall(r"min-height:\s*(\d+)", body)]
+    assert heights and min(heights) >= 44, heights
+
+
 def test_empty_state_is_a_solid_card():
     rule = re.search(r'\[class\*="st-key-fs-empty"\] \{([^}]*)\}', CSS).group(1)
     assert "dashed" not in rule and "solid" in rule

@@ -461,8 +461,9 @@ KITCHEN_CSS = """
   .st-key-fg-home-actions button:focus-visible:not(:active) { transform: translateY(-1px); }
 }
 @media (prefers-reduced-motion: reduce) { .st-key-fg-home-actions button { transition: none; } }
-/* one row on a phone too: the text wraps beside Hide instead of Hide taking a 44 px line of its own */
-.st-key-fg-demo-note { gap: 0.25rem; align-items: center; flex-wrap: nowrap; }
+/* one row on a phone too: the text wraps beside Hide instead of Hide taking a 44 px line of its own, and Hide sits
+   on the text's last line (it reads as the end of the sentence) instead of floating beside a two-line block */
+.st-key-fg-demo-note { gap: 0.25rem; align-items: last baseline; flex-wrap: nowrap; }
 .st-key-fg-demo-note > div:first-child { flex: 1 1 auto; min-width: 0; }
 .st-key-fg-demo-note > div:last-child { flex: 0 0 auto; width: auto !important; }
 /* Undo: a snackbar pinned to the bottom, so it is in view wherever the delete happened (table or dialog) */
@@ -485,10 +486,38 @@ KITCHEN_CSS = """
   .fg-card { padding: 12px; }
   [class*="st-key-fg-cardrow"] { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 }
+/* At a glance: stat tiles, a big tabular figure over a small label */
+.fs-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 1rem; }
+.fs-stat { background: var(--fs-card); border: 1px solid var(--fs-line-strong); border-radius: var(--fs-radius-card);
+  padding: 14px 16px; min-width: 0; }
+.fs-stats .fs-stat-value { margin: 0; font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 1.75rem;
+  line-height: 1.15; font-variant-numeric: tabular-nums lining-nums; overflow-wrap: anywhere; }
+.fs-stats .fs-stat-label { margin: 4px 0 0 0; font-size: 0.85rem; line-height: 1.35; color: var(--fs-muted);
+  overflow-wrap: anywhere; }  /* wraps, never cut: Tamil labels run long */
+/* Pantry-check reminder: turmeric note with the button on the same row */
+/* the button drops under the text once the text would get narrower than 15rem (phones, long Tamil labels) */
+.st-key-fg-check-due { gap: 0.5rem 0.75rem; align-items: center; flex-wrap: wrap; padding: 8px 8px 8px 16px;
+  background: var(--fs-soon-tint); border: 1px solid var(--fs-line); border-radius: var(--fs-radius-card); }
+.st-key-fg-check-due > div:first-child { flex: 1 1 15rem; min-width: 0; }
+.st-key-fg-check-due > div:last-child { flex: 0 0 auto; width: auto !important; }
+.st-key-fg-check-due [data-testid="stMarkdownContainer"] { margin-bottom: 0; }  /* its -1rem pulled the wrapped button over the text */
+.st-key-fg-check-due [data-testid="stMarkdownContainer"] p { margin: 0; color: var(--fs-soon-text); }
+@media (max-width: 640px) {
+  .fs-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .fs-stats .fs-stat-value { font-size: 1.4rem; }
+  .fs-stat { padding: 12px; }
+}
 @media (max-width: 480px) {
   .block-container { padding-left: 16px; padding-right: 16px; }
-  .st-key-fg-home-actions { flex-direction: column; }
-  .st-key-fg-home-actions button { min-height: 0; }
+  /* quick actions: a compact row of three equal tiles, icon and name only, so Use first is on the first screen */
+  .st-key-fg-home-actions { gap: 8px; }
+  .st-key-fg-home-actions button { min-height: 64px; padding: 8px 4px; justify-content: center; }
+  .st-key-fg-home-actions button > div { justify-content: center; }
+  .st-key-fg-home-actions button > div > span { align-items: center; gap: 4px; }
+  .st-key-fg-home-actions [data-testid="stIconMaterial"] { font-size: 1.25rem; }
+  .st-key-fg-home-actions button p { text-align: center; }
+  .st-key-fg-home-actions button p:first-child { font-size: 0.8rem; line-height: 1.25; }
+  .st-key-fg-home-actions button p + p { display: none; }
 }
 @media (max-width: 340px) {
   .fg-cards { grid-template-columns: 1fr; }
