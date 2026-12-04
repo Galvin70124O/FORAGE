@@ -200,6 +200,7 @@ def scan_tab() -> None:
         else:
             st.session_state["ocr_text"] = result.text
             read_bill_text(result.text)
+            st.rerun()  # redraw so Read the bill is already secondary next to Save (the reading is in session state)
     warnings = st.session_state.get("ocr_warnings", [])
     for key in warnings:
         if key != "ocr_low_confidence":

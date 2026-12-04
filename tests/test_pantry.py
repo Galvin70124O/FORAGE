@@ -188,6 +188,32 @@ def test_parse_bill_keeps_a_known_food_whose_name_ends_in_a_number():
     assert rows[["food", "quantity"]].values.tolist() == [["Bread", 1.0]]
 
 
+@pytest.mark.parametrize("line, food, quantity, unit, price", [
+    # Qty, Rate, Amount columns (DMart / Reliance / kirana bills): qty x rate = amount, the rate is dropped
+    ("TOOR DAL 1KG   1  165.00  165.00", "Toor Dal", 1.0, "kg", 165.0),
+    ("ONION   1.250  40.00  50.00", "Onion", 1.25, "kg", 50.0),             # 3 decimals: a weight in kg
+    ("AMUL MILK 500ML  2  28.00  56.00", "Amul Milk", 1000.0, "ml", 56.0),  # 2 packs of 500 ml
+    ("PARLE G   3   10   30", "Parle G", 3.0, "unit", 30.0),
+    ("TATA SALT 1KG 2 28.00 Rs. 56.00", "Tata Salt", 2.0, "kg", 56.0),
+    ("BASMATI RICE 5KG 1 599.00 598.50", "Basmati Rice", 5.0, "kg", 598.5),  # within ₹1
+    ("PANEER 200G 3 85.00 250.00", "Paneer", 600.0, "g", 250.0),             # within 2%
+    ("Bread 2 45 90", "Bread", 2.0, "unit", 90.0),
+    # Qty, Amount: a small first number is the quantity
+    ("TOMATO 0.500 20.00", "Tomato", 0.5, "kg", 20.0),
+    ("SURF EXCEL 2 240.00", "Surf Excel", 2.0, "unit", 240.0),
+    ("Eggs 30 180", "Eggs 30", 1.0, "unit", 180.0),                         # over 20 is not a count
+])
+def test_parse_bill_reads_quantity_rate_amount_columns(line, food, quantity, unit, price):
+    rows, skipped = parse_bill(line)
+    assert rows.to_dict("records") == [{"food": food, "quantity": quantity, "unit": unit, "total_price": price}]
+    assert skipped == []
+
+
+def test_parse_bill_does_not_read_three_numbers_that_do_not_multiply_as_columns():
+    rows, _ = parse_bill("club  7 2 180", known=["Club 7"])
+    assert rows[["food", "quantity", "total_price"]].values.tolist() == [["Club 7", 2.0, 180.0]]
+
+
 def test_read_import_recognises_kind_and_removes_invalid_rows():
     raw = pd.DataFrame({"Date": ["2026-03-01", "2026-03-01", "bad", "2026-03-02", "2026-03-03"],
                         "Item": ["milk", "milk", "Milk", " MILK", "Eggs"],

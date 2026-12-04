@@ -53,13 +53,15 @@ def available() -> bool:
 _NOISE = re.compile(
     r"\bgstin\b|\bgst\s*no\b|\b(?:invoice|bill)\s*(?:no|number|#)|\bdate\b|\btime\b"
     r"|\b\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}\b|\b\d{1,2}:\d{2}\b"
-    r"|\bsub\s*total\b|\btotal\b|\b[cs]gst\b|\bround\s*off\b|\bcash\b|\bchange\b|\bupi\b|\bthank\s*you\b"
+    r"|\bsub\s*total\b|\btotal\b|\b[cs]gst\b|\bround\s*off\b|\bcash\b|\bchange\b|\bup[il1|\]!](?![a-z])|\bthank\s*you\b"
     r"|\b(?:ph|phone|tel|mob|mobile)\b|(?:\+91[\s-]?)?\b\d{5}\s?\d{5}\b", re.IGNORECASE)
 _RUPEES = re.compile(r"(?:\b(?:rs\.?|inr)|₹)\s*(?=\d)", re.IGNORECASE)
 _UNITS = "|".join(sorted(UNIT_ALIASES, key=len, reverse=True))
 # a whole word that is a number with OCR letter swaps, optionally ₹ before and a unit after: '4O.OO', 'S00g', '₹l20'
 _NUMBER_WORD = re.compile(r"(?<!\S)(₹?)([\dOoIlS.]*\d[\dOoIlS.]*?)(" + _UNITS + r")?(?!\S)", re.IGNORECASE)
 _SWAPS = str.maketrans("OoIlS", "00115")
+# a pack size read with no digit left in it: 'SOOML' (500ML), 'lOOG' (100G); 3+ letters so 'OIL' stays
+_LETTER_PACK = re.compile(r"(?<!\S)([OoIlS]{3,})((?i:ml|g|gm|gms|kg))(?!\S)")
 _BARE_PRICE = re.compile(r"^₹?\d+(?:\.\d{1,2})?$")
 _ENDS_IN_NUMBER = re.compile(r"\d+(?:\.\d{1,2})?$")
 
@@ -81,6 +83,7 @@ def clean_ocr_text(text: str) -> str:
         if not re.search(r"[^\W_]", line) or _NOISE.search(line):
             continue
         line = _NUMBER_WORD.sub(_fix_number, _RUPEES.sub("₹", line))
+        line = _LETTER_PACK.sub(lambda m: m.group(1).translate(_SWAPS) + m.group(2), line)
         if lines and _BARE_PRICE.match(line) and not _ENDS_IN_NUMBER.search(lines[-1]):
             lines[-1] = f"{lines[-1]} {line}"
         else:

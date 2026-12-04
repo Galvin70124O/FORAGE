@@ -303,10 +303,58 @@ _QTY_UNIT = re.compile(r"(?<![\w.])(\d+(?:\.\d+)?)\s*(" + "|".join(sorted(UNIT_A
 _TIMES = re.compile(r"(?:\bx\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*x\b)", re.I)
 _PRICE = re.compile(r"(?:₹|rs\.?|inr)?\s*(\d+(?:\.\d{1,2})?)\s*$", re.I)
 _COUNT = re.compile(r"\s(\d+(?:\.\d+)?)$")  # a bare number after the name: 'Bread 1 45'
+MAX_COUNT = 20  # a bare number before the price above this is part of the name ('Eggs 30'), not a count
+_AMOUNT = r"(?:₹|rs\.?|inr)?\s*(\d+(?:\.\d{1,2})?)"
+_COLUMNS = re.compile(r"\s(\d+(?:\.\d+)?)\s+" + _AMOUNT + r"\s+" + _AMOUNT + r"\s*$", re.IGNORECASE)  # Qty Rate Amount
+_WEIGHT = re.compile(r"\d+\.\d{3}")  # shop scales print weight in kg with 3 decimals: 1.250
 
 
 def _name_key(name: str) -> str:
     return re.sub(r"\s+", " ", name).strip().lower()
+
+
+def _columns(line: str) -> tuple[str, float, str | None, float] | None:
+    """'TOOR DAL 1KG 1 165.00 165.00' -> (name, quantity, unit, price) when qty x rate = amount (within ₹1 or 2%).
+
+    A pack size in the name multiplies the quantity (2 x 500ML = 1000 ml); the rate is dropped.
+    """
+    found = _COLUMNS.search(line)
+    if not found:
+        return None
+    count, rate, amount = (float(value) for value in found.groups())
+    if count <= 0 or abs(count * rate - amount) > max(1.0, 0.02 * amount):
+        return None
+    rest = line[:found.start()].strip(" -:=@,")
+    unit = "kg" if _WEIGHT.fullmatch(found.group(1)) else None
+    pack = _QTY_UNIT.search(rest)
+    if pack:
+        count, unit = count * float(pack.group(1)), UNIT_ALIASES[pack.group(2).lower()]
+        rest = (rest[:pack.start()] + rest[pack.end():]).strip()
+    return rest, count, unit, amount
+
+
+def _priced(line: str, known_names: set[str]) -> tuple[str, float, str | None, float] | None:
+    """'Milk 2 L 120', 'Eggs x12 84', 'Bread 2 90' -> (name, quantity, unit, price); None without a final price."""
+    price_match = _PRICE.search(line)
+    if not price_match:
+        return None
+    rest = line[:price_match.start()].strip(" -:=@,")
+    quantity, unit = 1.0, None
+    unit_match = _QTY_UNIT.search(rest)
+    if unit_match:
+        quantity, unit = float(unit_match.group(1)), UNIT_ALIASES[unit_match.group(2).lower()]
+        return (rest[:unit_match.start()] + rest[unit_match.end():]).strip(), quantity, unit, float(price_match.group(1))
+    times = _TIMES.search(rest)
+    count = _COUNT.search(rest)
+    if times:
+        quantity, unit = float(times.group(1) or times.group(2)), "piece"
+        rest = (rest[:times.start()] + rest[times.end():]).strip()
+    elif count and 0 < float(count.group(1)) <= MAX_COUNT and not (
+            _name_key(rest) in known_names and _name_key(rest[:count.start()]) not in known_names):
+        # a known 'Club 7' stays whole; 'Bread 1' is Bread × 1 when Bread is known too (an old mis-read)
+        quantity, rest = float(count.group(1)), rest[:count.start()].strip()
+        unit = "kg" if _WEIGHT.fullmatch(count.group(1)) else None
+    return rest, quantity, unit, float(price_match.group(1))
 
 
 def parse_bill(text: str, known: list[str] | tuple = ()) -> tuple[pd.DataFrame, list[str]]:
@@ -324,27 +372,11 @@ def parse_bill(text: str, known: list[str] | tuple = ()) -> tuple[pd.DataFrame, 
         line = raw.strip().strip("-•*").strip()
         if not line:
             continue
-        price_match = _PRICE.search(line)
-        if not price_match:
+        parsed = _columns(line) or _priced(line, known_names)
+        if not parsed:
             skipped.append(raw)
             continue
-        price = float(price_match.group(1))
-        rest = line[:price_match.start()].strip(" -:=@,")
-        quantity, unit = 1.0, None
-        unit_match = _QTY_UNIT.search(rest)
-        if unit_match:
-            quantity, unit = float(unit_match.group(1)), UNIT_ALIASES[unit_match.group(2).lower()]
-            rest = (rest[:unit_match.start()] + rest[unit_match.end():]).strip()
-        else:
-            times = _TIMES.search(rest)
-            count = _COUNT.search(rest)
-            if times:
-                quantity, unit = float(times.group(1) or times.group(2)), "piece"
-                rest = (rest[:times.start()] + rest[times.end():]).strip()
-            elif count and float(count.group(1)) > 0 and not (
-                    _name_key(rest) in known_names and _name_key(rest[:count.start()]) not in known_names):
-                # a known 'Club 7' stays whole; 'Bread 1' is Bread × 1 when Bread is known too (an old mis-read)
-                quantity, rest = float(count.group(1)), rest[:count.start()].strip()
+        rest, quantity, unit, price = parsed
         food = re.sub(r"\s+", " ", re.sub(r"[^\w\s&'-]", " ", rest)).strip(" -")
         if not food or food.isdigit():
             skipped.append(raw)

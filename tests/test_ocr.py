@@ -54,6 +54,16 @@ def test_clean_fixes_letter_digit_swaps_only_inside_numbers():
         "Tomato lkg 40.00", "Milk 1l 60", "Onion 500g 35", "Bread 100g 120", "SOIL 5"]
 
 
+def test_clean_fixes_a_pack_size_read_without_any_digit_but_keeps_oil():
+    assert clean_ocr_text("AMUL MILK SOOML 2 28.00 56.00\nSUNFLOWER OIL 1L 160\nMAGGI lOOG 14") == \
+        "AMUL MILK 500ML 2 28.00 56.00\nSUNFLOWER OIL 1L 160\nMAGGI 100G 14"
+
+
+@pytest.mark.parametrize("footer", ["UPI 301.00", "UP] 301.00", "UPl 301.00", "UP1 301.00"])
+def test_clean_drops_upi_lines_as_ocr_misreads_them(footer):
+    assert clean_ocr_text(f"Tomato 1kg 40\n{footer}") == "Tomato 1kg 40"
+
+
 def test_clean_leaves_words_that_only_touch_digits_alone():
     assert clean_ocr_text("TOMATOES12 40") == "TOMATOES12 40"
 
@@ -131,6 +141,37 @@ def test_read_bill_image_gives_rows_parse_bill_reads(image):
     assert result.confidence > 60 and result.warnings == []
 
 
+COLUMN_ITEMS = [("TOOR DAL 1KG", "1", "165.00", "165.00"), ("ONION", "1.250", "40.00", "50.00"),
+                ("AMUL MILK 500ML", "2", "28.00", "56.00"), ("PARLE G", "3", "10.00", "30.00")]
+COLUMN_EXPECTED = [("Toor Dal", 1.0, "kg", 165.0), ("Onion", 1.25, "kg", 50.0), ("Amul Milk", 1000.0, "ml", 56.0),
+                   ("Parle G", 3.0, "unit", 30.0)]
+
+
+def column_receipt() -> Image.Image:
+    """A made-up supermarket-style bill with Item / Qty / Rate / Amount columns. No real shop or person."""
+    rows = [("ITEM", "QTY", "RATE", "AMOUNT"), *COLUMN_ITEMS]
+    font = ImageFont.load_default(size=28)
+    image = Image.new("L", (820, 420 + 44 * len(rows)), 255)
+    draw = ImageDraw.Draw(image)
+    for i, line in enumerate(["SAMPLE SUPERMART", "GSTIN: 29ABCDE1234F1Z5", "BILL NO: 7781  DATE: 04/12/2026"]):
+        draw.text((40, 30 + 44 * i), line, fill=0, font=font)
+    for i, row in enumerate(rows):
+        y = 190 + 44 * i
+        draw.text((40, y), row[0], fill=0, font=font)
+        for text, right in zip(row[1:], (500, 640, 780)):  # numbers right-aligned in their columns
+            draw.text((right, y), text, fill=0, font=font, anchor="ra")
+    for i, line in enumerate(["TOTAL 301.00", "UPI 301.00", "THANK YOU"]):
+        draw.text((40, 230 + 44 * len(rows) + 44 * i), line, fill=0, font=font)
+    return image
+
+
+@needs_tesseract
+def test_read_bill_image_reads_a_quantity_rate_amount_bill():
+    result = read_bill_image(png(column_receipt().convert("RGB")))
+    rows, _ = parse_bill(result.text)
+    assert list(rows.itertuples(index=False, name=None)) == COLUMN_EXPECTED
+
+
 @needs_tesseract
 def test_blank_image_reads_nothing_and_warns_low_confidence():
     result = read_bill_image(png(Image.new("RGB", (600, 800), "white")))
@@ -148,3 +189,8 @@ def test_bill_expander_is_keyed_so_it_stays_open_after_a_save():
 
 def test_heic_is_offered_only_when_pillow_can_open_it():
     assert '"webp", "heic"' not in VIEW and '"heic"] if ".heic" in Image.registered_extensions()' in VIEW
+
+
+def test_first_reading_redraws_so_read_the_bill_is_secondary_at_once():
+    reading = VIEW[VIEW.index('st.session_state["ocr_text"] = result.text'):VIEW.index("warnings = st.session_state")]
+    assert "st.rerun()" in reading and 'read_type = "secondary" if "ocr_text" in st.session_state' in VIEW
