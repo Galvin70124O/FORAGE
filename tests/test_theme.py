@@ -128,6 +128,15 @@ def test_home_cards_lift_only_for_a_mouse_and_only_when_motion_is_allowed():
         assert ":hover" not in block or "hover: hover" in query
 
 
+def test_sidebar_ghost_buttons_keep_the_44px_touch_target():
+    """A 36 px 'compact' rule lost the cascade to the 44 px touch-target rule for the mode switch only, so Install,
+    the switch and Log out came out at three different heights."""
+    ghost = re.compile(r"fg-install|switch_mode|fs-account")
+    heights = [int(px) for selector, body in re.findall(r"([^{}]+)\{([^{}]*)\}", CSS) if ghost.search(selector)
+               for px in re.findall(r"min-height:\s*(\d+)px", body)]
+    assert heights and min(heights) >= 44, heights
+
+
 def test_empty_state_is_a_solid_card():
     rule = re.search(r'\[class\*="st-key-fs-empty"\] \{([^}]*)\}', CSS).group(1)
     assert "dashed" not in rule and "solid" in rule

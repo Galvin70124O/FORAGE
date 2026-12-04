@@ -171,17 +171,14 @@ hr { margin: 0.5rem 0 !important; border-color: var(--fs-line) !important; }
 /* label in the text colour: saffron text on the saffron tint sits right at 4.5:1 on the light sidebar */
 [data-testid="stSidebarNav"] a[aria-current="page"] span { color: var(--fs-text); font-weight: 600; }
 [data-testid="stSidebarNav"] a[aria-current="page"] [data-testid="stIconMaterial"] { color: var(--fs-brand); }
-/* secondary sidebar actions (Install on your phone, the mode switch, Log out): compact ghost buttons */
+/* secondary sidebar actions (Install on your phone, the mode switch, Log out): ghost buttons, compact by type size
+   only; all three keep the 44 px touch target so they line up */
 .st-key-fg-install details, .st-key-switch_mode button, .st-key-fs-account .stButton button[kind="secondary"] {
   background: transparent; border: 1px solid var(--fs-line); border-radius: var(--fs-radius-control); }
 .st-key-fg-install summary, .st-key-fg-install summary p, .st-key-switch_mode button, .st-key-switch_mode button p,
 .st-key-fs-account .stButton button[kind="secondary"], .st-key-fs-account .stButton button[kind="secondary"] p {
   color: var(--fs-muted); font-size: 0.9rem; font-weight: 500; }
 .st-key-fg-install summary { min-height: 44px; padding-top: 0; padding-bottom: 0; }
-@media (pointer: fine) {  /* compact for a mouse; touch keeps the 44 px target */
-  .st-key-fg-install summary, .st-key-switch_mode button, .st-key-fs-account .stButton button[kind="secondary"] {
-    min-height: 36px; }
-}
 @media (hover: hover) and (pointer: fine) {
   .st-key-fg-install summary:hover p, .st-key-switch_mode button:hover p,
   .st-key-fs-account .stButton button[kind="secondary"]:hover p { color: var(--fs-text); }
