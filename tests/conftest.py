@@ -10,20 +10,33 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
 
+SECRETS = ROOT / ".streamlit" / "secrets.toml"
+PRODUCTION_ENDPOINT = "ep-still-pine"  # the default (production) Neon branch: tests must never reach it
+
+
 def pytest_configure(config):
-    config.addinivalue_line("markers", "postgres: store test against the Postgres URL in .streamlit/secrets.toml "
-                                       "(a Neon test branch, never production); skipped when there is none")
+    config.addinivalue_line("markers", "postgres: store test against [connections.sql_test] url in "
+                                       ".streamlit/secrets.toml or FORAGE_TEST_DATABASE_URL (a Neon test branch); "
+                                       "skipped when neither is set")
+    refuse_production(postgres_url())
 
 
-def postgres_url() -> str | None:
-    """FORAGE_DATABASE_URL or [connections.sql] url, as the scripts read it, but only when it is Postgres."""
+def postgres_url(secrets: Path = SECRETS) -> str | None:
+    """FORAGE_TEST_DATABASE_URL or [connections.sql_test] url, when it is Postgres. Never the app's own
+    database ([connections.sql], FORAGE_DATABASE_URL), so a production URL there cannot become a test target."""
     from store import normalise_database_url
-    url = os.environ.get("FORAGE_DATABASE_URL")
-    secrets = ROOT / ".streamlit" / "secrets.toml"
+    url = os.environ.get("FORAGE_TEST_DATABASE_URL")
     if not url and secrets.exists():
-        url = tomllib.loads(secrets.read_text(encoding="utf-8")).get("connections", {}).get("sql", {}).get("url")
+        url = tomllib.loads(secrets.read_text(encoding="utf-8")).get("connections", {}).get("sql_test", {}).get("url")
     url = normalise_database_url(url) if url else None
     return url if url and url.startswith("postgresql") else None
+
+
+def refuse_production(url: str | None) -> None:
+    """Stop the whole run, before any test connects, if the test database is the production branch."""
+    if url and PRODUCTION_ENDPOINT in url:
+        pytest.exit("The Postgres test URL points at the production Neon branch. Point [connections.sql_test] "
+                    "(or FORAGE_TEST_DATABASE_URL) at the test branch.", returncode=2)
 
 
 def make_raw_row(**overrides):

@@ -22,7 +22,7 @@ def store(request):
     if getattr(request, "param", "sqlite") == "postgres":
         url = postgres_url()
         if not url:
-            pytest.skip("no Postgres URL in .streamlit/secrets.toml [connections.sql] or FORAGE_DATABASE_URL")
+            pytest.skip("no Postgres URL in .streamlit/secrets.toml [connections.sql_test] or FORAGE_TEST_DATABASE_URL")
         engine = create_engine(url, pool_pre_ping=True)
     else:
         engine = create_engine("sqlite://")
@@ -44,6 +44,32 @@ def two_users(store):
     yield alice, bob
     store.delete_user(alice)
     store.delete_user(bob)
+
+
+APP_DB = '[connections.sql]\nurl = "postgresql://u@app-db/x"\n'
+TEST_DB = '[connections.sql_test]\nurl = "postgresql://u@test-db/x"\n'
+
+
+def test_postgres_tests_read_only_the_test_database_key(tmp_path, monkeypatch):
+    """The app's own database ([connections.sql], FORAGE_DATABASE_URL) is never a test target."""
+    from conftest import postgres_url
+    secrets = tmp_path / "secrets.toml"
+    monkeypatch.delenv("FORAGE_TEST_DATABASE_URL", raising=False)
+    monkeypatch.setenv("FORAGE_DATABASE_URL", "postgresql://u@app-db/x")
+    secrets.write_text(APP_DB, encoding="utf-8")
+    assert postgres_url(secrets) is None
+    secrets.write_text(APP_DB + TEST_DB, encoding="utf-8")
+    assert "@test-db/" in postgres_url(secrets)
+    monkeypatch.setenv("FORAGE_TEST_DATABASE_URL", "postgres://u@env-db/x")
+    assert "@env-db/" in postgres_url(secrets)
+
+
+def test_a_production_url_stops_the_whole_run():
+    from conftest import refuse_production
+    with pytest.raises(pytest.exit.Exception, match="production"):
+        refuse_production("postgresql://u:p@ep-still-pine-xxxxxxxx-pooler.neon.tech/db")
+    refuse_production("postgresql://u:p@ep-other-branch-xxxxxxxx-pooler.neon.tech/db")
+    refuse_production(None)
 
 
 def test_create_tables_is_idempotent(store):

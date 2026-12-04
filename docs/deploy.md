@@ -20,6 +20,23 @@ python scripts/check_database.py    # isolation smoke test with two throwaway us
 
 Both scripts read the URL from the secrets file and never print it. `postgresql://` URLs are switched to the psycopg 3 driver automatically.
 
+### Two database keys
+
+Your local `.streamlit/secrets.toml` can hold two Neon URLs:
+
+| Key | Used by | Points at |
+| --- | --- | --- |
+| `[connections.sql] url` | the app, `init_db.py`, `check_database.py`, `cloud_simulation.py` | the branch the app should use (on Streamlit Cloud: the default, production branch) |
+| `[connections.sql_test] url` | only the Postgres store tests (`pytest -m postgres`) | the `test` branch |
+
+The tests never read `[connections.sql]` or `FORAGE_DATABASE_URL`. They are skipped when `[connections.sql_test]` (or the `FORAGE_TEST_DATABASE_URL` environment variable) is missing, and the whole test run stops if that URL is the production branch. Each test creates throwaway `@example.invalid` users and deletes them afterwards. Don't add `[connections.sql_test]` to the Streamlit Cloud secrets.
+
+The scripts follow `[connections.sql]`. To point one at the test branch for a single run, set `FORAGE_DATABASE_URL` in that shell first:
+
+```powershell
+$env:FORAGE_DATABASE_URL = "<test-branch URL>"; python scripts/check_database.py; Remove-Item Env:FORAGE_DATABASE_URL
+```
+
 ## 3. Google sign-in
 
 Follow `docs/google_login_setup.md`. In the Google OAuth client, add both redirect URIs:
@@ -78,10 +95,12 @@ url = "<Neon pooled connection string>"
 | (b1) | `[connections.sql]` → SQLite file (stand-in for Neon) | `init_db.py` OK, isolation check OK; 58 checks, 0 problems; log clean |
 | (b2) | `[auth]` (placeholder Google client) + `[connections.sql]` | signed-out state everywhere, no local-user fallback; 44 checks, 0 problems; log clean |
 
-**TODO: run against Neon.** Put a Neon **test-branch** URL in your local `.streamlit/secrets.toml` under `[connections.sql]`, then run:
+**Neon test branch, 3 Dec 2026:** `init_db.py` OK, `check_database.py` OK, and the Postgres store tests (delete selected rows, Undo, delete all purchases or pantry checks, delete account) pass, with the same results as SQLite.
+
+**TODO: full cloud simulation against Neon.** Use a secrets file whose `[connections.sql]` is the **test-branch** URL (a copy, not your everyday file), then run:
 
 ```powershell
-python scripts/cloud_simulation.py --secrets .streamlit/secrets.toml
+python scripts/cloud_simulation.py --secrets path\to\test-secrets.toml
 ```
 
 It runs `init_db.py` and the isolation check against that database before crawling the app. The URL is never printed or logged. Signing in with a real Google account can't be automated, so test that by hand once (step 5 above).
