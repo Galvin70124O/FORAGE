@@ -178,7 +178,7 @@ def read_bill_image(image_bytes: bytes) -> OcrResult:
                 best = (text, confidence, found)
     except subprocess.TimeoutExpired:
         return OcrResult("", warnings=["image_unreadable"])
-    except (OSError, subprocess.SubprocessError):
+    except (OSError, ValueError, subprocess.SubprocessError):  # ValueError: TSV Tesseract did not write as expected
         return OcrResult("", warnings=["ocr_unavailable"])
     text, confidence, _ = best
     return OcrResult(text, round(confidence, 1), [] if confidence >= LOW_CONFIDENCE else ["ocr_low_confidence"])

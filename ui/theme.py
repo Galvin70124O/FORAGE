@@ -154,6 +154,9 @@ hr { margin: 0.5rem 0 !important; border-color: var(--fs-line) !important; }
   border-color: var(--fs-brand-fill); }
 [data-testid="stBaseButton-primary"], [data-testid="stBaseButton-primary"] p,
 [data-testid="stBaseLinkButton-primary"], [data-testid="stBaseLinkButton-primary"] * { color: var(--fs-on-brand) !important; }
+/* after a tap, phones keep Streamlit's darker hover fill under the dark text: hold the saffron fill instead */
+[data-testid="stBaseButton-primary"]:is(:hover, :active, :focus), [data-testid="stBaseLinkButton-primary"]:is(:hover, :active, :focus) {
+  background: var(--fs-brand-fill); border-color: var(--fs-brand-fill); }
 @media (hover: hover) and (pointer: fine) {
   [data-testid="stBaseButton-primary"]:hover, [data-testid="stBaseLinkButton-primary"]:hover {
     background: var(--fs-brand-hover); border-color: var(--fs-brand-hover); }

@@ -100,3 +100,11 @@ def test_only_fresh_status_tokens_are_green(mode):
     flat = [(k, c) for k, v in colours.items() if k != "sidebar" for c in (v if isinstance(v, list) else [v])]
     flat += list(RAW["theme"][mode]["sidebar"].items())
     assert [k for k, c in flat if is_green(c)] == []
+
+
+def test_primary_button_keeps_its_fill_after_a_tap():
+    """Phones keep :hover/:focus after a tap; outside the mouse-only hover rule the fill must stay the saffron fill,
+    or Streamlit's darker hover shows under the dark button text (seen on Scan a bill's Read the bill)."""
+    outside_media = CSS.split("@media (hover: hover)")[0]
+    rule = re.search(r'\[data-testid="stBaseButton-primary"\]:is\(:hover, :active, :focus\)[^{]*\{([^}]*)\}', outside_media)
+    assert rule and "background: var(--fs-brand-fill)" in rule.group(1)

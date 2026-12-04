@@ -189,7 +189,8 @@ def scan_tab() -> None:
     upload = st.file_uploader(t("upload_photo"), type=["jpg", "jpeg", "png", "webp", "heic"], key="ocr_upload",
                               max_upload_size=MAX_BYTES // (1024 * 1024))
     photo = photo or upload
-    if photo is not None and preview(photo) and st.button(t("read_bill_image"), type="primary", key="ocr_read"):
+    read_type = "secondary" if "ocr_text" in st.session_state else "primary"  # once read, Save is the one main action
+    if photo is not None and preview(photo) and st.button(t("read_bill_image"), type=read_type, key="ocr_read"):
         with st.spinner(t("reading_bill")):
             result = read_bill_image(photo.getvalue())  # in memory only: never saved or logged
         st.session_state["ocr_warnings"] = result.warnings
@@ -213,7 +214,8 @@ def scan_tab() -> None:
     st.button(t("update_rows"), key="ocr_update", on_click=lambda: read_bill_text(st.session_state["ocr_text"]))
 
 
-with st.expander(t("bill_area")):
+# keyed so it stays open when the success message above it comes and goes (unkeyed, it closed on the next upload)
+with st.expander(t("bill_area"), key="bill_area", on_change="rerun"):
     if ocr_available():
         scan, paste = st.tabs([t("scan_bill"), t("paste_text")])
         with scan:
