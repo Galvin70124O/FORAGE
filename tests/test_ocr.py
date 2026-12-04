@@ -2,7 +2,9 @@
 
 import io
 import os
+import re
 import shutil
+from pathlib import Path
 
 import pytest
 from PIL import Image, ImageDraw, ImageFont
@@ -133,3 +135,16 @@ def test_read_bill_image_gives_rows_parse_bill_reads(image):
 def test_blank_image_reads_nothing_and_warns_low_confidence():
     result = read_bill_image(png(Image.new("RGB", (600, 800), "white")))
     assert result.text.strip() == "" and result.warnings == ["ocr_low_confidence"]
+
+
+# --- views/bought.py wiring (source checks: the page needs a database to run) ------------
+VIEW = (Path(__file__).resolve().parent.parent / "views" / "bought.py").read_text(encoding="utf-8")
+
+
+def test_bill_expander_is_keyed_so_it_stays_open_after_a_save():
+    # unkeyed, the expander closed on the next upload once the success message above it went away
+    assert re.search(r'st\.expander\(t\("bill_area"\), key="bill_area"', VIEW)
+
+
+def test_heic_is_offered_only_when_pillow_can_open_it():
+    assert '"webp", "heic"' not in VIEW and '"heic"] if ".heic" in Image.registered_extensions()' in VIEW

@@ -186,7 +186,8 @@ def scan_tab() -> None:
     photo = st.camera_input(t("take_photo"), key="ocr_camera",
                                                                  label_visibility="collapsed") if st.toggle(t("take_photo"), key="ocr_use_camera") \
         else None
-    upload = st.file_uploader(t("upload_photo"), type=["jpg", "jpeg", "png", "webp", "heic"], key="ocr_upload",
+    heic = ["heic"] if ".heic" in Image.registered_extensions() else []  # only when a Pillow plugin can open it
+    upload = st.file_uploader(t("upload_photo"), type=["jpg", "jpeg", "png", "webp", *heic], key="ocr_upload",
                               max_upload_size=MAX_BYTES // (1024 * 1024))
     photo = photo or upload
     read_type = "secondary" if "ocr_text" in st.session_state else "primary"  # once read, Save is the one main action
