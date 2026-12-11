@@ -10,6 +10,7 @@ standard heights (ui.theme.HEIGHTS). Number formats are d3 formats (",.2f").
 from __future__ import annotations
 
 from html import escape
+from itertools import pairwise
 
 import numpy as np
 import pandas as pd
@@ -234,30 +235,80 @@ def _mix(start: str, end: str, share: float) -> str:
     return "#" + "".join(f"{round(x + (y - x) * share):02x}" for x, y in zip(a, b))
 
 
+HEATMAP_EDGES = (0.2, 0.5, 0.8)    # |r| below 0.2 is "none", then weak, moderate, strong
+HEATMAP_SHARES = (0.0, 0.25, 0.5, 1.0)  # how far each step travels from the middle neutral to an end colour
+# A smooth ramp passes through mid-tone fills where neither dark nor light text reaches 4.5:1, so the matrix is
+# stepped (four shades per side) and every step is chosen to keep its number readable (tests/test_theme.py).
+
+
+def _step(r: float) -> float:
+    return HEATMAP_SHARES[sum(abs(r) >= edge for edge in HEATMAP_EDGES)]
+
+
 def diverging_color(r: float) -> str:
-    """Neutral at r = 0, primary towards +1 and brown towards -1, interpolated from the neutral midpoint."""
+    """Quiet neutral at r near 0, the accent towards +1, a stronger neutral towards -1, in four steps."""
     negative, middle, positive = colors()["diverging"]
-    return middle if pd.isna(r) else _mix(middle, positive if r >= 0 else negative, min(abs(r), 1.0))
+    return middle if pd.isna(r) else _mix(middle, positive if r >= 0 else negative, _step(r))
+
+
+def _colorscale(negative: str, middle: str, positive: str) -> list[list]:
+    """The same steps as diverging_color, as a Plotly colour scale over r in [-1, 1] (hard edges between steps)."""
+    edges = sorted({-1.0, *(-e for e in HEATMAP_EDGES), *HEATMAP_EDGES, 1.0})
+    scale = []
+    for low, high in pairwise(edges):
+        colour = _mix(middle, positive if (low + high) / 2 >= 0 else negative, _step((low + high) / 2))
+        scale += [[(low + 1) / 2, colour], [(high + 1) / 2, colour]]
+    return scale
+
+
+def _luminance(colour: str) -> float:
+    linear = [(c / 255 / 12.92 if c / 255 <= 0.03928 else ((c / 255 + 0.055) / 1.055) ** 2.4)
+              for c in (int(colour[i:i + 2], 16) for i in (1, 3, 5))]
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+
+def _readable_on(fill: str, options: list[str]) -> str:
+    """The option with the highest WCAG contrast against `fill` (the cell's actual colour)."""
+    return max(options, key=lambda c: (max(_luminance(c), _luminance(fill)) + 0.05) / (min(_luminance(c), _luminance(fill)) + 0.05))
+
+
+def short_labels(names: list[str]) -> list[str]:
+    """Axis labels without their unit: 'Purchased (unit)' reads 'Purchased'. Names that would then collide keep a
+    short qualifier ('Consumed (unit)', 'Consumed (share)') so every axis label stays unique."""
+    bases = [name.split(" (")[0] for name in names]
+    return [f"{base} ({name[len(base) + 2:-1].split(' of ')[0]})" if bases.count(base) > 1 and " (" in name else base
+            for name, base in zip(names, bases)]
+
+
+CELL_PX = 46  # a heatmap cell never gets narrower: below this the 2-decimal labels would overlap
 
 
 def correlation_heatmap(corr: pd.DataFrame, *, height: int | None = None, title: str | None = None) -> None:
-    """Diverging heatmap: primary = positive, brown = negative, neutral at r = 0; every cell is labelled."""
+    """Diverging heatmap: accent = positive, a stronger neutral = negative, the quiet middle neutral at r = 0; every
+    cell is labelled in whichever text colour reads better on that cell. On a narrow screen the chart keeps a minimum
+    width and scrolls sideways instead of squeezing its numbers together."""
     palette = colors()
     negative, middle, positive = palette["diverging"]
     order = list(corr.columns)
     z = corr.loc[order, order]
+    labels = short_labels(order)
     text = [[("" if pd.isna(v) else f"{v:.2f}") for v in row] for row in z.to_numpy()]
-    text_colors = [[palette["text_on_strong"] if (pd.notna(v) and abs(v) > 0.6) else palette["text"] for v in row]
+    text_colors = [[_readable_on(diverging_color(v), [palette["text"], palette["text_on_strong"]]) for v in row]
                    for row in z.to_numpy()]
     fig = go.Figure(go.Heatmap(
-        z=z.to_numpy(), x=order, y=order, zmin=-1, zmax=1, xgap=2, ygap=2,
-        colorscale=[[0, negative], [0.5, middle], [1, positive]], showscale=False,
+        z=z.to_numpy(), x=labels, y=labels, zmin=-1, zmax=1, xgap=2, ygap=2,
+        colorscale=_colorscale(negative, middle, positive), showscale=False,
         hovertemplate="%{y} with %{x}<br>r = %{z:.2f}<extra></extra>"))
-    for i, row in enumerate(order):
-        for j, column in enumerate(order):
+    for i, row in enumerate(labels):
+        for j, column in enumerate(labels):
             if text[i][j]:
                 fig.add_annotation(x=column, y=row, text=text[i][j], showarrow=False,
-                                   font={"size": 11, "color": text_colors[i][j]})
-    fig.update_xaxes(showgrid=False, showline=False, tickangle=-35)
-    fig.update_yaxes(showgrid=False, autorange="reversed")
-    _show(fig, height or 380, title)
+                                   font={"size": 12, "color": text_colors[i][j]})
+    fig.update_xaxes(showgrid=False, showline=False, tickangle=-40, automargin=True)
+    fig.update_yaxes(showgrid=False, autorange="reversed", automargin=True)
+    width = len(order) * CELL_PX + 120
+    st.markdown(f'<style>.st-key-fg-heatmap {{ overflow-x: auto; }} '
+                f'.st-key-fg-heatmap [data-testid="stFullScreenFrame"], .st-key-fg-heatmap [data-testid="stPlotlyChart"] '
+                f'{{ min-width: {width}px; }}</style>', unsafe_allow_html=True)
+    with st.container(key="fg-heatmap"):
+        _show(fig, height or 380, title)

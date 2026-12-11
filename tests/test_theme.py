@@ -65,10 +65,34 @@ def test_logo_reads_on_both_modes_sidebars():
 
 
 @pytest.mark.parametrize("mode", ["light", "dark"])
-def test_heatmap_end_colours_carry_their_label_colour(mode):
-    negative, _, positive = PALETTE[mode]["diverging"]
+def test_heatmap_cells_stay_readable_from_the_middle_to_both_ends(mode):
+    """Each cell takes whichever of text / text_on_strong reads better on its own colour (ui.charts._readable_on):
+    that choice passes AA on every step of the stepped ramp, on both sides."""
+    from ui.charts import HEATMAP_SHARES, _mix, _readable_on
+    negative, middle, positive = PALETTE[mode]["diverging"]
+    options = [PALETTE[mode]["text"], PALETTE[mode]["text_on_strong"]]
     for end in (negative, positive):
-        assert contrast(PALETTE[mode]["text_on_strong"], end) >= TEXT
+        for share in HEATMAP_SHARES:
+            cell = _mix(middle, end, share)
+            assert contrast(_readable_on(cell, options), cell) >= TEXT, f"{mode} {cell}"
+
+
+@pytest.mark.parametrize("mode", ["light", "dark"])
+def test_heatmap_diverges_neutral_middle_accent_positive_neutral_negative(mode):
+    """No relationship sits at a neutral, strong positive goes to the accent, strong negative to a stronger neutral."""
+    negative, middle, positive = PALETTE[mode]["diverging"]
+    assert is_neutral(middle) and is_neutral(negative)
+    assert positive == RAW["forage"][mode]["brand_fill"]
+    assert contrast(negative, middle) >= 1.5 and contrast(positive, middle) >= 1.5, "ends must differ from the middle"
+
+
+def test_heatmap_axis_labels_are_short_and_unique():
+    from ui.charts import short_labels
+    names = ["Purchased (unit)", "Consumed (unit)", "Waste (% of purchase)", "Consumed (share of purchase)", "Price (currency)"]
+    labels = short_labels(names)
+    assert labels == ["Purchased", "Consumed (unit)", "Waste", "Consumed (share)", "Price"]
+    assert len(set(labels)) == len(labels)
+
 
 
 def test_every_corner_is_the_one_radius_token():

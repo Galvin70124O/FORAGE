@@ -12,6 +12,7 @@ from stats import (
 )
 from ui import charts
 from ui.components import count, methods, number, section, table
+from ui.kitchen import t
 from views import tests_section
 from views.common import UNIT_NOTE, begin
 
@@ -77,7 +78,7 @@ if df is not None:
         with right:
             section("Correlation matrix", "Pearson r between the variables above")
             charts.correlation_heatmap(corr, height=380)
-            st.caption("Blue is positive, red is negative, grey is no linear relationship.")
+            st.caption(t("corr_legend"))
             top = strongest_correlations(corr, 1, exclude_pairs=derived_pairs)
             if not top.empty:
                 pair = top.iloc[0]

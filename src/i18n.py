@@ -20,6 +20,13 @@ STRINGS: dict[str, dict[str, str]] = {
     "nav_shopping": {"en": "Shopping list", "hi": "खरीदारी सूची", "ta": "வாங்கும் பட்டியல்"},
     "nav_my_data": {"en": "My data", "hi": "मेरा डेटा", "ta": "என் தரவு"},
     "nav_privacy": {"en": "Privacy", "hi": "गोपनीयता", "ta": "தனியுரிமை"},
+    "corr_legend": {
+        "en": "Orange means the two variables rise together, blue-grey means one rises as the other falls, and the quiet "
+              "middle shade means no linear relationship. The stronger the shade, the stronger the link.",
+        "hi": "नारंगी का मतलब है कि दोनों चर साथ-साथ बढ़ते हैं, नीला-स्लेटी का मतलब है कि एक बढ़ता है तो दूसरा घटता है, और बीच का "
+              "हल्का रंग यानी कोई रैखिक संबंध नहीं। रंग जितना गहरा, संबंध उतना मज़बूत।",
+        "ta": "ஆரஞ்சு என்றால் இரண்டு மாறிகளும் சேர்ந்து உயரும்; நீல-சாம்பல் என்றால் ஒன்று உயரும்போது மற்றொன்று குறையும்; "
+              "நடுவிலுள்ள அமைதியான நிறம் என்றால் நேர்கோட்டு தொடர்பு இல்லை. நிறம் அடர்ந்தால், தொடர்பு வலுவானது."},
     "theme_hint": {"en": "Dark mode: ⋮ menu (top right) → Settings → Theme.",
                    "hi": "डार्क मोड: ⋮ मेनू (ऊपर दाएँ) → Settings → Theme।",
                    "ta": "டார்க் மோடு: ⋮ மெனு (மேல் வலது) → Settings → Theme."},

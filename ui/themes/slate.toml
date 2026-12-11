@@ -63,7 +63,7 @@ wood = "#546070"
 wood_dark = "#3C485A"
 grid = "#202D40"
 axis = "#495566"
-diverging = ["#939DAB", "#19273A", "#C7CFDB"]
+diverging = ["#939DAB", "#222F42", "#FF8533"]
 text_on_strong = "#0C1A2E"
 
 [forage.light]
@@ -92,5 +92,5 @@ wood = "#AAB1BC"
 wood_dark = "#BCC2CC"
 grid = "#D6DCE5"
 axis = "#AEB6C0"
-diverging = ["#626C7B", "#E0E5ED", "#2C384A"]
+diverging = ["#626C7B", "#D6DCE5", "#F27318"]
 text_on_strong = "#EDF2F9"
