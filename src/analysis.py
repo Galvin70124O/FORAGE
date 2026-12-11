@@ -7,6 +7,7 @@ The script reads only the cleaned dataset, prints calculated descriptive results
 and saves a small set of useful charts in outputs/eda/.
 """
 
+import tomllib
 from pathlib import Path
 
 import matplotlib
@@ -20,6 +21,15 @@ import matplotlib.pyplot as plt
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DATA_PATH = PROJECT_ROOT / "data" / "cleaned_food_data.csv"
 OUTPUT_DIR = PROJECT_ROOT / "outputs" / "eda"
+
+# Chart colours come from the light palette, since these PNGs have a white background (DESIGN.md, Colour): neutral shades, and the accent for the one thing to notice.
+_SERIES = tomllib.loads((PROJECT_ROOT / "ui" / "themes" / "slate.toml").read_text(encoding="utf-8"))["theme"]["light"]["chartCategoricalColors"]
+ACCENT, NEUTRAL, NEUTRAL_LIGHT = _SERIES[:3]  # the palette may list a fourth shade for other charts
+
+
+def highlight_last(count: int) -> list[str]:
+    """Bar colours for a sorted barh: the last (largest) bar in the accent, the rest neutral."""
+    return [NEUTRAL] * (count - 1) + [ACCENT]
 
 QUANTITY_COLUMNS = [
     "Quantity_Purchased",
@@ -182,29 +192,29 @@ def create_visualizations(df, consumption_by_food, waste_by_food, monthly, corre
         plt.close()
 
     top_consumed = consumption_by_food.head(10).sort_values("Total_Consumed")
-    top_consumed["Total_Consumed"].plot.barh(color="#2a9d8f")
+    top_consumed["Total_Consumed"].plot.barh(color=highlight_last(len(top_consumed)))
     plt.title("Top 10 Foods by Recorded Consumption")
     plt.xlabel("Total recorded quantity")
     plt.ylabel("Food")
     save_current_plot("top_consumed_foods.png")
 
     top_waste = waste_by_food.head(10).sort_values("Total_Waste")
-    top_waste["Total_Waste"].plot.barh(color="#e76f51")
+    top_waste["Total_Waste"].plot.barh(color=highlight_last(len(top_waste)))
     plt.title("Top 10 Foods by Recorded Waste")
     plt.xlabel("Total recorded quantity")
     plt.ylabel("Food")
     save_current_plot("top_waste_foods.png")
 
-    monthly[["Total_Consumption", "Total_Waste"]].plot(marker="o")
+    monthly[["Total_Consumption", "Total_Waste"]].plot(marker="o", color=[NEUTRAL, ACCENT])
     plt.title("Monthly Consumption and Waste")
     plt.xlabel("Month")
     plt.ylabel("Total recorded quantity")
     plt.xticks(range(1, 13))
     save_current_plot("monthly_consumption_waste.png")
 
-    plt.scatter(df["Quantity_Purchased"], df["Quantity_Consumed"], alpha=0.25, color="#457b9d")
+    plt.scatter(df["Quantity_Purchased"], df["Quantity_Consumed"], alpha=0.25, color=NEUTRAL)
     maximum = max(df["Quantity_Purchased"].max(), df["Quantity_Consumed"].max())
-    plt.plot([0, maximum], [0, maximum], "--", color="gray", label="Purchased = consumed")
+    plt.plot([0, maximum], [0, maximum], "--", color=NEUTRAL_LIGHT, label="Purchased = consumed")
     plt.title("Purchased vs Consumed Quantity")
     plt.xlabel("Quantity purchased")
     plt.ylabel("Quantity consumed")
@@ -212,7 +222,7 @@ def create_visualizations(df, consumption_by_food, waste_by_food, monthly, corre
     save_current_plot("purchased_vs_consumed.png")
 
     fig, ax = plt.subplots(figsize=(10, 8))
-    image = ax.imshow(correlation, cmap="coolwarm", vmin=-1, vmax=1)
+    image = ax.imshow(correlation, cmap="Greys", vmin=-1, vmax=1)
     ax.set_xticks(range(len(correlation.columns)), correlation.columns, rotation=45, ha="right")
     ax.set_yticks(range(len(correlation.index)), correlation.index)
     for row in range(len(correlation.index)):
@@ -226,7 +236,7 @@ def create_visualizations(df, consumption_by_food, waste_by_food, monthly, corre
         lambda group: group["Quantity_Wasted"].sum() / group["Quantity_Purchased"].sum() * 100,
         include_groups=False,
     ).sort_values()
-    category_waste.plot.barh(color="#f4a261")
+    category_waste.plot.barh(color=highlight_last(len(category_waste)))
     plt.title("Waste Percentage by Category")
     plt.xlabel("Waste as % of purchased quantity")
     plt.ylabel("Category")

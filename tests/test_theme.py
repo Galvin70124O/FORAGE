@@ -1,4 +1,4 @@
-"""The active palette file: WCAG AA contrast in both modes, and green kept for status only."""
+"""The active palette file: WCAG AA contrast in both modes, three colour tokens, one radius."""
 
 import colorsys
 import re
@@ -71,12 +71,79 @@ def test_heatmap_end_colours_carry_their_label_colour(mode):
         assert contrast(PALETTE[mode]["text_on_strong"], end) >= TEXT
 
 
-def test_corners_come_from_the_two_radius_tokens():
-    """Controls square, cards and tags 2 px: every border-radius in the stylesheets is one of the two tokens."""
+def test_every_corner_is_the_one_radius_token():
+    """One --radius (6 px) on every box-like element: config.toml agrees, and no stylesheet hard-codes a radius."""
     config = tomllib.loads((ROOT / ".streamlit" / "config.toml").read_text(encoding="utf-8"))
-    assert config["theme"]["baseRadius"] == "0px"
+    assert config["theme"]["baseRadius"] == "6px"
+    assert ":root { --radius: 6px; }" in CSS
     values = re.findall(r"border-radius:\s*([^;}!]+)", CSS + KITCHEN_CSS)
-    assert values and {v.strip() for v in values} <= {"var(--fs-radius-control)", "var(--fs-radius-card)"}
+    assert values and {v.strip() for v in values} == {"var(--radius)"}
+
+
+def _hex(rgb) -> str:
+    return "#" + "".join(f"{round(c):02X}" for c in rgb)
+
+
+def _resolve(value: str, p: dict, backdrop: str) -> str | None:
+    """A CSS colour made of --fs-* variables, hex values and color-mix(), as a hex over `backdrop`."""
+    value = value.replace("!important", "").strip()
+    if value.startswith("var(--fs-"):
+        return p[value[len("var(--fs-"):-1].replace("-", "_")]
+    if re.fullmatch(r"#[0-9A-Fa-f]{6}", value):
+        return value.upper()
+    mix = re.fullmatch(r"color-mix\(in srgb,\s*(.+?)\s+(\d+)%,\s*(.+)\)", value)
+    if not mix:
+        return None
+    top = _resolve(mix[1], p, backdrop)
+    below = backdrop if mix[3].strip() == "transparent" else _resolve(mix[3], p, backdrop)
+    if top is None or below is None:
+        return None
+    share = int(mix[2]) / 100
+    return _hex(int(top[i:i + 2], 16) * share + int(below[i:i + 2], 16) * (1 - share) for i in (1, 3, 5))
+
+
+SELECTED = re.compile(r':checked|\[aria-selected="true"\]|\[aria-checked="true"\]|\[aria-current="page"\]')
+
+
+def _selected_state_rules() -> list[tuple[str, str | None, str | None]]:
+    """(selector, background, text colour) for every rule that styles a selected, checked or current element."""
+    css = re.sub(r"/\*.*?\*/", "", CSS + KITCHEN_CSS, flags=re.S)
+    rules = []
+    for selector, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
+        decls = dict(d.split(":", 1) for d in (x.strip() for x in body.split(";")) if ":" in d)
+        background = decls.get("background-color") or decls.get("background")
+        for one in (s.strip() for s in selector.split(",")):
+            if SELECTED.search(one) and background and ":empty" not in one:
+                rules.append((one, background.strip(), decls.get("color")))
+    return rules
+
+
+@pytest.mark.parametrize("mode", ["light", "dark"])
+def test_selected_state_text_reads_on_its_background(mode):
+    """A radio, tab, pill or nav item that gets a background when selected must keep text that is not that colour
+    (text inherits --fs-text when the rule sets none) and passes AA on it. Catches a fill that swallows its label."""
+    p = tokens(mode)
+    rules = _selected_state_rules()
+    assert rules, "no selected-state rule found: the pattern in SELECTED is stale"
+    for selector, background, colour in rules:
+        for backdrop in (p["bg"], p["sidebar"]):
+            fill = _resolve(background, p, backdrop)
+            text = _resolve(colour, p, backdrop) if colour else p["text"]
+            if fill is None or text is None:
+                continue  # gradients, url() and the like: not a plain colour
+            assert fill != text, f"{mode}: {selector} paints its text colour {text} on the same fill"
+            assert contrast(text, fill) >= TEXT, f"{mode}: {selector} text {text} on {fill} is {contrast(text, fill):.2f}"
+
+
+def test_no_shadows_except_the_active_nav_bar():
+    """Depth comes from borders and surface steps, not shadows: the only box-shadow values are none and the nav item's 2 px inset bar."""
+    values = {v.strip() for v in re.findall(r"box-shadow:\s*([^;}!]+)", CSS + KITCHEN_CSS)}
+    assert values <= {"none", "inset 2px 0 0 var(--fs-brand)"}, values
+
+
+def test_radio_dots_are_left_to_the_accent():
+    """The selected radio dot is Streamlit's primaryColor, the accent: no rule may recolour the radio's own divs."""
+    assert not re.search(r"radiogroup[^{}]*\{[^{}]*background", CSS + KITCHEN_CSS)
 
 
 def test_demo_note_keeps_hide_beside_the_text():
@@ -85,21 +152,82 @@ def test_demo_note_keeps_hide_beside_the_text():
     assert "flex-wrap: nowrap" in rule
 
 
-STATUS = {"fresh", "fresh_text", "fresh_tint"}  # the only tokens allowed to be green
-
-
-def is_green(hex_colour: str) -> bool:
+def hue_and_saturation(hex_colour: str) -> tuple[float, float]:
     r, g, b = (int(hex_colour[i:i + 2], 16) / 255 for i in (1, 3, 5))
     hue, _, saturation = colorsys.rgb_to_hls(r, g, b)
-    return 75 <= hue * 360 <= 170 and saturation > 0.05  # 0.05 also catches green-tinted near-black surfaces
+    return hue * 360, saturation
+
+
+def is_neutral(hex_colour: str) -> bool:
+    """The tinted family shared by bg and text (a navy, hue about 215) or no real saturation at all."""
+    hue, saturation = hue_and_saturation(hex_colour)
+    return saturation < 0.05 or 195 <= hue <= 235
+
+
+def is_accent_family(hex_colour: str) -> bool:
+    hue, saturation = hue_and_saturation(hex_colour)
+    return 10 <= hue <= 40 and saturation > 0.5
+
+
+def rgb(hex_colour: str) -> list[int]:
+    return [int(hex_colour[i:i + 2], 16) for i in (1, 3, 5)]
+
+
+def mix_of(colour: str, tokens3: tuple[str, str, str]) -> tuple[float, float]:
+    """Least-squares weights of `colour` = a*t1 + b*t2 + (1-a-b)*t3: (smallest weight, worst channel error)."""
+    c, (t1, t2, t3) = rgb(colour), (rgb(t) for t in tokens3)
+    u, v, w = ([x[i] - t3[i] for i in range(3)] for x in (t1, t2, c))
+    uu, vv, uv = sum(x * x for x in u), sum(x * x for x in v), sum(x * y for x, y in zip(u, v))
+    uw, vw = sum(x * y for x, y in zip(u, w)), sum(x * y for x, y in zip(v, w))
+    det = uu * vv - uv * uv
+    a, b = (uw * vv - vw * uv) / det, (vw * uu - uw * uv) / det
+    error = max(abs(w[i] - a * u[i] - b * v[i]) for i in range(3))
+    return min(a, b, 1 - a - b), error
+
+
+def three_tokens(mode: str) -> tuple[str, str, str]:
+    """bg, text and the accent fill: the only three colours of a mode."""
+    return RAW["theme"][mode]["backgroundColor"], RAW["theme"][mode]["textColor"], RAW["forage"][mode]["brand_fill"]
 
 
 @pytest.mark.parametrize("mode", ["light", "dark"])
-def test_only_fresh_status_tokens_are_green(mode):
-    colours = {**{k: v for k, v in RAW["forage"][mode].items() if k not in STATUS}, **RAW["theme"][mode]}
+def test_the_three_tokens_share_two_families(mode):
+    """DESIGN.md, Colour: bg and text are one tinted navy family, the accent is orange."""
+    bg, text, accent = three_tokens(mode)
+    assert is_neutral(bg) and is_neutral(text) and is_accent_family(accent)
+
+
+@pytest.mark.parametrize("mode", ["light", "dark"])
+def test_every_colour_is_a_mix_of_bg_text_and_accent(mode):
+    """No fourth colour: every value in the palette file lies between bg, text and the accent (rounding tolerance)."""
+    colours = {**RAW["forage"][mode], **RAW["theme"][mode]}
     flat = [(k, c) for k, v in colours.items() if k != "sidebar" for c in (v if isinstance(v, list) else [v])]
     flat += list(RAW["theme"][mode]["sidebar"].items())
-    assert [k for k, c in flat if is_green(c)] == []
+    stray = [(k, c) for k, c in flat if mix_of(c, three_tokens(mode))[0] < -0.03 or mix_of(c, three_tokens(mode))[1] > 6]
+    assert stray == []
+
+
+@pytest.mark.parametrize("mode", ["light", "dark"])
+def test_accent_roles_keep_the_accent_hue(mode):
+    """primaryColor and the first chart colour are the accent, in light mode deepened toward the text colour: same hue."""
+    theme, brand = RAW["theme"][mode], RAW["forage"][mode]
+    accent_hue = hue_and_saturation(brand["brand_fill"])[0]
+    for colour in (theme["primaryColor"], theme["linkColor"], theme["chartCategoricalColors"][0], brand["soon"], brand["gone"]):
+        assert abs(hue_and_saturation(colour)[0] - accent_hue) <= 15, colour
+    if mode == "dark":
+        assert theme["primaryColor"] == brand["brand_fill"] == theme["chartCategoricalColors"][0]
+
+
+@pytest.mark.parametrize("mode", ["light", "dark"])
+def test_urgency_reads_as_warmth_and_gets_stronger_to_gone(mode):
+    """Fresh is the neutral tint; use-soon and gone are accent tints, the gone one carrying more accent."""
+    p = tokens(mode)
+    bg = three_tokens(mode)[0]
+    assert is_neutral(p["fresh_tint"])
+    distance = {name: sum(abs(a - b) for a, b in zip(rgb(p[f"{name}_tint"]), rgb(bg))) for name in ("fresh", "soon", "gone")}
+    assert distance["soon"] > 0 and distance["gone"] > distance["soon"], distance
+    for name in ("soon", "gone"):
+        assert rgb(p[f"{name}_tint"])[0] > rgb(p[f"{name}_tint"])[2], f"{name} tint is not warm"
 
 
 def over(colour: str, share: float, surface: str) -> str:
@@ -109,23 +237,20 @@ def over(colour: str, share: float, surface: str) -> str:
 
 
 @pytest.mark.parametrize("mode", ["light", "dark"])
-def test_active_nav_item_text_reads_on_its_saffron_tint(mode):
+def test_active_nav_item_text_reads_on_its_tint(mode):
     rule = re.search(r'\[data-testid="stSidebarNav"\] a\[aria-current="page"\] \{([^}]*)\}', CSS).group(1)
-    share = int(re.search(r"color-mix\(in srgb, var\(--fs-brand-fill\) (\d+)%, transparent\)", rule).group(1)) / 100
+    tint, percent = re.search(r"color-mix\(in srgb, var\(--fs-([a-z-]+)\) (\d+)%, transparent\)", rule).groups()
+    share = int(percent) / 100
     label = re.search(r'a\[aria-current="page"\] span \{ color: var\(--fs-([a-z-]+)\)', CSS).group(1).replace("-", "_")
     p = tokens(mode)
-    assert contrast(p[label], over(p["brand_fill"], share, p["sidebar"])) >= TEXT
+    assert contrast(p[label], over(p[tint.replace("-", "_")], share, p["sidebar"])) >= TEXT
 
 
-def test_home_cards_lift_only_for_a_mouse_and_only_when_motion_is_allowed():
-    """The 1 px lift must not stick after a phone tap or move anything under prefers-reduced-motion."""
-    outside, *blocks = KITCHEN_CSS.split("@media")
-    lifts = [block for block in blocks if "translateY(-1px)" in block]
-    assert lifts and "translateY(-1px)" not in outside
-    for block in lifts:
-        query = block.split("{")[0]
-        assert "prefers-reduced-motion: no-preference" in query
-        assert ":hover" not in block or "hover: hover" in query
+def test_frequently_used_controls_have_no_motion():
+    """No hover lift, press scale or transition on buttons and the Home tiles; the one easing curve is the only one."""
+    assert "translateY" not in KITCHEN_CSS and "scale(" not in CSS
+    assert not re.search(r"button[^{}]*\{[^}]*transition", CSS + KITCHEN_CSS)
+    assert set(re.findall(r"cubic-bezier\([^)]*\)|ease-in-out|ease-out|ease\b", CSS + KITCHEN_CSS)) == {"cubic-bezier(0.23, 1, 0.32, 1)"}
 
 
 def test_sidebar_ghost_buttons_keep_the_44px_touch_target():
@@ -169,3 +294,29 @@ def test_primary_button_keeps_its_fill_after_a_tap():
     outside_media = CSS.split("@media (hover: hover)")[0]
     rule = re.search(r'\[data-testid="stBaseButton-primary"\]:is\(:hover, :active, :focus\)[^{]*\{([^}]*)\}', outside_media)
     assert rule and "background: var(--fs-brand-fill)" in rule.group(1)
+
+
+@pytest.mark.parametrize("mode", ["light", "dark"])
+@pytest.mark.parametrize("surface", ["bg", "sidebar", "card", "surface_2"])
+def test_selected_choice_label_is_readable_and_dot_is_accent(mode, surface):
+    """Radio / checkbox / toggle labels keep --fs-text on a transparent label, so their text sits on the surface
+    behind them: it must differ from it and pass AA. The selected dot is the text-safe accent (brand)."""
+    p = tokens(mode)
+    assert p["text"].lower() != p[surface].lower()
+    assert contrast(p["text"], p[surface]) >= TEXT, f"{mode}: label text on {surface}"
+    assert contrast(p["brand"], p[surface]) >= UI, f"{mode}: selected dot on {surface}"
+
+
+def test_selected_choice_css_pins_label_colours_and_accent_dot():
+    css = re.sub(r"\s+", " ", CSS)
+    for widget in ("stRadioOption", "stCheckbox", "stToggle"):
+        assert re.search(rf'\[data-testid="{widget}"\][^{{]*\{{ background: transparent !important; \}}', css), widget
+        assert re.search(rf'\[data-testid="{widget}"\][^{{]*p[^{{]*\{{ color: var\(--fs-text\) !important; \}}', css), widget
+    assert re.search(r'\[data-selected="true"\] > div > div:first-child > div \{ background: var\(--fs-brand\) !important; \}', css)
+
+
+def test_eda_script_imports_with_the_active_palette():
+    """src/analysis.py unpacks three chart colours from the palette file; a fourth entry used to crash the import."""
+    import analysis  # tests/conftest.py puts src/ on the path
+
+    assert analysis.ACCENT.startswith("#") and analysis.NEUTRAL.startswith("#") and analysis.NEUTRAL_LIGHT.startswith("#")

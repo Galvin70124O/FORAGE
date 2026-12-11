@@ -1,0 +1,96 @@
+# FORAGE palette option A: "Midnight navy + tangerine". THREE colours per mode, everything else is a mix of them.
+# --bg and --text share one tint; --accent is the bright fill. primaryColor/linkColor are the accent
+# deepened with the text (or bg) colour until it passes 4.5:1; chartCategoricalColors[0] is the 3:1 mark.
+# Status tints (soon, gone, brand) are the accent at 12-24 % over bg.
+# dark: bg #0C1A2E, text #E6EDF7, accent #FF8533
+# light: bg #EDF2F9, text #0C1A2E, accent #F27318
+
+[theme.dark]
+primaryColor = "#FF8533"
+backgroundColor = "#0C1A2E"
+secondaryBackgroundColor = "#283548"
+textColor = "#E6EDF7"
+borderColor = "#2F3C4E"
+dataframeBorderColor = "#2F3C4E"
+dataframeHeaderBackgroundColor = "#1B293C"
+linkColor = "#FF8533"
+chartCategoricalColors = ["#FF8533", "#636E7E", "#939DAB", "#424F60"]
+chartSequentialColors = ["#222F42", "#323F51", "#424F60", "#535F6F", "#636E7E", "#747E8D", "#848E9D", "#949EAC", "#A5AEBB", "#B5BECA"]
+
+[theme.dark.sidebar]
+backgroundColor = "#152236"
+secondaryBackgroundColor = "#243144"
+
+[theme.light]
+primaryColor = "#8F4D21"
+backgroundColor = "#EDF2F9"
+secondaryBackgroundColor = "#D6DCE5"
+textColor = "#0C1A2E"
+borderColor = "#CBD2DB"
+dataframeBorderColor = "#CBD2DB"
+dataframeHeaderBackgroundColor = "#E2E7EF"
+linkColor = "#8F4D21"
+chartCategoricalColors = ["#C6621C", "#8E97A4", "#626C7B", "#B5BCC6"]
+chartSequentialColors = ["#D6DCE5", "#C6CCD5", "#B5BCC6", "#A4ACB7", "#939CA8", "#828B99", "#717B89", "#606B7A", "#505B6B", "#3F4B5C"]
+
+[theme.light.sidebar]
+backgroundColor = "#DCE2EA"
+secondaryBackgroundColor = "#CED4DD"
+
+[forage.dark]
+card = "#1B293C"
+muted = "#9CA5B3"
+line_strong = "#424F60"
+brand_fill = "#FF8533"
+brand_hover = "#FA9856"
+brand_tint = "#332B2F"
+on_brand = "#0C1A2E"
+logo = "#6C7786"
+logo_tint = "#6C7786"
+fresh = "#6E7988"
+fresh_text = "#BFC7D3"
+fresh_tint = "#1D2B3E"
+soon = "#FF8533"
+soon_text = "#FF8533"
+soon_tint = "#332B2F"
+gone = "#FF8533"
+gone_text = "#FF8533"
+gone_tint = "#46342F"
+stone = "#798492"
+stone_text = "#B2BAC7"
+stone_tint = "#222F42"
+wood = "#546070"
+wood_dark = "#3C485A"
+grid = "#202D40"
+axis = "#495566"
+diverging = ["#939DAB", "#19273A", "#C7CFDB"]
+text_on_strong = "#0C1A2E"
+
+[forage.light]
+card = "#E2E7EF"
+muted = "#545F6F"
+line_strong = "#B7BEC8"
+brand_fill = "#F27318"
+brand_hover = "#F18A40"
+brand_tint = "#EEDED5"
+on_brand = "#0C1A2E"
+logo = "#6C7786"
+logo_tint = "#6C7786"
+fresh = "#717B89"
+fresh_text = "#344153"
+fresh_tint = "#DBE1E9"
+soon = "#C6621C"
+soon_text = "#914E21"
+soon_tint = "#EEE3DE"
+gone = "#C6621C"
+gone_text = "#914E21"
+gone_tint = "#EED9CC"
+stone = "#7C8694"
+stone_text = "#424E5F"
+stone_tint = "#D6DCE5"
+wood = "#AAB1BC"
+wood_dark = "#BCC2CC"
+grid = "#D6DCE5"
+axis = "#AEB6C0"
+diverging = ["#626C7B", "#E0E5ED", "#2C384A"]
+text_on_strong = "#EDF2F9"

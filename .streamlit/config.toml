@@ -1,15 +1,15 @@
-# FORAGE theme: Fraunces for titles and DM Sans for text. Colours come from the palette file in theme.base
+# FORAGE theme: Manrope for everything. Colours come from the palette file in theme.base
 # (light and dark, Streamlit's and FORAGE's own); ui/theme.py reads the same file. To try another palette,
 # add a file next to it and change this one line.
 
 [theme]
-base = "ui/themes/spice.toml"
-font = "DM Sans:https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap, system-ui, sans-serif"
-headingFont = "Fraunces:https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap, Georgia, serif"
+base = "ui/themes/slate.toml"
+font = "Manrope:https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap, system-ui, sans-serif"
+headingFont = "Manrope:https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap, system-ui, sans-serif"
 headingFontWeights = [600, 600, 600, 600, 600, 600]
-headingFontSizes = ["2rem", "1.35rem", "1.1rem", "1rem", "0.95rem", "0.9rem"]
+headingFontSizes = ["2rem", "1.25rem", "1rem", "1rem", "0.875rem", "0.875rem"]
 baseFontSize = 15
-baseRadius = "0px"  # buttons, inputs, selects, tabs square; cards and tags get 2 px in ui/theme.py
+baseRadius = "6px"  # the same 6 px as --radius in ui/theme.py: buttons, inputs, selects, tabs, cards, tags
 showSidebarBorder = true
 showWidgetBorder = true
 

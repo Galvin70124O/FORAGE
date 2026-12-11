@@ -443,12 +443,19 @@ def test_home_use_first_shows_five_soonest_then_all_on_request(local_app):
 
 
 def test_home_puts_i_bought_first_and_the_rest_as_secondary(local_app):
+    """Once something is logged, "I bought" is the one primary card; while Home is empty the empty state's own
+    button is the primary, so all three cards stay secondary (never two orange fills)."""
     local_app.session_state["onboarded"] = True
     local_app.run()
     local_app.switch_page("views/home.py").run()
+    kinds = lambda: {b.key: b.proto.type for b in local_app.button if b.key and b.key.startswith("home_nav")}  # noqa: E731
+    assert kinds() == {"home_nav_bought": "secondary", "home_nav_pantry": "secondary", "home_nav_shopping": "secondary"}
+    uid = local_app.session_state["user_id"]
+    _store().add_purchase(uid, pd.Timestamp.today().normalize(), "Milk", 1.0, "unit", 50.0, shelf_life_days=3)
+    _fresh_reads()
+    local_app.switch_page("views/home.py").run()
+    assert kinds() == {"home_nav_bought": "primary", "home_nav_pantry": "secondary", "home_nav_shopping": "secondary"}
     cards = {b.key: (b.label, b.proto.type) for b in local_app.button if b.key and b.key.startswith("home_nav")}
-    assert {key: kind for key, (_, kind) in cards.items()} == {
-        "home_nav_bought": "primary", "home_nav_pantry": "secondary", "home_nav_shopping": "secondary"}, cards
     # each card is one button: name on the first line, a one-line subtitle under it (the whole card is the target)
     assert cards["home_nav_bought"][0] == "**I bought…**\n\nLog today's shopping"
     assert cards["home_nav_pantry"][0] == "**Pantry check**\n\nUpdate what's left"

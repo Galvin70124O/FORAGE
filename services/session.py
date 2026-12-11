@@ -110,7 +110,7 @@ def render_sign_in_page() -> None:
     """The page shown in place of a personal page until the visitor signs in."""
     _, middle, _ = st.columns([1, 2, 1])
     with middle:
-        st.markdown('<p class="fg-brand" style="font-size:1.4rem;margin-top:2rem">FORAGE</p>', unsafe_allow_html=True)
+        st.markdown('<p class="fg-brand" style="font-size:1.25rem;margin-top:2rem">FORAGE</p>', unsafe_allow_html=True)
         st.markdown(f'<p class="fg-purpose">{t("tagline")}</p>', unsafe_allow_html=True)
         st.info(t("unverified_note"))
         st.button(t("continue_google"), on_click=sign_in, type="primary", width="stretch")
@@ -120,7 +120,7 @@ def render_sign_in_page() -> None:
 def render_not_allowed_page(person: Identity) -> None:
     _, middle, _ = st.columns([1, 2, 1])
     with middle:
-        st.markdown('<p class="fg-brand" style="font-size:1.4rem;margin-top:2rem">FORAGE</p>', unsafe_allow_html=True)
+        st.markdown('<p class="fg-brand" style="font-size:1.25rem;margin-top:2rem">FORAGE</p>', unsafe_allow_html=True)
         st.subheader(t("not_allowed_title"))
         st.write(t("not_allowed_body", email=person.email))
         st.button(t("log_out"), on_click=st.logout, width="stretch")

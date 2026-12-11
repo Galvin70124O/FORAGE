@@ -1,8 +1,8 @@
 """Plotly chart builders shared by every page, drawn with the FORAGE template (ui.theme).
 
 Rules: one y-axis per chart; axis titles carry units; hover on every mark;
-ONE accent colour for the series or category that carries the finding and
-stone grey for context; values labelled directly where it helps; titles that
+ONE accent colour for the series, bar or point that carries the finding and
+neutral shades for everything else (DESIGN.md, Colour); values labelled directly where it helps; titles that
 state the finding (rendered as text above the chart so they wrap on a phone);
 standard heights (ui.theme.HEIGHTS). Number formats are d3 formats (",.2f").
 """
@@ -63,7 +63,7 @@ def bar(data: pd.DataFrame, category: str, value: str, *, value_title: str, cate
         labels: bool | None = None, title: str | None = None, subtitle: str | None = None) -> None:
     """Bar chart in one accent colour for the highlighted bars and grey for the rest.
 
-    highlight: "top" (largest value), "all", None (all accent) or a list of categories.
+    highlight: "top" (largest value), "all" (all accent), None (none: all neutral) or a list of categories.
     Bars carry their value as a direct label when there are at most 15 of them.
     """
     palette = colors()
@@ -72,7 +72,7 @@ def bar(data: pd.DataFrame, category: str, value: str, *, value_title: str, cate
     if highlight == "top":
         chosen = [data.loc[data[value].idxmax(), category]] if not data.empty else []
     elif highlight in (None, "all"):
-        chosen = list(data[category])
+        chosen = list(data[category]) if highlight == "all" else []
     else:
         chosen = [str(c) for c in highlight]
     if isinstance(sort, str) and sort.lstrip("-") in ("x", "y"):
@@ -122,14 +122,15 @@ def _x_kind(x_type: str) -> str:
 def line(data: pd.DataFrame, x: str, y: str, *, y_title: str, x_title: str | None = None,
          series: str | None = None, order: list[str] | None = None, slot: int = 0, height: int | None = None,
          y_format: str = ",.2f", x_type: str = "T", dashed: list[str] | None = None,
-         zero: bool = False, x_format: str | None = None, highlight: str | None = None,
+         zero: bool = False, x_format: str | None = None, highlight: str | None = None, mark_at=None,
          title: str | None = None, subtitle: str | None = None, label_last: bool = False) -> None:
     """Line chart. With `series`, `highlight` (default: the first in `order`) is drawn in the accent
     colour and the others in grey; dashed series also differ in stroke, so colour is never the only cue.
 
     No area fill and, by default, no forced zero: the line uses the chart's height instead of hugging its top
     (bars keep their zero). With a title or subtitle the y-axis title is left off, since the heading already
-    says what is measured; `y_title` still labels the hover."""
+    says what is measured; `y_title` still labels the hover. `mark_at` is the x value of the highlighted point
+    (default: the latest), so a title about a peak can mark the peak."""
     palette = colors()
     x_hover = f"%{{x|{x_format}}}" if x_format and x_type == "T" else "%{x}"
     fig = go.Figure()
@@ -146,14 +147,16 @@ def line(data: pd.DataFrame, x: str, y: str, *, y_title: str, x_title: str | Non
         fig.update_layout(showlegend=True, hovermode="x unified")
     else:
         part = data.sort_values(x)
-        fig.add_trace(go.Scatter(x=part[x], y=part[y], mode="lines+markers", line={"color": palette["accent"], "width": 2.4},
-                                 marker={"size": 5, "color": palette["accent"]},
+        fig.add_trace(go.Scatter(x=part[x], y=part[y], mode="lines+markers", line={"color": palette["context"], "width": 2.4},
+                                 marker={"size": 5, "color": palette["context"]},
                                  hovertemplate=f"<b>{x_hover}</b><br>{escape(y_title)}: %{{y:{y_format}}}<extra></extra>"))
         fig.update_layout(showlegend=False, hovermode="closest")
-        if label_last and not part.empty:
-            last = part.iloc[-1]
-            fig.add_annotation(x=last[x], y=last[y], text=f"<b>{_fmt(last[y], y_format)}</b>", showarrow=False,
-                               xanchor="left", xshift=8, font={"color": palette["text"], "size": 12})
+        if not part.empty:  # mark_at is the one highlight, else the latest value
+            marked = part[part[x] == mark_at] if mark_at is not None else part.iloc[0:0]
+            last = marked.iloc[0] if not marked.empty else part.iloc[-1]
+            if label_last:
+                fig.add_annotation(x=last[x], y=last[y], text=f"<b>{_fmt(last[y], y_format)}</b>", showarrow=False,
+                                   xanchor="left", xshift=8, font={"color": palette["text"], "size": 12})
             fig.add_trace(go.Scatter(x=[last[x]], y=[last[y]], mode="markers", hoverinfo="skip",
                                      marker={"size": 10, "color": palette["accent"], "line": {"width": 2, "color": palette["card"]}}))
     fig.update_xaxes(title=x_title, type=_x_kind(x_type), tickformat=x_format if x_type == "T" else None)
@@ -184,7 +187,7 @@ def histogram(data: pd.DataFrame, value: str, *, value_title: str, bins: int = 3
     """Histogram of raw values, or of pre-counted values when `weight` names the count column."""
     palette = colors()
     trace = go.Histogram(x=data[value], y=data[weight] if weight else None, histfunc="sum" if weight else "count",
-                         nbinsx=bins, marker={"color": palette["accent"], "line": {"width": 1, "color": palette["bg"]}},
+                         nbinsx=bins, marker={"color": palette["context"], "line": {"width": 1, "color": palette["bg"]}},
                          hovertemplate=f"{escape(value_title)}: %{{x}}<br>{escape(count_title)}: %{{y:,}}<extra></extra>")
     fig = go.Figure(trace)
     fig.update_xaxes(title=value_title)
@@ -203,10 +206,13 @@ def scatter(data: pd.DataFrame, x: str, y: str, *, x_title: str, y_title: str, l
     custom = data[[s["field"] for s in specs]].to_numpy()
     fig = go.Figure()
     fig.add_trace(go.Scatter(x=data[x], y=data[y], mode="markers", customdata=custom,
-                             marker={"size": 11, "color": palette["accent"], "opacity": 0.85,
+                             marker={"size": 11, "color": palette["context"], "opacity": 0.85,
                                      "line": {"width": 1, "color": palette["card"]}},
                              hovertemplate=_hover(specs) + "<extra></extra>"))
     top = data.nlargest(label_extremes, y).sort_values(x) if label_extremes else data.iloc[0:0]
+    if not top.empty:  # the labelled extremes are the highlight
+        fig.add_trace(go.Scatter(x=top[x], y=top[y], mode="markers", hoverinfo="skip",
+                                 marker={"size": 11, "color": palette["accent"], "line": {"width": 1, "color": palette["card"]}}))
     for i, (px, py, name) in enumerate(zip(top[x], top[y], top[label])):
         fig.add_annotation(x=np.log10(px) if log_x else px, y=py, text=str(name), showarrow=True, arrowhead=0,
                            arrowwidth=1, arrowcolor=palette["axis"], standoff=7, ax=(-1) ** i * 34,

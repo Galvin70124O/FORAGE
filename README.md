@@ -88,15 +88,13 @@ tests/                     pytest suite
 
 ## Look and feel
 
-The theme is called Spice market and was designed dark first: roasted-coffee background, cocoa cards and oat text.
-Primary buttons are saffron, and chili marks anything at risk, such as a past date or wasted food. Cinnamon draws
-borders and dividers. Cardamom green is used only for "fresh / OK" and turmeric only for "use today". The light
-variant has a label-paper background, charcoal text and a darker saffron for text so it stays readable. Titles and
-big numbers are set in Fraunces and everything else in DM Sans, with tabular figures for quantities, ₹ and dates.
-Buttons, inputs and tabs have square corners; cards and tags have 2 px corners. Every colour lives in
-`ui/themes/spice.toml`, which `.streamlit/config.toml` names in `theme.base`; `tests/test_theme.py` checks that
-text is at least 4.5:1 against its background in light and dark mode. The app follows the device's light or dark
-setting.
+The theme is midnight navy and tangerine: three colours per mode (background, text, accent), and every other colour is
+a mix of them. The accent marks what is active or urgent: the primary button, the active nav item, selected controls,
+links, the gauge and the one highlighted chart point. Manrope is the only font, with tabular figures for quantities,
+₹ and dates. Every box-like element (buttons, inputs, tabs, cards, tags) has the same 6 px corner, the `--radius`
+token. Every colour lives in `ui/themes/slate.toml`, which `.streamlit/config.toml` names in `theme.base`;
+`tests/test_theme.py` checks that text is at least 4.5:1 against its background in light and dark mode. The app
+follows the device's light or dark setting; the switch is in the ⋮ menu, Settings, Theme. See `DESIGN.md`.
 
 | Piece | Where |
 | --- | --- |

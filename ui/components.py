@@ -1,7 +1,7 @@
 """Layout pieces shared by every page: headers, the Fresh Shelf signature pieces, tables and formatting.
 
 Signature pieces (styled in ui/theme.py):
-    label_card / kpi_row   pantry-label KPI cards: small-caps name, Fraunces value, comparison line
+    label_card / kpi_row   pantry-label KPI cards: small-caps name, large value, comparison line
     freshness_bar          slim meter from fresh to use soon to expired, with the days written on it
     shelf                  a labelled shelf of small jar cards on a wooden plank
     waste_gauge            semicircle gauge of this month's waste % against a target, with one sentence
@@ -35,7 +35,7 @@ def page_header(title: str, purpose: str, *, pill: str | None = None, detail: st
         lead = f"{greeting}. " if greeting else ""  # in the subtitle, not as a spaced-out eyebrow over the title
         st.markdown(f'<p class="fg-purpose">{escape(lead + purpose)}</p>', unsafe_allow_html=True)
     if pill:
-        right.markdown(f'<div style="text-align:right"><span class="fg-pill">Source: <b>{escape(pill)}</b></span></div>',
+        right.markdown(f'<div class="fg-pill-wrap" style="text-align:right"><span class="fg-pill">Source: <b>{escape(pill)}</b></span></div>',
                        unsafe_allow_html=True)
     if detail:
         st.markdown(f'<div class="fg-detail">{escape(detail)}</div>', unsafe_allow_html=True)
@@ -79,7 +79,7 @@ def _change(delta: str | None, delta_color: str) -> tuple[str, str]:
 
 def label_card(name: str, value: str, *, compare: str | None = None, help: str | None = None,
                delta_color: str = "normal") -> str:
-    """One pantry label: a plain grey name, the value in Fraunces and a comparison with last period.
+    """One pantry label: a plain grey name, the value in large type and a comparison with last period.
 
     The comparison carries an arrow and words as well as colour. delta_color: "normal" when a rise is
     good, "inverse" when a fall is good (waste), "off" for neutral changes.
@@ -88,7 +88,7 @@ def label_card(name: str, value: str, *, compare: str | None = None, help: str |
     # A food or category name is set smaller than a figure, so a tile with a word doesn't outshout the numbers
     # and "Cooking Oil" fits on one line.
     figure = re.match(r"\s*[₹+\-−]?\d", str(value))  # "₹21,923", "22.3%", "20 foods"; not "Basmati rice 5 kg"
-    size = " fs-text" if not figure else " fs-small" if len(str(value)) > 11 else ""
+    size = " fs-text" if not figure else " fs-small" if len(str(value)) > 8 else ""
     line = f'<div class="fs-label-compare"><b class="{tone}">{arrow} {escape(compare)}</b></div>' if compare else ""
     title = f' title="{escape(help, quote=True)}"' if help else ""
     full = f' title="{escape(str(value), quote=True)}"' if size == " fs-text" else ""  # a long name is cut at 2 lines
@@ -167,7 +167,7 @@ def shelf(title: str, items: list[dict], *, note: str | None = None, empty: str 
         row = '<div class="fs-shelf-row">' + "".join(
             jar(i["name"], i["quantity"], i["days_left"], i.get("horizon", 7)) for i in shown) + "</div>"
         if len(items) > len(shown):
-            row += f'<div class="fs-shelf-note" style="padding:0 6px 8px">and {len(items) - len(shown)} more</div>'
+            row += f'<div class="fs-shelf-note" style="padding:0 8px 8px">and {len(items) - len(shown)} more</div>'
     else:
         row = f'<div class="fs-shelf-empty">{escape(empty)}</div>'
     st.html(f'<div class="fs-shelf">{head}{row}<div class="fs-plank" aria-hidden="true"></div></div>')
@@ -183,7 +183,6 @@ def waste_gauge(rate: float, target: float, *, previous: float | None = None, na
                 '<p class="fs-gauge-sentence">No waste figure for this month yet.</p></div>')
         return
     top = max(10, math.ceil(max(rate * 1.15, target * 2) / 10) * 10)
-    status = "fresh" if rate <= target else "soon" if rate <= target * 1.5 else "gone"
 
     def point(value: float, radius: float) -> tuple[float, float]:
         angle = math.pi * (1 - min(value / top, 1))
@@ -194,15 +193,15 @@ def waste_gauge(rate: float, target: float, *, previous: float | None = None, na
     svg = (f'<svg viewBox="0 0 220 140" role="img" aria-label="Waste {rate:.1f}% against a target of {target:.1f}%">'
            f'<path d="{arc}" pathLength="100" fill="none" style="stroke:var(--fs-stone-tint)" stroke-width="18" '
            'stroke-linecap="round"/>'
-           f'<path d="{arc}" pathLength="100" fill="none" style="stroke:var(--fs-{status})" stroke-width="18" '
+           f'<path d="{arc}" pathLength="100" fill="none" style="stroke:var(--fs-accent)" stroke-width="18" '
            f'stroke-linecap="round" stroke-dasharray="{min(rate / top, 1) * 100:.1f} 100"/>'
            f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" style="stroke:var(--fs-text)" '
            'stroke-width="2.5" stroke-linecap="round"/>'
-           '<text x="110" y="100" text-anchor="middle" style="fill:var(--fs-text);font-family:Fraunces,Georgia,serif;'
-           f'font-size:32px;font-weight:600">{rate:.1f}%</text>'
-           '<text x="110" y="122" text-anchor="middle" style="fill:var(--fs-muted);font-size:11px">of food wasted</text>'
-           '<text x="20" y="137" text-anchor="middle" style="fill:var(--fs-muted);font-size:10px">0%</text>'
-           f'<text x="200" y="137" text-anchor="middle" style="fill:var(--fs-muted);font-size:10px">{top}%</text></svg>')
+           '<text x="110" y="100" text-anchor="middle" style="fill:var(--fs-text);font-family:inherit;'
+           f'font-size:2rem;font-weight:600">{rate:.1f}%</text>'
+           '<text x="110" y="122" text-anchor="middle" style="fill:var(--fs-muted);font-size:0.75rem">of food wasted</text>'
+           '<text x="20" y="137" text-anchor="middle" style="fill:var(--fs-muted);font-size:0.75rem">0%</text>'
+           f'<text x="200" y="137" text-anchor="middle" style="fill:var(--fs-muted);font-size:0.75rem">{top}%</text></svg>')
     if previous is None or pd.isna(previous) or previous == 0:
         sentence = "You're under the target. Lovely." if rate <= target else f"{rate - target:.1f} points above the target."
     else:
@@ -229,7 +228,7 @@ def confidence_level(relative_error: float | None) -> str | None:
 
 def demand_card(name: str, value: str, unit: str, *, stamp: str, what: str = "predicted for tomorrow",
                 relative_error: float | None = None, note: str | None = None) -> str:
-    """One predicted item: the quantity in Fraunces, a confidence meter and a Buy more / Buy less tag
+    """One predicted item: the quantity in large type, a confidence meter and a Buy more / Buy less tag
     (none when demand is about usual)."""
     level = confidence_level(relative_error)
     confidence = ""

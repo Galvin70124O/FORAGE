@@ -40,3 +40,10 @@ docs/ui-review/after/
 
 # Playwright MCP browser-tool screenshots and logs
 .playwright-mcp/
+
+# Colour-test screenshots (before/after)
+before-after/
+
+# Review screenshots and any secrets file anywhere
+review-shots/
+secrets.toml

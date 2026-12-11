@@ -85,6 +85,7 @@ def account_block(text: str) -> None:
     """The signed-in user (or sign-in button) and the data note, at the bottom of the sidebar."""
     with st.container(key="fs-account"):
         render_account()
+        st.caption(t("theme_hint"))  # shortcut: Streamlit 1.65 cannot set the theme from code; switch to a CSS-variable theme to get a real toggle
         st.markdown(f'<div class="fg-footer">{text}<br>FORAGE {VERSION}</div>', unsafe_allow_html=True)
         with st.container(horizontal=True, key="fg-legal"):
             st.page_link("views/privacy.py", label=t("nav_privacy"))

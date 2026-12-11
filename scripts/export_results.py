@@ -28,10 +28,11 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
 from services import data  # noqa: E402
+from ui.theme import PALETTE
 from waste import overall_waste, rupee_summary  # noqa: E402
 
 OUT = ROOT / "outputs"
-ACCENT, GREY = "#2368c4", "#a3a29d"
+ACCENT, GREY = PALETTE["light"]["accent"], PALETTE["light"]["context"]  # white-background PNGs
 
 
 def records(frame: pd.DataFrame, digits: int = 4) -> list[dict]:

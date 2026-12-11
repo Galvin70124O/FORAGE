@@ -44,17 +44,20 @@ if walkthrough(db, uid):
     st.stop()
 flash()
 
+buys, checks = personal_purchases(uid), personal_checks(uid)
+
 # Three cards; each is one button (name, then a subtitle line), so the whole card is the click and focus target.
+# With nothing logged yet the empty state below owns the one orange button, so the "I bought" card stays quiet.
 with st.container(horizontal=True, key="fg-home-actions"):
     for page, label, sub, icon, kind in [
-            ("views/bought.py", "nav_bought", "home_sub_bought", "add_shopping_cart", "primary"),
+            ("views/bought.py", "nav_bought", "home_sub_bought", "add_shopping_cart",
+             "secondary" if buys.empty else "primary"),
             ("views/pantry.py", "nav_pantry", "home_sub_pantry", "kitchen", "secondary"),
             ("views/shopping.py", "nav_shopping", "home_sub_shopping", "list_alt", "secondary")]:
         if st.button(f"**{t(label)}**\n\n{t(sub)}", icon=f":material/{icon}:", type=kind, width="stretch",
                      key=f"home_{label}"):
             st.switch_page(page)
 
-buys, checks = personal_purchases(uid), personal_checks(uid)
 if buys.empty:
     empty_state(t("start_title"), t("start_body"), page="views/bought.py", page_label=t("log_purchase"))
     st.stop()
