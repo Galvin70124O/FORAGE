@@ -29,17 +29,19 @@ from waste import balance_check
 
 CLEANING_STEPS = [
     ("rows_read", "Rows read from the file", "–"),
-    ("names_fixed", "Food or category name with odd case or spacing", "Fixed (tidied)"),
+    ("names_fixed", "Name with odd case or spacing", "Fixed (tidied)"),
     ("duplicates_removed", "Exact duplicate row (after tidying names)", "Removed"),
     ("missing_or_unparseable_removed", "Missing or unreadable date or number", "Removed"),
-    ("invalid_values_removed", "Impossible value (negative, zero purchase, bad flag)", "Removed"),
+    ("invalid_values_removed", "Impossible value (negative, zero, bad flag)", "Removed"),
     ("expiry_before_purchase_removed", "Expiry date before the purchase date", "Removed"),
     ("unbalanced_removed", "Stock does not balance (beyond ±0.011)", "Removed"),
     ("inconsistent_expiry_removed", "Expiry ≠ purchase date + shelf life", "Removed"),
     ("outliers_flagged", "IQR outlier (quantities or price)", "Flagged, kept"),
     ("rows_kept", "Rows kept for analysis", "–"),
 ]
-STEP_COLUMNS = {"Check": text("Check", "large"), "Rows": count("Rows"), "Action": text("Action", "small")}
+# 275 + 64 + 120 px fits the 500 px desktop column and still shows Rows on a 390 px phone (Action scrolls).
+STEP_COLUMNS = {"Check": text("Check", 275), "Rows": st.column_config.NumberColumn("Rows", format="%,d", width=64),
+                "Action": text("Action", 120)}
 
 
 def steps_table(summary: dict) -> pd.DataFrame:
