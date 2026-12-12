@@ -280,7 +280,8 @@ def short_labels(names: list[str]) -> list[str]:
             for name, base in zip(names, bases)]
 
 
-CELL_PX = 46  # a heatmap cell never gets narrower: below this the 2-decimal labels would overlap
+CELL_PX = 40  # a heatmap cell never gets narrower: below this the 2-decimal labels would overlap
+HEATMAP_LABEL_PX = 104  # the row labels ("Consumed (share)") plus the plot's side margins
 
 
 def correlation_heatmap(corr: pd.DataFrame, *, height: int | None = None, title: str | None = None) -> None:
@@ -306,9 +307,12 @@ def correlation_heatmap(corr: pd.DataFrame, *, height: int | None = None, title:
                                    font={"size": 12, "color": text_colors[i][j]})
     fig.update_xaxes(showgrid=False, showline=False, tickangle=-40, automargin=True)
     fig.update_yaxes(showgrid=False, autorange="reversed", automargin=True)
-    width = len(order) * CELL_PX + 120
+    width = len(order) * CELL_PX + HEATMAP_LABEL_PX  # 8 variables: 424 px, which fits the 470 px desktop column
     st.markdown(f'<style>.st-key-fg-heatmap {{ overflow-x: auto; }} '
                 f'.st-key-fg-heatmap [data-testid="stFullScreenFrame"], .st-key-fg-heatmap [data-testid="stPlotlyChart"] '
-                f'{{ min-width: {width}px; }}</style>', unsafe_allow_html=True)
+                f'{{ min-width: {width}px; }} '
+                f'.fg-swipe-hint {{ display: none; color: var(--fs-muted); font-size: 0.875rem; }} '
+                f'@media (max-width: 640px) {{ .fg-swipe-hint {{ display: block; }} }}</style>', unsafe_allow_html=True)
+    st.markdown('<div class="fg-swipe-hint">Swipe sideways to see every column.</div>', unsafe_allow_html=True)
     with st.container(key="fg-heatmap"):
         _show(fig, height or 380, title)
