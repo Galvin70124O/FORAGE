@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FORAGE design preview: Spice market</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,600,50&family=Manrope:wght@500;600;700&display=swap" rel="stylesheet">
+<script>
+  // ?theme=light|dark picks the theme before first paint; the default is dark (dark-first).
+  const wanted = new URLSearchParams(location.search).get("theme");
+  if (wanted === "light" || wanted === "dark") document.documentElement.dataset.theme = wanted;
+</script>
+<style>
+  /* Tokens: the same names and values as DESIGN.md §2. */
+  :root[data-theme="dark"] {
+    --bg:#1A1410; --surface:#231B15; --raised:#2E241C; --border:#3D3126; --control:#8A7660;
+    --text:#F2E8D5; --muted:#B8A992;
+    --saffron:#E8A33D; --on-saffron:#1A1410; --saffron-text:#E8A33D;
+    --chili:#A8321C; --on-chili:#F2E8D5; --chili-text:#E8705A; --chili-tint:#3A1F17; --chili-ink:#E8705A;
+    --sage:#8FA37A; --sage-tint:#252A1C; --sage-ink:#8FA37A;
+    --focus:#E8A33D; --chart-neutral:#7A6650; --grid:#3D3126;
+    --float-shadow:0 8px 24px rgb(0 0 0 / .35);
+    color-scheme: dark;
+  }
+  :root[data-theme="light"] {
+    --bg:#F6EFE2; --surface:#FFFBF3; --raised:#EFE6D6; --border:#E2D5C1; --control:#8C7861;
+    --text:#2A1F17; --muted:#6B5A48;
+    --saffron:#E8A33D; --on-saffron:#2A1F17; --saffron-text:#8A5300;
+    --chili:#A8321C; --on-chili:#FFFBF3; --chili-text:#A8321C; --chili-tint:#F8E1D9; --chili-ink:#7E2414;
+    --sage:#4F6339; --sage-tint:#E4EBD9; --sage-ink:#34431F;
+    --focus:#8A5300; --chart-neutral:#8C7861; --grid:#E2D5C1;
+    --float-shadow:0 8px 24px rgb(42 31 23 / .12);
+    color-scheme: light;
+  }
+  :root {
+    --serif:"Fraunces", Georgia, serif; --sans:"Manrope", system-ui, sans-serif;
+    --r-card:2px; --r-ctl:0;
+    --m:32px; --gap:16px; --pad:20px;
+  }
+  * { box-sizing:border-box; }
+  html { -webkit-text-size-adjust:100%; }
+  body { margin:0; background:var(--bg); color:var(--text); font:500 16px/24px var(--sans);
+         -webkit-tap-highlight-color:transparent; }
+  h1, h2, h3 { font-family:var(--serif); font-weight:600; font-variation-settings:"SOFT" 50; margin:0; letter-spacing:-0.01em; }
+  h1 { font-size:28px; line-height:34px; }
+  h2 { font-size:20px; line-height:26px; }
+  p { margin:0; }
+  .num { font-variant-numeric:tabular-nums; }
+  .muted { color:var(--muted); }
+  .small { font-size:14px; line-height:20px; }
+  .meta { font-size:12px; line-height:16px; color:var(--muted); }
+  :focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+  svg.i { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+
+  /* Page frame */
+  .top { display:flex; align-items:center; gap:12px; padding:20px var(--m); border-bottom:1px solid var(--border); background:var(--surface); }
+  .mark { display:flex; align-items:center; gap:10px; font:700 18px/1 var(--sans); letter-spacing:0.02em; }
+  .top .spacer { flex:1; }
+  .page { max-width:1376px; margin:0 auto; padding:32px var(--m) 64px; display:grid; grid-template-columns:390px 1fr; gap:48px; align-items:start; }
+  .intro { grid-column:1 / -1; display:flex; justify-content:space-between; align-items:end; gap:24px; }
+  .intro p { max-width:640px; }
+  .specimens { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:var(--gap); }
+  .span2 { grid-column:1 / -1; }
+
+  /* Cards */
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:var(--r-card); padding:var(--pad); }
+  .card-head { display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin-bottom:16px; }
+
+  /* Buttons */
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:48px; padding:0 20px;
+         border-radius:var(--r-ctl); border:1px solid transparent; font:600 16px/1 var(--sans); cursor:pointer;
+         transition:transform 80ms ease-out, filter 80ms ease-out; text-decoration:none; }
+  .btn:active { transform:translateY(1px); filter:brightness(.92); }
+  .btn-primary { background:var(--saffron); color:var(--on-saffron); }
+  .btn-secondary { background:transparent; color:var(--text); border-color:var(--control); }
+  .btn-tertiary { background:transparent; color:var(--saffron-text); padding:0 4px; }
+  .btn-danger { background:var(--chili); color:var(--on-chili); }
+  .btn[disabled] { background:var(--raised); color:var(--muted); cursor:not-allowed; transform:none; filter:none; }
+  .btn-row { display:flex; flex-wrap:wrap; gap:12px; align-items:center; }
+  .btn-wide { width:100%; }
+
+  /* Inputs */
+  .field { display:grid; gap:8px; align-content:start; }
+  .toast { display:flex; align-items:center; justify-content:space-between; gap:12px; background:var(--raised); color:var(--text);
+           padding:12px 16px; border-radius:var(--r-card); box-shadow:var(--float-shadow); font-size:14px; }
+  .wake { display:grid; gap:12px; }
+  .wake-line { height:4px; background:var(--raised); position:relative; overflow:hidden; }
+  .wake-line::after { content:""; position:absolute; inset:0 auto 0 0; width:38%; background:var(--saffron); }
+  .field label { font-size:14px; line-height:20px; color:var(--muted); }
+  .input { height:48px; width:100%; padding:0 14px; background:var(--raised); color:var(--text); border:1px solid var(--control);
+           border-radius:var(--r-ctl); font:500 16px var(--sans); }
+  .input:focus { outline:2px solid var(--focus); outline-offset:0; }
+  .input[aria-invalid="true"] { border-color:var(--chili-text); }
+  .with-unit { display:flex; }
+  .with-unit .input { border-right:0; }
+  .unit { display:grid; place-items:center; padding:0 14px; border:1px solid var(--control); background:var(--surface); color:var(--muted); font-size:14px; }
+  .err { color:var(--chili-text); font-size:14px; line-height:20px; }
+  .fields { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .seg { display:flex; border:1px solid var(--control); }
+  .seg button { flex:1; height:48px; background:transparent; color:var(--text); border:0; border-right:1px solid var(--control); font:600 14px var(--sans); cursor:pointer; }
+  .seg button:last-child { border-right:0; }
+  .seg button[aria-pressed="true"] { background:var(--raised); color:var(--saffron-text); box-shadow:inset 0 -2px 0 var(--saffron); }
+
+  /* Pills */
+  .pill { display:inline-flex; align-items:center; height:24px; padding:0 8px; border-radius:var(--r-card); font:600 12px/1 var(--sans); white-space:nowrap; flex:none; }
+  .pill-alert { background:var(--chili-tint); color:var(--chili-ink); }
+  .pill-ok { background:var(--sage-tint); color:var(--sage-ink); }
+  .pill-neutral { background:var(--raised); color:var(--muted); }
+
+  /* Palette */
+  .swatches { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:12px; }
+  .sw { display:grid; gap:6px; }
+  .chip { height:56px; border-radius:var(--r-card); border:1px solid var(--border); display:flex; align-items:end; padding:6px 8px; font:600 12px var(--sans); }
+  .sw .meta { display:flex; justify-content:space-between; gap:6px; }
+
+  /* Type */
+  .type-row { display:grid; grid-template-columns:120px 1fr; gap:16px; align-items:baseline; padding:10px 0; border-top:1px solid var(--border); }
+  .type-row:first-of-type { border-top:0; }
+  .fig-lead { font:700 32px/36px var(--sans); font-variant-numeric:tabular-nums; }
+  .fig { font:600 22px/28px var(--sans); font-variant-numeric:tabular-nums; }
+
+  /* Food rows */
+  .rows { display:grid; }
+  .row { display:grid; grid-template-columns:1fr auto; gap:4px 12px; padding:12px 0; border-top:1px solid var(--border); align-items:center; }
+  .row:first-child { border-top:0; padding-top:0; }
+  .row .name { font-weight:600; }
+  .row .sub { grid-column:1; font-size:14px; line-height:20px; color:var(--muted); }
+  .row .pill { grid-row:1 / span 2; grid-column:2; }
+
+  /* Chart */
+  .chart svg { display:block; width:100%; height:auto; }
+  .chart text { font:500 12px var(--sans); fill:var(--muted); font-variant-numeric:tabular-nums; }
+  .lead { display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
+
+  /* Empty state */
+  .empty { border:1px dashed var(--control); border-radius:var(--r-card); padding:20px; display:grid; gap:12px; justify-items:start; }
+
+  /* Phone frame on desktop: the Home screen as it will look */
+  .device { position:relative; width:390px; border:1px solid var(--border); border-radius:var(--r-card); background:var(--bg); }
+  .device-scroll { padding:20px 16px 88px; display:grid; gap:12px; align-content:start; }
+  .device-label { margin-bottom:12px; }
+  .screen-head { display:flex; justify-content:space-between; align-items:center; }
+  .screen-head .icon-btn { width:44px; height:44px; display:grid; place-items:center; background:transparent; color:var(--text); border:1px solid var(--control); border-radius:var(--r-ctl); cursor:pointer; }
+  .stats { display:grid; grid-template-columns:1fr 1fr; border:1px solid var(--border); border-radius:var(--r-card); background:var(--surface); }
+  .stats > div { padding:14px 16px; }
+  .stats > div + div { border-left:1px solid var(--border); }
+
+  /* Bottom tab bar */
+  .tabbar { position:absolute; left:0; right:0; bottom:0; height:64px; display:grid; grid-template-columns:repeat(5, 1fr);
+            background:var(--surface); border-top:1px solid var(--border); padding-bottom:env(safe-area-inset-bottom); }
+  .tab { display:grid; justify-items:center; align-content:center; gap:4px; min-height:44px; color:var(--muted); text-decoration:none;
+         font:600 12px/16px var(--sans); position:relative; }
+  .tab svg.i { width:24px; height:24px; }
+  .tab[aria-current="page"] { color:var(--saffron-text); }
+  .tab[aria-current="page"]::before { content:""; position:absolute; top:-1px; left:22%; right:22%; height:2px; background:var(--saffron); }
+
+  .footer-note { grid-column:1 / -1; }
+
+  /* Phone: the frame dissolves, the Home screen is the page, the tab bar is the real fixed bar. */
+  @media (max-width:720px) {
+    :root { --m:16px; --gap:12px; --pad:16px; }
+    h1 { font-size:24px; line-height:30px; }
+    .page { grid-template-columns:1fr; gap:24px; padding:20px var(--m) calc(96px + env(safe-area-inset-bottom)); }
+    .intro { display:grid; }
+    .device { width:auto; height:auto; border:0; background:transparent; overflow:visible; }
+    .device-scroll { position:static; padding:0; overflow:visible; }
+    .device-label { display:none; }
+    .tabbar { position:fixed; z-index:10; height:calc(64px + env(safe-area-inset-bottom)); }
+    .specimens { grid-template-columns:1fr; }
+    .swatches { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+    .fields { grid-template-columns:1fr; }
+    .type-row { grid-template-columns:1fr; gap:4px; }
+    .top { padding:14px var(--m); }
+  }
+  @media (prefers-reduced-motion:reduce) { .btn { transition:none; } .btn:active { transform:none; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- Lucide icons (ISC licence), outline 1.5px -->
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></symbol>
+  <symbol id="i-pantry" viewBox="0 0 24 24"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
+</svg>
+
+<header class="top">
+  <div class="mark">
+    <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="7" y="3" width="14" height="4" fill="var(--saffron)"/><rect x="5" y="8" width="18" height="17" rx="2" fill="none" stroke="var(--text)" stroke-width="2"/><rect x="9" y="15" width="10" height="6" fill="var(--saffron)"/></svg>
+    FORAGE
+  </div>
+  <span class="spacer"></span>
+  <button class="btn btn-secondary" id="theme" type="button" aria-label="Switch theme">
+    <svg class="i"><use href="#i-sun"/></svg><span>Light</span>
+  </button>
+</header>
+
+<main class="page">
+  <div class="intro">
+    <div>
+      <h1>Spice market design preview</h1>
+      <p class="muted" style="margin-top:8px">Tokens, type and components for the new phone-first FORAGE. Dark first; light is a choice. Square buttons and inputs, 2px corners on cards and badges, icons only.</p>
+    </div>
+    <p class="meta">DESIGN.md · 14 Dec 2026</p>
+  </div>
+
+  <!-- The Home screen as it will look on a phone -->
+  <section aria-labelledby="home-title">
+    <p class="meta device-label">Home, phone width (390 px)</p>
+    <div class="device">
+      <div class="device-scroll">
+        <div class="screen-head">
+          <h1 id="home-title">Home</h1>
+          <button class="icon-btn" type="button" aria-label="Scan a bill"><svg class="i"><use href="#i-camera"/></svg></button>
+        </div>
+        <p class="small muted" style="margin-top:-6px">Spinach needs using today. Everything else has at least 2 days.</p>
+
+        <div class="card">
+          <div class="card-head"><h2>Use first</h2><span class="meta">3 of 14 foods</span></div>
+          <div class="rows">
+            <div class="row"><span class="name">Spinach</span><span class="pill pill-alert">Use today</span><span class="sub num">250 g · about ₹40 may go to waste</span></div>
+            <div class="row"><span class="name">Milk</span><span class="pill pill-neutral">2 days</span><span class="sub num">1 litre</span></div>
+            <div class="row"><span class="name">Curd</span><span class="pill pill-neutral">3 days</span><span class="sub num">400 g</span></div>
+          </div>
+        </div>
+
+        <div class="card chart" id="waste-card">
+          <div class="card-head"><h2>Thrown away</h2><span class="meta">Jul to Dec 2026</span></div>
+          <div class="lead"><span class="fig-lead num" id="waste-now"></span><span class="small muted" id="waste-delta"></span></div>
+          <div id="waste-chart"></div>
+        </div>
+
+        <div class="stats">
+          <div><p class="meta">Spent this month</p><p class="fig num">₹4,860</p></div>
+          <div><p class="meta">To buy this week</p><p class="fig num">6 items</p></div>
+        </div>
+
+        <a class="btn btn-primary btn-wide" href="#">Log what you bought</a>
+      </div>
+      <nav class="tabbar" aria-label="Main">
+        <a class="tab" href="#" aria-current="page"><svg class="i"><use href="#i-home"/></svg>Home</a>
+        <a class="tab" href="#"><svg class="i"><use href="#i-plus"/></svg>I bought</a>
+        <a class="tab" href="#"><svg class="i"><use href="#i-pantry"/></svg>Pantry</a>
+        <a class="tab" href="#"><svg class="i"><use href="#i-list"/></svg>Shopping</a>
+        <a class="tab" href="#"><svg class="i"><use href="#i-more"/></svg>More</a>
+      </nav>
+    </div>
+  </section>
+
+  <div class="specimens">
+    <section class="card span2" aria-labelledby="pal">
+      <div class="card-head"><h2 id="pal">Palette</h2><span class="meta" id="pal-mode"></span></div>
+      <div class="swatches" id="swatches"></div>
+    </section>
+
+    <section class="card" aria-labelledby="type">
+      <div class="card-head"><h2 id="type">Type</h2><span class="meta">Fraunces · Manrope</span></div>
+      <div class="type-row"><span class="meta">Screen title 28</span><span style="font:600 28px/34px var(--serif);font-variation-settings:'SOFT' 50">Pantry check</span></div>
+      <div class="type-row"><span class="meta">Section 20</span><span style="font:600 20px/26px var(--serif);font-variation-settings:'SOFT' 50">Use first</span></div>
+      <div class="type-row"><span class="meta">Lead figure 32</span><span class="fig-lead">₹1,20,450</span></div>
+      <div class="type-row"><span class="meta">Figure 22</span><span class="fig">1.5 <span class="small muted">kg</span></span></div>
+      <div class="type-row"><span class="meta">Body 16</span><span>About ₹70 of curd may go to waste.</span></div>
+      <div class="type-row"><span class="meta">Small 14</span><span class="small">Last pantry check 13 Dec</span></div>
+      <div class="type-row"><span class="meta">Meta 12</span><span class="meta">Data as of today, 09:14</span></div>
+    </section>
+
+    <section class="card" aria-labelledby="btns">
+      <div class="card-head"><h2 id="btns">Buttons</h2><span class="meta">square, 48 px</span></div>
+      <div style="display:grid;gap:16px">
+        <div class="btn-row"><button class="btn btn-primary" type="button">Save purchase</button><button class="btn btn-secondary" type="button">Repeat last week</button></div>
+        <div class="btn-row"><button class="btn btn-tertiary" type="button">View all</button><button class="btn btn-danger" type="button">Delete my account</button></div>
+        <div class="btn-row"><button class="btn" type="button" disabled aria-describedby="why">Save</button><span class="small muted" id="why">Add an amount to save.</span></div>
+        <div class="seg" role="group" aria-label="How much is left">
+          <button type="button" aria-pressed="false">Full</button><button type="button" aria-pressed="true">Half</button><button type="button" aria-pressed="false">Almost</button><button type="button" aria-pressed="false">Finished</button>
+        </div>
+        <div class="toast" role="status"><span>Deleted 2 purchases</span><button class="btn btn-tertiary" type="button" style="min-height:32px">Undo</button></div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="inputs">
+      <div class="card-head"><h2 id="inputs">Inputs</h2><span class="meta">label above, 16 px text</span></div>
+      <div class="fields">
+        <div class="field"><label for="f-food">Food</label><input class="input" id="f-food" value="Basmati rice"></div>
+        <div class="field"><label for="f-qty">Amount</label>
+          <div class="with-unit"><input class="input num" id="f-qty" inputmode="decimal" value="0" aria-invalid="true" aria-describedby="f-qty-err"><span class="unit">kg</span></div>
+          <p class="err" id="f-qty-err">Amount must be more than 0.</p>
+        </div>
+        <div class="field"><label for="f-price">Price paid</label><div class="with-unit"><span class="unit" style="border-right:0">₹</span><input class="input num" id="f-price" inputmode="decimal" value="240"></div></div>
+        <div class="field"><label for="f-date">Date</label><input class="input num" id="f-date" type="date" value="2026-12-14"></div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="cards">
+      <div class="card-head"><h2 id="cards">Cards and badges</h2><span class="meta">2 px corners</span></div>
+      <div class="rows">
+        <div class="row"><span class="name">Tomatoes</span><span class="pill pill-alert">Past its date</span><span class="sub num">630 g · about ₹30 may go to waste</span></div>
+        <div class="row"><span class="name">Onions</span><span class="pill pill-ok">Fresh</span><span class="sub num">2 kg · bought 10 Dec</span></div>
+        <div class="row"><span class="name">Atta</span><span class="pill pill-neutral">12 days</span><span class="sub num">5 kg</span></div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="empty-t">
+      <div class="card-head"><h2 id="empty-t">Shopping list</h2><span class="meta">this week</span></div>
+      <div class="empty">
+        <p><strong>Nothing to buy yet.</strong> FORAGE writes this list after your first pantry check, from what you bought and what is left.</p>
+        <a class="btn btn-primary" href="#">Do a pantry check</a>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="wake-t">
+      <div class="card-head"><h2 id="wake-t">Waking up</h2><span class="meta">free server, after 15 quiet minutes</span></div>
+      <div class="wake" role="status">
+        <p><strong>Waking up the kitchen…</strong> This takes up to a minute after a quiet spell. Your entries are safe.</p>
+        <div class="wake-line" aria-hidden="true"></div>
+        <p class="small muted">Trying again every few seconds. If it is still asleep after 90 seconds, a Try again button appears here.</p>
+      </div>
+    </section>
+
+    <p class="meta footer-note">Icons: Lucide (ISC licence). Fonts: Fraunces and Manrope (SIL Open Font Licence). Figures are sample data for the preview.</p>
+  </div>
+</main>
+
+<script>
+  // Sample data: rupees thrown away per month. The lead figure and the delta are computed from these rows.
+  const WASTE = [["Jul", 520], ["Aug", 460], ["Sep", 610], ["Oct", 380], ["Nov", 420], ["Dec", 310]];
+  const rupees = n => "₹" + n.toLocaleString("en-IN");
+  const [now, prev] = [WASTE.at(-1)[1], WASTE.at(-2)[1]];
+  console.assert(prev - now === 110, "delta must match the two bars shown");
+  document.getElementById("waste-now").textContent = rupees(now);
+  document.getElementById("waste-delta").textContent = `this month, ${rupees(prev - now)} less than November`;
+
+  function drawBars() {
+    const W = 340, H = 180, left = 44, top = 8, bottom = 24, ticks = [0, 250, 500, 750];
+    const max = ticks.at(-1), plotH = H - top - bottom, slot = (W - left) / WASTE.length, barW = Math.min(28, slot * 0.5);
+    const y = v => top + plotH - (v / max) * plotH;
+    let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Rupees thrown away per month, July to December: ${WASTE.map(([m, v]) => `${m} ${rupees(v)}`).join(", ")}">`;
+    for (const t of ticks) {
+      svg += `<line x1="${left}" x2="${W}" y1="${y(t)}" y2="${y(t)}" stroke="var(--grid)" stroke-width="1"/>`;
+      svg += `<text x="${left - 8}" y="${y(t) + 4}" text-anchor="end">${rupees(t)}</text>`;
+    }
+    WASTE.forEach(([m, v], i) => {
+      const x = left + slot * i + (slot - barW) / 2, current = i === WASTE.length - 1;
+      svg += `<rect x="${x}" y="${y(v)}" width="${barW}" height="${y(0) - y(v)}" fill="${current ? "var(--saffron)" : "var(--chart-neutral)"}"/>`;
+      svg += `<text x="${x + barW / 2}" y="${H - 6}" text-anchor="middle" ${current ? 'style="fill:var(--text)"' : ""}>${m}</text>`;
+    });
+    document.getElementById("waste-chart").innerHTML = svg + "</svg>";
+  }
+
+  // Palette swatches with live contrast against --bg, read from the computed tokens.
+  const SWATCHES = [["bg", "--bg"], ["surface", "--surface"], ["raised", "--raised"], ["border", "--border"],
+    ["text", "--text"], ["muted", "--muted"], ["saffron", "--saffron"], ["saffron text", "--saffron-text"],
+    ["chili", "--chili"], ["chili text", "--chili-text"], ["sage", "--sage"], ["control", "--control"]];
+  const lum = hex => { const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map(x => x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+  const ratio = (a, b) => { const [x, z] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (z + 0.05); };
+  const token = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+  function drawSwatches() {
+    const bg = token("--bg"), text = token("--text");
+    document.getElementById("swatches").innerHTML = SWATCHES.map(([label, name]) => {
+      const hex = token(name), ink = ratio(hex, text) > ratio(hex, bg) ? text : bg;
+      return `<div class="sw"><div class="chip" style="background:${hex};color:${ink}">${label}</div>
+        <div class="meta"><span>${hex}</span><span class="num">${ratio(hex, bg).toFixed(1)}:1</span></div></div>`;
+    }).join("");
+    const theme = document.documentElement.dataset.theme;
+    document.getElementById("pal-mode").textContent = `${theme} · contrast against bg`;
+    // Text tokens must reach 4.5:1 on every surface; marks and control borders 3:1.
+    for (const s of ["--bg", "--surface", "--raised"]) {
+      for (const t of ["--text", "--muted", "--saffron-text", "--chili-text", "--sage"])
+        console.assert(ratio(token(t), token(s)) >= 4.5, `${theme}: ${t} on ${s} below 4.5`);
+    }
+    for (const s of ["--bg", "--surface"]) for (const m of ["--control", "--chart-neutral", "--focus"])
+      console.assert(ratio(token(m), token(s)) >= 3, `${theme}: ${m} on ${s} below 3`);
+    console.assert(ratio(token("--on-saffron"), token("--saffron")) >= 4.5, `${theme}: label on saffron`);
+    console.assert(ratio(token("--on-chili"), token("--chili")) >= 4.5, `${theme}: label on chili`);
+    console.assert(ratio(token("--chili-ink"), token("--chili-tint")) >= 4.5, `${theme}: alert pill`);
+    console.assert(ratio(token("--sage-ink"), token("--sage-tint")) >= 4.5, `${theme}: ok pill`);
+  }
+
+  const themeButton = document.getElementById("theme");
+  function syncThemeButton() {
+    const dark = document.documentElement.dataset.theme === "dark";
+    themeButton.querySelector("use").setAttribute("href", dark ? "#i-sun" : "#i-moon");
+    themeButton.querySelector("span").textContent = dark ? "Light" : "Dark";
+  }
+  themeButton.addEventListener("click", () => {
+    const root = document.documentElement;
+    root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+    syncThemeButton(); drawSwatches();
+  });
+  document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => {
+    b.parentElement.querySelectorAll("button").forEach(o => o.setAttribute("aria-pressed", String(o === b)));
+  }));
+  syncThemeButton(); drawBars(); drawSwatches();
+</script>
+</body>
+</html>

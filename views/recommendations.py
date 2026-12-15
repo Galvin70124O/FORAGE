@@ -31,15 +31,18 @@ from ui.components import (
 from views import backtest_section
 from views.common import STAMP_NOTE, begin, demo_demand_cards
 
+# Widths add up to about 820 px so the whole plan fits the desktop content area; on a phone it scrolls sideways.
 PLAN_COLUMNS = {
-    "Food": text("Food", "small"), "Recommended_Purchase_Quantity": number("Buy", "%.2f"),
-    "Quantity_Unit": text("Unit", "small"),
-    "Predicted_Demand": number("Predicted demand", "%.2f", "Next-day forecast, in the food's unit."),
-    "Historical_Waste_Percentage": percent_bar("Waste rate"),
-    "Usable_Remaining_Stock": number("Usable stock", "%.2f", "In stock × (1 − waste rate)."),
-    "Waste_Risk": st.column_config.ProgressColumn("Waste risk", format="%.0f%%", min_value=0, max_value=100,
+    "Food": text("Food", 92), "Recommended_Purchase_Quantity": st.column_config.NumberColumn("Buy", format="%.2f", width=56),
+    "Quantity_Unit": text("Unit", 60),
+    "Predicted_Demand": st.column_config.NumberColumn("Demand", format="%.2f", width=84,
+                                                      help="Predicted next-day demand, in the food's unit."),
+    "Historical_Waste_Percentage": percent_bar("Waste rate", width=104),
+    "Usable_Remaining_Stock": st.column_config.NumberColumn("Usable", format="%.2f", width=72,
+                                                            help="Usable stock: in stock × (1 − waste rate)."),
+    "Waste_Risk": st.column_config.ProgressColumn("Waste risk", format="%.0f%%", min_value=0, max_value=100, width=104,
                                                   help="Classifier probability that this purchase ends up high waste."),
-    "Alerts": text("Alerts", "medium"),
+    "Alerts": text("Alerts", 240),  # "High waste, Low stock, Expires soon" needs about 235 px
 }
 ALERT_TAGS = {"historical waste is in the highest 25% of foods": "High waste",
               "usable stock is below predicted demand": "Low stock",

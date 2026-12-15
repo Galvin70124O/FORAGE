@@ -84,6 +84,19 @@ def test_user_ids_are_stable_and_case_insensitive(store):
     assert store.user_id_for("bob@example.com") != first
 
 
+@BOTH_BACKENDS
+def test_find_user_id_reads_and_never_creates_a_user(store):
+    email = f"carol-{uuid.uuid4().hex[:10]}@example.invalid"
+    assert store.find_user_id(email) is None
+    assert store.find_user_id(email) is None  # had the first lookup created the user, this would be an id
+    assert store.find_user_id("  ") is None
+    created = store.user_id_for(email, "Carol")
+    try:
+        assert store.find_user_id(email.upper()) == created
+    finally:
+        store.delete_user(created)
+
+
 def test_users_only_read_their_own_rows(store, two_users):
     alice, bob = two_users
     assert store.purchases(alice)["food"].tolist() == ["Milk"]

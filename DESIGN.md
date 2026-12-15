@@ -1,55 +1,153 @@
-# FORAGE design
+# FORAGE design: Spice market
 
-## Colour
+This file is the source of truth for the **new front end** (`web/`). The Streamlit app (`app.py`, `ui/`, `views/`),
+which keeps running Insights, still follows [DESIGN.old.md](DESIGN.old.md) (navy and tangerine). Code comments in
+`ui/theme.py`, `ui/charts.py`, `src/analysis.py` and `tests/test_theme.py` that say "DESIGN.md" mean that old file.
+The visual reference is [docs/design-preview.html](docs/design-preview.html).
 
-Three tokens per mode, "midnight navy and tangerine". Nothing else in the UI, the charts or the exported PNGs is a
-separate colour: every other value is a mix of `--bg`, `--text` and the accent (`tests/test_theme.py` solves each value
-of the palette file as such a mix). The source of truth is [ui/themes/slate.toml](ui/themes/slate.toml);
-`.streamlit/config.toml` points at it with `theme.base`.
+## 1. Character
 
-| Token      | Dark      | Light     | Role |
-|------------|-----------|-----------|------|
-| `--bg`     | `#0C1A2E` | `#EDF2F9` | page background |
-| `--text`   | `#E6EDF7` | `#0C1A2E` | all text; the surface steps are mixes of bg and text |
-| `--accent` | `#FF8533` | `#F27318` | fills: primary button, gauge arc, chart highlight. As text or a mark in light mode it is deepened toward `--text` (`--brand`, `#8F4D21`) |
+A kitchen at night: roasted cocoa surfaces, oat-paper text, saffron for the one thing to do, chili only when food
+is about to go to waste, sage only when something is fine. **Dark-first**: dark is the default and the design
+is drawn there first. Light ("oat paper") is a full equal theme that the person chooses, saved per device.
+It is quiet. Colour goes on data, status and the one primary action, never on chrome.
 
-Surface ladder (each step is a visible mix of bg and text, about 1.1 to 1.2:1 against the one before):
-page, then sidebar, card and raised (dark: `#0C1A2E`, `#152236`, `#1B293C`, `#283548`; light: `#EDF2F9`, `#DCE2EA`,
-`#E2E7EF`, `#D6DCE5`).
+## 2. Colour tokens
 
-Rules
+Fills keep the brand values. Where a brand colour is too faint as text on a surface, it has a separate `*-text`
+shade. Every pair that carries words reaches **4.5:1**. Control borders, focus rings and chart marks reach
+**3:1** (WCAG 1.4.11). Ratios are against the theme's `--bg`, `--surface` and `--raised`, and the smallest is shown.
 
-- `--bg` and `--text` share one tint (a deep navy, hue about 215). The neutrals are clearly blue, not grey.
-- `--accent` is orange (hue about 25), the opposite side of the wheel from the neutrals. Orange over green on purpose:
-  this app sells urgency, not calm.
-- The accent is used wherever something is active or urgent: the active nav item (14 % accent tint, accent bar, accent
-  icon), the selected tab, pill, radio dot and checkbox, links, hover and focus rings, slider and progress fills, the
-  gauge's filled arc, and the one highlighted chart series, bar or point.
-- Use-soon and wasted chips are accent tints (12 to 24 % accent over bg) with accent-coloured text, the wasted one
-  stronger, so urgency reads as warmth. Fresh stays a neutral tint. Chips always carry their words too.
-- Charts: one tinted-neutral ramp, light to dark, and the accent for the single highlighted series.
-- Light mode is the same hue family: a tinted light `--bg`, `--text` as the dark navy, and the accent deepened
-  (`--brand`, `--accent` chart mark `#C6621C`) until it passes AA on the light surfaces.
-- Streamlit theme: `primaryColor` = the text-safe accent, `backgroundColor` = bg, `textColor` = text,
-  `baseRadius = "6px"`, the same value as the `--radius` token in `ui/theme.py`.
-- Dark mode: this Streamlit (1.65) cannot set its theme from code, so the sidebar shows where the built-in switch is
-  (⋮ menu, Settings, Theme). All FORAGE colours use `light-dark()` and follow it at once.
+| Token | Dark | Light | Role (min contrast) |
+| --- | --- | --- | --- |
+| `--bg` | `#1A1410` | `#F6EFE2` | page ground |
+| `--surface` | `#231B15` | `#FFFBF3` | cards, sheets, tab bar |
+| `--raised` | `#2E241C` | `#EFE6D6` | inputs, pressed rows, nested panels |
+| `--border` | `#3D3126` | `#E2D5C1` | card edges, row rules (decorative, about 1.2 to 1.45:1) |
+| `--control` | `#8A7660` | `#8C7861` | input and secondary button borders (3:1 or more) |
+| `--text` | `#F2E8D5` | `#2A1F17` | all running text (12.5:1 or more) |
+| `--muted` | `#B8A992` | `#6B5A48` | secondary text, labels, axis ticks (5.3:1 or more) |
+| `--saffron` | `#E8A33D` | `#E8A33D` | primary button fill, chart main series, focus ring (dark) |
+| `--on-saffron` | `#1A1410` | `#2A1F17` | label on saffron (8.5:1 / 7.5:1) |
+| `--saffron-text` | `#E8A33D` | `#8A5300` | links, active tab label, selected state text (7:1 / 5.1:1) |
+| `--chili` | `#A8321C` | `#A8321C` | alert fills: "use today", destructive button |
+| `--on-chili` | `#F2E8D5` | `#FFFBF3` | label on chili (5.5:1 / 6.5:1) |
+| `--chili-text` | `#E8705A` | `#A8321C` | alert words on a surface (5:1 / 5.4:1) |
+| `--chili-tint` | `#3A1F17` | `#F8E1D9` | alert pill ground (with `--chili-text` / `#7E2414` ink) |
+| `--sage` | `#8FA37A` | `#4F6339` | OK text and marks (5.5:1 / 5.3:1) |
+| `--sage-tint` | `#252A1C` | `#E4EBD9` | OK pill ground (with `--sage` / `#34431F` ink) |
+| `--focus` | `#E8A33D` | `#8A5300` | 2px focus outline, 2px offset |
+| `--chart-neutral` | `#7A6650` | `#8C7861` | past or comparison bars (3:1 on surface) |
+| `--grid` | `#3D3126` | `#E2D5C1` | 3 to 4 horizontal chart lines |
 
-Contrast (WCAG 2.x; `tests/test_theme.py` enforces 4.5:1 for text and 3:1 for marks in both modes)
+Rules:
+- One accent family (saffron). Chili and sage are **status only**: chili on what will be wasted, overdue or
+  destructive; sage on fresh, saved or done. Never chili and sage on the same object.
+- No gradients, glows, glass or blur. No shadow on anything at rest. Only the More sheet, a menu and a dialog
+  float, with `0 8px 24px rgb(0 0 0 / .35)` in dark and `0 8px 24px rgb(42 31 23 / .12)` in light.
+- Surfaces are separated by a tone step plus a 1px `--border`. Never use both a border and a shadow.
+- No violet, no indigo, no navy. Light mode is oat with chili used only on alerts. This brushes against the
+  "cream with terracotta" tell, so chili is limited to one mark per object and never used as decoration.
 
-| Pair | Dark | Light |
-|------|------|-------|
-| text on bg | 14.8:1 | 15.5:1 |
-| accent text on bg | 7.2:1 | 5.7:1 |
-| button label (bg) on accent fill | 7.2:1 | 6.0:1 |
-| use-soon chip text on its tint | 5.7:1 | 5.0:1 |
-| wasted chip text on its tint | 4.8:1 | 4.7:1 |
-| chart / gauge accent on card | 6.1:1 | 3.3:1 |
+## 3. Type
 
-## Type, spacing, motion
+Two faces, each with one job.
 
-- One family: Manrope for headings and text (`.streamlit/config.toml`; fallback `system-ui`).
-- Five sizes: 0.75, 0.875, 1, 1.25, 2 rem. Headings h1 to h6: 2, 1.25, 1, 1, 0.875, 0.875 rem.
-- Spacing on a 4 px grid (4, 8, 12, 16, 20, 24, 28, 32, 40, 48, 56, 64).
-- One easing curve, `cubic-bezier(0.23, 1, 0.32, 1)`. No motion on buttons or other frequently used controls.
-- No gradients, glows or emojis. Corners: one `--radius` token, 6 px, on every box-like element (cards, KPI tiles, panels, expanders, tables, chart containers, chips, tags, buttons, inputs). This replaces the earlier square-buttons, 2 px-cards rule. Nothing is pill-shaped, and no stylesheet hard-codes a radius.
+| Role | Face | Size / line height | Weight | Notes |
+| --- | --- | --- | --- | --- |
+| Screen title (h1) | **Fraunces** | 28/34 desktop, 24/30 phone | 600, `opsz` auto, `SOFT` 50 | One per screen, a noun ("Pantry check"). Tracking -0.01em |
+| Section title (h2) | **Fraunces** | 20/26 | 600 | Card and section heads |
+| Lead figure | Manrope | 32/36 | 700 | The screen's one answer (₹ thrown away this month). Tabular figures |
+| Figure | Manrope | 22/28 | 600 | Other figures. Tabular figures |
+| Body, controls | Manrope | 16/24 | 500 | 16px minimum on inputs (prevents iOS zoom) |
+| Small, labels | Manrope | 14/20 | 500 | Labels above values, list sublines |
+| Meta, axis ticks | Manrope | 12/16 | 500 | Never under 12px |
+
+- Five sizes do the work: 12, 14, 16, 20/22, 28/32. Nothing over 32px; this is an app, not a landing page.
+- Sentence case everywhere. No uppercase tracked labels, no monospace, no italics for emphasis.
+- `font-variant-numeric: tabular-nums` on every figure, price, quantity and date in a list. ₹ with Indian grouping
+  (₹1,20,000), no space after ₹. Units as a smaller `--muted` suffix ("1.5 kg").
+- Both fonts self-hosted (woff2, `font-display: swap`) in `web/`. The preview loads them from Google Fonts.
+- Hindi and Tamil fall back to Noto Sans Devanagari and Noto Sans Tamil for both roles. Fraunces has no Indic glyphs.
+
+## 4. Space and grid
+
+- 4px base. Scale: 4, 8, 12, 16, 24, 32, 48, 64.
+- Phone: 16px outer margin, 12px gap between cards, card padding 16px. Desktop: 32px margin, 16px gap, card padding 20px.
+- Desktop canvas: a 240px left rail plus a fluid content column, max 1120px. Phone: one column, the bottom tab bar.
+- Touch targets 44px or more. Controls 48px tall on phone, 40px on desktop. One height per row of controls.
+
+## 5. Shape
+
+- **Buttons and inputs: square (0px radius).**
+- **Cards, badges, pills, chips: 2px radius.**
+- Avatars and the tab-bar active indicator are the only round or bar shapes.
+
+## 6. Components
+
+**Buttons.** One filled primary per screen: `--saffron` fill, `--on-saffron` label, 600 weight. Secondary:
+transparent with a 1px `--control` border and `--text` label. Tertiary: text only, `--saffron-text`. Destructive:
+`--chili` fill, `--on-chili` label, only inside the account screen's confirm step. Pressed: translate 1px down and
+darken the fill 8%. Disabled: `--raised` fill, `--muted` label, plus a line saying why.
+
+**Inputs.** Label above, 14px `--muted`, 8px gap. 48px tall field, `--raised` fill, 1px `--control` border; on focus
+a 2px `--focus` outline. Errors: one sentence below in `--chili-text`, tied with `aria-describedby`. Hints, such as
+accepted file types and size, sit below the field, never as placeholder only.
+
+**Cards.** `--surface`, 1px `--border`, 2px radius, no shadow. Head: h2 (Fraunces 20) plus an optional right-aligned
+`--muted` period ("Dec 2026"). Cards in one row end on the same bottom edge.
+
+**Food row / food card.** Name 16/600, amount in `--muted` tabular, one status pill at most: "Use today" (chili
+tint), "2 days" (neutral), "Fresh" (sage tint). The category is a 12px `--muted` word, not a coloured chip.
+
+**Pills and badges.** 24px tall, 2px radius, 12px/600 text, tint ground with dark same-hue ink. Never above a heading.
+
+**Bottom tab bar (phone).** Fixed, `--surface`, 1px top `--border`, height 64px plus `env(safe-area-inset-bottom)`.
+Five items: Home, I bought, Pantry, Shopping, More. Each is a 24px outline icon over a 12px label. Active: icon and
+label in `--saffron-text` plus a 2px saffron bar on the item's top edge. Inactive: `--muted`. The 44px or larger hit area
+spans the whole item. `aria-current="page"` on the active one.
+
+**Left rail (desktop).** The same five destinations as labelled rows (40px, 16px icon, 14px label) under the FORAGE
+mark. Active: `--raised` fill plus `--text` label. Account at the bottom.
+
+**More sheet.** Account, Language, Theme, Insights (opens the Streamlit app in a new tab, labelled as such),
+Install help, Privacy, Terms.
+
+**Icons.** Lucide outline, 1.5px stroke, 20px (tab bar 24px), `currentColor`. No emojis anywhere, including
+empty states and toasts.
+
+**Toast.** Bottom, above the tab bar, `--text` on `--raised`, one line, auto-hide after 4s, or 10s with an Undo action.
+
+## 7. Charts
+
+- One question, one series. The main series is `--saffron` (the current month, today's line). Comparison and
+  past periods use `--chart-neutral`. Status colours appear only on a mark that is a status (an over-budget bar
+  in `--chili`).
+- Bars have square corners; lines are 2px straight segments with no smoothing and no point markers. A forecast
+  after today is dashed.
+- 3 to 4 horizontal `--grid` lines, no y-axis line, ticks in 12px `--muted` with round steps, and the top tick
+  above the maximum.
+- No legend for a single series. With two, a small key in the card head, where each swatch is the mark itself.
+- Values in ₹ with Indian grouping. The figure the card leads with is the value of the saffron mark.
+- Phone: full width, 160 to 200px tall, 3 to 4 x labels, never rotated.
+
+## 8. Motion
+
+Feedback only: press (80ms), sheet open (200ms, ease-out, translateY), toast in and out (160ms), and a row
+appearing after save (opacity only). No entrance animations. `prefers-reduced-motion`: no travel, opacity only.
+
+## 9. States
+
+- **Loading:** the final layout with flat `--raised` bars at each value's real size. No shimmer, no shift when data lands.
+- **Waking up** (Render cold start): in place of the screen's content, "Waking up the kitchen…" plus a
+  plain progress line, retrying for up to 90s, then "Still asleep. Try again" with a button.
+- **Empty:** the card keeps its frame and head, plus one sentence on what will appear and one action that makes
+  it appear.
+- **Zero:** printed as a value ("₹0 thrown away"), in `--sage` when zero is good news.
+- **Missing:** a `--muted` dash.
+- **Error:** inside the block that failed, one sentence on what failed and when the data was last good, plus Retry.
+
+## 10. Writing
+
+Plain words a non-technical person uses in a kitchen: "Use today", "About ₹70 may go to waste", "Nothing to buy
+yet". The same nouns as the Streamlit app's i18n keys, so the Hindi and Tamil translations carry over.

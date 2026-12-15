@@ -1,0 +1,151 @@
+"""The kitchen's rows: purchases, pantry checks and foods (docs/ARCHITECTURE.md §4).
+
+Every route works on the signed-in person's rows only: user_id comes from current_user (the signed session) and
+the Store filters every query by it, so another person's id gives 404. No route accepts a user id from the client.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+from typing import Annotated
+
+import pandas as pd
+from fastapi import APIRouter, Depends, HTTPException, Path, Response
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+
+from api.auth import CurrentUser, current_user
+from api.db import get_store
+from store import Store
+
+MAX_ROW_ID = 2_147_483_647  # Postgres integer: a larger id cannot exist, and would make the query fail
+MAX_AMOUNT = 100_000  # kg, L or pieces in one row
+MAX_PRICE = 10_000_000  # rupees in one row
+MAX_SHELF_LIFE_DAYS = 3650
+
+User = Annotated[CurrentUser, Depends(current_user)]
+Db = Annotated[Store, Depends(get_store)]
+RowId = Annotated[int, Path(ge=1, le=MAX_ROW_ID)]
+Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+Label = Annotated[str, StringConstraints(strip_whitespace=True, max_length=80)]
+Unit = Annotated[str, StringConstraints(strip_whitespace=True, max_length=20)]
+Amount = Annotated[float, Field(ge=0, le=MAX_AMOUNT)]
+Bought = Annotated[float, Field(gt=0, le=MAX_AMOUNT)]
+Price = Annotated[float, Field(ge=0, le=MAX_PRICE)]
+ShelfLife = Annotated[int, Field(ge=0, le=MAX_SHELF_LIFE_DAYS)]
+
+router = APIRouter(prefix="/api")
+
+
+class Strict(BaseModel):
+    """Unknown fields (a user_id, say) are refused, not ignored; NaN and infinity are refused."""
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
+
+class NewPurchase(Strict):
+    date: dt.date
+    food: Name
+    quantity: Bought
+    unit: Unit | None = None
+    total_price: Price | None = None
+    category: Label | None = None
+    shelf_life_days: ShelfLife | None = None
+
+
+# In the Change models a field left out stays as it is; one typed without "| None" refuses an explicit null.
+class PurchaseChange(Strict):
+    date: dt.date = None
+    food: Name = None
+    quantity: Bought = None
+    unit: Unit | None = None
+    total_price: Price | None = None
+
+
+class NewCheck(Strict):
+    date: dt.date
+    food: Name
+    remaining: Amount
+    wasted: Amount = 0.0
+
+
+class CheckChange(Strict):
+    date: dt.date = None
+    remaining: Amount = None
+    wasted: Amount = None
+
+
+class FoodChange(Strict):
+    name: Name = None
+    category: Label | None = None
+    unit: Unit | None = None
+    shelf_life_days: ShelfLife | None = None
+
+
+def records(frame: pd.DataFrame) -> list[dict]:
+    """Rows as JSON-ready dicts: dates as YYYY-MM-DD, missing values as null."""
+    if "date" in frame:
+        frame = frame.assign(date=frame["date"].dt.strftime("%Y-%m-%d"))
+    return frame.astype(object).where(frame.notna(), None).to_dict("records")
+
+
+def changes(body: BaseModel) -> dict:
+    """The fields the client sent. An empty change is refused: there would be nothing to write."""
+    sent = body.model_dump(exclude_unset=True)
+    if not sent:
+        raise HTTPException(status_code=400, detail="nothing_to_change")
+    return sent
+
+
+@router.get("/purchases")
+def list_purchases(user: User, store: Db) -> list[dict]:
+    return records(store.purchases(user.user_id))
+
+
+@router.post("/purchases", status_code=201)
+def add_purchase(body: NewPurchase, user: User, store: Db) -> dict:
+    return {"id": store.add_purchase(user.user_id, body.date, body.food, body.quantity, body.unit, body.total_price,
+                                     category=body.category, shelf_life_days=body.shelf_life_days)}
+
+
+@router.patch("/purchases/{row_id}", status_code=204)
+def change_purchase(row_id: RowId, body: PurchaseChange, user: User, store: Db) -> Response:
+    store.update_purchase(user.user_id, row_id, **changes(body))
+    return Response(status_code=204)
+
+
+@router.delete("/purchases/{row_id}", status_code=204)
+def delete_purchase(row_id: RowId, user: User, store: Db) -> Response:
+    store.delete_purchase(user.user_id, row_id)
+    return Response(status_code=204)
+
+
+@router.get("/checks")
+def list_checks(user: User, store: Db) -> list[dict]:
+    return records(store.checks(user.user_id))
+
+
+@router.post("/checks", status_code=201)
+def add_check(body: NewCheck, user: User, store: Db) -> dict:
+    return {"id": store.add_check(user.user_id, body.date, body.food, body.remaining, body.wasted)}
+
+
+@router.patch("/checks/{row_id}", status_code=204)
+def change_check(row_id: RowId, body: CheckChange, user: User, store: Db) -> Response:
+    store.update_check(user.user_id, row_id, **changes(body))
+    return Response(status_code=204)
+
+
+@router.delete("/checks/{row_id}", status_code=204)
+def delete_check(row_id: RowId, user: User, store: Db) -> Response:
+    store.delete_check(user.user_id, row_id)
+    return Response(status_code=204)
+
+
+@router.get("/foods")
+def list_foods(user: User, store: Db) -> list[dict]:
+    return records(store.foods(user.user_id))
+
+
+@router.patch("/foods/{row_id}", status_code=204)
+def change_food(row_id: RowId, body: FoodChange, user: User, store: Db) -> Response:
+    store.update_food(user.user_id, row_id, **changes(body))
+    return Response(status_code=204)

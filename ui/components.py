@@ -409,9 +409,10 @@ def rupees(label: str, help: str | None = None, **options):
     return st.column_config.NumberColumn(label, format="₹%,.0f", help=help, **options)
 
 
-def percent_bar(label: str, help: str | None = None, max_value: float = 100):
+def percent_bar(label: str, help: str | None = None, max_value: float = 100, width: int | str | None = None):
     """Waste % and similar rates as a progress bar with the number printed (not colour alone)."""
-    return st.column_config.ProgressColumn(label, format="%.1f%%", min_value=0, max_value=max_value, help=help)
+    return st.column_config.ProgressColumn(label, format="%.1f%%", min_value=0, max_value=max_value, help=help,
+                                           width=width)
 
 
 def date(label: str):

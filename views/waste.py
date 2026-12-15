@@ -125,7 +125,7 @@ elif df is not None:
                                                          for row in top3.itertuples()))
             from services.pantry_view import waste_by_food_rows
             table(waste_by_food_rows(foods, rupees["by_food"]), {
-                "Food": text("Food"), "Rupees": rupees_column("₹ wasted", width="small"),
+                "Food": text("Food", 96), "Rupees": rupees_column("₹ wasted", width="small"),
                 "Waste_Rate": percent_bar("Waste rate"), "Wasted": text("Wasted", None)}, max_rows=9)
 
     with expiry_tab:

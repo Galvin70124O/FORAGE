@@ -34,8 +34,11 @@ graphify-out/
 # Repomix packed-codebase output
 repomix-output.*
 
-# UI review screenshots and Impeccable local config
-docs/ui-review/after/
+# Audit and UI review screenshots (local only), and Impeccable local config
+docs/ui-review/
+docs/current-state-shots/
+# Design preview: the four full-page shots are committed, not their first-screen crops
+docs/design-preview-shots/*_first-screen.png
 .impeccable/
 
 # Playwright MCP browser-tool screenshots and logs

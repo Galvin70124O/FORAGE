@@ -1,0 +1,99 @@
+# Rebuild progress: phases 0 and 1 (branch feature/forage-rebuild)
+
+Rules: failing test first, then the code, then the whole suite. Nothing committed until the owner has seen `git diff --cached`. Stop at 1.7.
+
+- [x] 0.1 skipped: `fmt_qty` / `fmt_date` are used only by Insights pages, which stay on Streamlit
+- [x] 0.2 Home figures lifted from views/home.py into src/home.py (retargeted: the plan named the wrong module)
+- [x] 0.3 skipped: `gate()` is a one-line wrapper over `pantry.unlocked`, already Streamlit-free
+- [x] 0.4 every src module imports with streamlit blocked
+- [x] 1.1 API skeleton, /api/health, start-up env check
+- [x] 1.2 Dockerfile, .dockerignore (checked as files; Docker is not installed here). render.yaml dropped: the service is created by hand
+- [x] 1.3 engine + Store from DATABASE_URL
+- [x] 1.4 Google login, signed cookie, allowlist on every request
+- [x] 1.5 find_user_id, current_user, CSRF, no-store (plus a 10 s database connect timeout and 503 on outage)
+- [x] 1.6 data routes + isolation suite
+- [ ] 1.7 measure cold start and memory locally (done, see below); STOP for Render numbers (docs/DEPLOY_API.md)
+
+## Evidence (RED then GREEN per step)
+
+| Step | RED | GREEN | Whole suite after |
+|---|---|---|---|
+| 0.2 | characterisation values pinned from the old view code; `ModuleNotFoundError: home` | tests/test_home.py 3 passed | 487 passed, 4 deselected |
+| 0.4 | (guard test; positive control on `ui.kitchen` proves the block works) | 2 passed | in the 487 above |
+| 1.1 | `ModuleNotFoundError: api` | tests/test_api_app.py 14 passed | 505 passed, 1 failed: my 0.1 s health stopwatch (0.27 s on a busy machine). Replaced by "health answers with the database unreachable" |
+| 1.2 | 3 failed (files missing) | tests/test_api_image.py 3 passed | (in the 1.2 run above) |
+| 1.3 | `ModuleNotFoundError: api.db` | tests/test_api_db.py 2 passed | see 1.4 |
+| 1.4 | 11 errors, 2 failed: `app.state` has no `oauth` | tests/test_api_auth.py 13 passed | 1.2 to 1.4: 521 passed, 0 failed |
+| 1.5 | 9 failed: no `find_user_id`, no 503, no 403s, no headers | tests/test_api_guard.py + store test: 13 passed. Then RED/GREEN for the connect timeout (the outage test took 263 s without it, 4 s with it) | see 1.6 |
+| 1.5 | Postgres (Neon **test** branch) | `pytest tests/test_store.py -m postgres`: 5 passed, incl. `find_user_id`. First connection took 403 s (did not happen again, see the Neon probe below), later setups about 16 s | |
+| 1.6 | 1 failed, 14 errors: routes missing | tests/test_api_isolation.py 16 passed. Mutation check: `delete_purchase` without the user filter makes exactly the 2 relevant isolation tests fail | 1.5 to 1.6: 551 passed, 0 failed |
+| audit | sqlite `DATABASE_URL` accepted when deployed: no failure | settings refuses it: test passes | final run below |
+
+## 1.7 local measurement (`python scripts/measure_api.py [--cpu 0.1]`, 15 Dec)
+
+Indicative only: this PC's cores are not Render's, and Windows' peak working set is close to, not equal to, the
+memory Render reports. The cap is a Windows Job Object hard cap; `cores_used` shows what each process really got.
+
+| | Full speed, run 2 | 0.1 CPU, run 1 | 0.1 CPU, run 2 |
+|---|---|---|---|
+| Start until `/api/health` answers | 5.9 s | 40.8 s | 39.0 s |
+| First signed-in `/api/me` (first DB query, local SQLite) | 0.01 s | 0.01 s | 0.10 s |
+| Save one purchase / list purchases | 0.08 / 0.11 s | 0.52 / 0.02 s | 0.04 / 0.58 s |
+| API peak memory | 128 MB | 128 MB | 128 MB |
+| CPU share the API really got | - | 0.089 cores | 0.100 cores |
+| Import scikit-learn + Pillow (later phases) | 6.6 s | 22.5 s | 62.7 s |
+| OCR, 4 bill fixtures | 1.1 to 1.6 s each | 10.7 to 18.4 s each | 19.6 to 30.6 s each |
+| Waste-risk models trained on 400 rows | 3.0 s | 14.2 s | 36.9 s |
+| Heavy-work process peak memory (Tesseract not counted) | 176 MB | 176 MB | 176 MB |
+
+Full-speed run 1 (first start, files not yet virus-scanned): health 18.5 s, sklearn import 27.0 s.
+
+## 15 Dec follow-up: Neon, start-up time, keep-alive
+
+**Neon probe** (test branch, from this PC, read-only: connect and `SELECT 1`, five tries, 10 s timeout):
+
+| Check | Result |
+|---|---|
+| Host | pooled (`-pooler`), `us-east-2` (Ohio), port 5432, `sslmode=require`, `channel_binding=require`: correct for psycopg |
+| DNS | 0.09 s first lookup, then cached; 3 IPv4 addresses, no IPv6 record, so IPv6 cannot be what hangs |
+| TCP connect (IPv4) | 0.23 to 0.25 s |
+| Connect + `SELECT 1` | 2.84, 2.13, 2.14, 2.02, 2.17 s; the same with `gssencmode=disable`, with IPv4 forced through `hostaddr`, and with both |
+| Round trip on an open connection | median 232 ms, max 464 ms |
+
+What is slow: distance. A new connection is about nine round trips (TCP, TLS, SCRAM with channel binding,
+start-up, the query) at about 235 ms each, so about 2.1 s. The 16 s test setups are `create_tables` checking
+the catalog, about 60 round trips. The single 403 s did not happen again. The likeliest cause is a one-off stall
+(Neon waking the compute, or the network) that nothing timed out: the test fixture's engine has no
+`connect_timeout`, so libpq waits as long as it takes. The API's engine gives up after 10 s (1.5). Unproven, as
+it did not repeat. Next to the database (Render in Ohio) each round trip should be about a millisecond.
+
+**Start-up at 0.1 CPU** (`python -X importtime`, under the same cap): importing the API took 37.5 s.
+
+| Package | Time | Needed when |
+|---|---|---|
+| pandas (through `src/store.py`) | 14.5 s | every data request |
+| FastAPI | 9.0 s | always |
+| Authlib (`api/auth.py`) | 7.6 s | only the sign-in routes |
+| SQLAlchemy | 5.3 s | every data request |
+
+scikit-learn, Pillow and SciPy were already not loaded at start-up. Bytecode is already compiled in the image
+(`compileall` for `src/` and `api/`; pip compiles the libraries) and uvicorn already runs one worker. Change:
+Authlib is now loaded on the first sign-in (DECISIONS 34). RED: the new start-up test printed `['authlib']`.
+GREEN: `[]`; the API tests pass (62).
+
+Before and after, 0.1 CPU, `scripts/measure_api.py --cpu 0.1 --runs 2`:
+
+| | Before, run 1 | Before, run 2 | After, run 1 | After, run 2 |
+|---|---|---|---|---|
+| Start until `/api/health` answers | 40.8 s | 39.0 s | 40.6 s | 42.0 s |
+| CPU share the API really got | 0.089 | 0.100 | 0.077 | 0.081 |
+| CPU time spent starting (time x share) | 3.6 core-s | 3.9 core-s | 3.1 core-s | 3.4 core-s |
+| API peak memory | 128 MB | 128 MB | 120 MB | 120 MB |
+
+The wall-clock times hide the change: the "after" runs got less CPU (the PC was busier). A paired test
+settles it: start-up (import and `create_app`) with Authlib loaded lazily or eagerly, alternated under the same
+cap: six pairs run, five captured (the first one's output was cut off). Lazy was faster in all five: 31.4/34.5, 21.4/45.1, 33.0/40.4, 29.7/36.2, 27.4/33.2 s, a median
+saving of 6.5 s (mean 28.6 s against 37.9 s). The rest is pandas, FastAPI and SQLAlchemy, which every data request
+needs. Render runs Linux without this PC's antivirus scan of each file, so its times will differ; only Render's numbers decide.
+
+Keep-alive: docs/DEPLOY_API.md section 7. Waking-up rule: docs/BUILD_PLAN.md, before phase 0.
