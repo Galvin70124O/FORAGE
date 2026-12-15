@@ -171,6 +171,17 @@ class Store:
                 return int(found)
             return int(conn.execute(insert(users).values(email=email, name=name)).inserted_primary_key[0])
 
+    @with_retry
+    def find_user_id(self, email: str) -> int | None:
+        """The id for this email, or None. Read-only: unlike user_id_for it never creates a user, so a request
+        carrying the cookie of a deleted account cannot bring the account back."""
+        email = str(email or "").strip().lower()
+        if not email:
+            return None
+        with self.engine.connect() as conn:
+            found = conn.execute(select(users.c.id).where(users.c.email == email)).scalar()
+        return None if found is None else int(found)
+
     # foods ------------------------------------------------------------------
     @with_retry
     def foods(self, user_id: int) -> pd.DataFrame:
