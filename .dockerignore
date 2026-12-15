@@ -1,0 +1,7 @@
+*
+# Allowlist: everything above is excluded, then only the API's code comes back. A secrets file, .env, .venv or
+# data/ added later stays out of the image without anyone having to remember this file.
+!api
+!src
+!requirements-api.txt
+**/__pycache__
