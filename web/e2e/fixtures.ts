@@ -83,3 +83,26 @@ export const PANTRY_WORST = { empty: false, foods: [
   stock("Jo", "Dairy", "kg", 0.05, "50 g", 1, "1 kg", 0.4),
   ...Array.from({ length: 30 }, (_, i) => stock(`Food number ${i + 1}`, ["Vegetables", "Fruits", "Grains", "Pulses", "Spices"][i % 5], "kg", 1, "1 kg", 1, "1 kg", i)),
 ] };
+
+// ---- Shopping -------------------------------------------------------------------------------------------------
+export const SHOP = {
+  empty: false, shown: true, reliable: false, weeks_to_go: 2,
+  items: [
+    { food: "Bread", amount: "1 loaf", category: "Bakery" }, { food: "Curd", amount: "1 kg", category: "Dairy" },
+    { food: "Milk", amount: "2 litres", category: "Dairy" }, { food: "Onion", amount: "2 kg", category: "Vegetables" },
+    { food: "Rice", amount: "5 kg", category: "Grains" }, { food: "Spinach", amount: "500 g", category: "Vegetables" },
+  ],
+  enough: [{ food: "Atta", category: "Grains" }, { food: "Paneer", category: "Dairy" }],
+};
+export const SHOP_NOT_YET = { empty: false, shown: false, reliable: false, items: [], enough: [], weeks_to_go: null };
+export const SHOP_EMPTY = { empty: true, shown: false, reliable: false, items: [], enough: [], weeks_to_go: null };
+export const SHOP_WORST = {
+  empty: false, shown: true, reliable: true, weeks_to_go: null,
+  items: [
+    { food: "Organic cold-pressed extra virgin coconut oil from a small family farm in Kerala", amount: "about 1 pieces of something unusually long", category: "Oil" },
+    { food: "Supercalifragilisticexpialidociouslongunbrokenfoodname", amount: "12,676 litres and a bit more", category: null },
+    { food: "Jo", amount: "1 item", category: "Dairy" },
+    ...Array.from({ length: 40 }, (_, i) => ({ food: `Food number ${i + 1}`, amount: `${i + 1} kg`, category: "Grains" })),
+  ],
+  enough: Array.from({ length: 12 }, (_, i) => ({ food: `Enough food ${i + 1}`, category: "Grains" })),
+};

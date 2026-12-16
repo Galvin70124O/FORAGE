@@ -207,3 +207,18 @@
 .levels legend { grid-column: 1 / -1; padding: 0; margin-bottom: var(--space-1); font-weight: 600; }
 .levels .choice { min-height: 56px; }
 @media (min-width: 900px) { .levels { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* ---- Shopping: a row per item (the whole row is the tap target), the text to share --------------------------- */
+.shop, .skip { list-style: none; margin: 0 0 var(--space-3); padding: 0; }
+.shop li { border-bottom: 1px solid var(--border); }
+.shop__row { display: grid; grid-template-columns: 24px minmax(0, 1fr) minmax(0, auto); align-items: center; gap: var(--space-3); min-height: 56px; padding: var(--space-2) 0; cursor: pointer;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.shop__row input { width: 24px; height: 24px; margin: 0; accent-color: var(--saffron); }
+.shop__name { font-weight: 600; overflow-wrap: anywhere; }
+.shop__amount { color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere; max-width: 40vw; }
+.shop__row:has(input:checked) .shop__name, .shop__row:has(input:checked) .shop__amount { color: var(--muted); text-decoration: line-through; }
+.skip li { padding: var(--space-2) 0; color: var(--muted); overflow-wrap: anywhere; }
+.sharetext { margin: 0 0 var(--space-3); padding: var(--space-3) var(--space-4); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card);
+  font: 400 14px/20px var(--font-body); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+.shop, .skip, .sharetext { max-width: 640px; } /* a row of 1000 px puts the amount too far from its food to read across */
+.stack section > .button + .hint { margin-top: var(--space-3); }

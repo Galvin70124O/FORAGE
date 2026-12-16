@@ -52,6 +52,36 @@
         "title": "BoughtScreen",
         "type": "object"
       },
+      "Buy": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "food": {
+            "title": "Food",
+            "type": "string"
+          }
+        },
+        "required": [
+          "food",
+          "category",
+          "amount"
+        ],
+        "title": "Buy",
+        "type": "object"
+      },
       "CheckChange": {
         "additionalProperties": false,
         "properties": {
@@ -306,6 +336,31 @@
           "glance"
         ],
         "title": "HomeFigures",
+        "type": "object"
+      },
+      "Item": {
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "food": {
+            "title": "Food",
+            "type": "string"
+          }
+        },
+        "required": [
+          "food",
+          "category"
+        ],
+        "title": "Item",
         "type": "object"
       },
       "LangChange": {
@@ -798,6 +853,57 @@
           "amount"
         ],
         "title": "Repeatable",
+        "type": "object"
+      },
+      "ShoppingList": {
+        "properties": {
+          "empty": {
+            "title": "Empty",
+            "type": "boolean"
+          },
+          "enough": {
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            },
+            "title": "Enough",
+            "type": "array"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Buy"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "reliable": {
+            "title": "Reliable",
+            "type": "boolean"
+          },
+          "shown": {
+            "title": "Shown",
+            "type": "boolean"
+          },
+          "weeks_to_go": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weeks To Go"
+          }
+        },
+        "required": [
+          "empty",
+          "shown",
+          "reliable",
+          "items",
+          "enough",
+          "weeks_to_go"
+        ],
+        "title": "ShoppingList",
         "type": "object"
       },
       "UseFirstItem": {
@@ -1745,6 +1851,68 @@
           }
         },
         "summary": "Change Language"
+      }
+    },
+    "/api/shopping": {
+      "get": {
+        "operationId": "shopping_list_api_shopping_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "today",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Today"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "default": "en",
+              "enum": [
+                "en",
+                "hi",
+                "ta"
+              ],
+              "title": "Lang",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoppingList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Shopping List"
       }
     }
   }

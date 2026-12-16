@@ -360,6 +360,10 @@ STRINGS: dict[str, dict[str, str]] = {
                    "hi": "नीचे का टेक्स्ट कॉपी करें (दाईं ओर कॉपी बटन), या सीधे WhatsApp पर भेजें।",
                    "ta": "கீழே உள்ள உரையை நகலெடுங்கள் (வலதுபுறம் நகல் பொத்தான்), அல்லது நேரடியாக WhatsApp-க்கு "
                          "அனுப்புங்கள்."},
+    "share_help_app": {"en": "Copy the list, or send it straight to WhatsApp.", "hi": "सूची कॉपी करें, या सीधे WhatsApp पर भेजें।",
+                       "ta": "பட்டியலை நகலெடுக்கவும் அல்லது நேரடியாக WhatsApp-இல் அனுப்பவும்."},
+    "copy_list": {"en": "Copy list", "hi": "सूची कॉपी करें", "ta": "பட்டியலை நகலெடு"},
+    "list_copied": {"en": "Copied", "hi": "कॉपी हो गया", "ta": "நகலெடுக்கப்பட்டது"},
     "send_whatsapp": {"en": "Send on WhatsApp", "hi": "WhatsApp पर भेजें", "ta": "WhatsApp-இல் அனுப்பு"},
     "share_title": {"en": "Shopping list (FORAGE)", "hi": "खरीदारी सूची (FORAGE)", "ta": "வாங்கும் பட்டியல் (FORAGE)"},
     "list_note": {"en": "Amounts are your usual use for 7 days minus what you still have, rounded up to what you "

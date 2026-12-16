@@ -4,7 +4,7 @@ import { test } from "@playwright/test";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { ANA, fakeApi, htmlReply, jsonReply, type Handler } from "./api";
-import { BOUGHT, BOUGHT_NEW, BOUGHT_WORST, HOME, HOME_EMPTY, HOME_WORST, LONG_CHOICE, MILK_CHOICE, NEW_CHOICE, PANTRY, PANTRY_WORST } from "./fixtures";
+import { BOUGHT, BOUGHT_NEW, BOUGHT_WORST, HOME, HOME_EMPTY, HOME_WORST, LONG_CHOICE, MILK_CHOICE, NEW_CHOICE, PANTRY, PANTRY_WORST, SHOP, SHOP_EMPTY, SHOP_NOT_YET, SHOP_WORST } from "./fixtures";
 
 const OUT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../docs/ui-shots");
 const SIZES = { "390": { width: 390, height: 844 }, "1440": { width: 1440, height: 900 } };
@@ -43,6 +43,13 @@ export const SCREENS: Screen[] = [
   { name: "pantry-worst-card", url: "/pantry", api: { ...SIGNED_IN, "GET /api/pantry": jsonReply(PANTRY_WORST) },
     open: async (page) => { await page.getByRole("button", { name: /^Organic cold-pressed/ }).click(); } },
   { name: "pantry-error", url: "/pantry", api: { ...SIGNED_IN, "GET /api/pantry": jsonReply({ detail: "server_error" }, 500) } },
+  { name: "shopping", url: "/shopping", api: { ...SIGNED_IN, "GET /api/shopping": jsonReply(SHOP) } },
+  { name: "shopping-ticked", url: "/shopping", api: { ...SIGNED_IN, "GET /api/shopping": jsonReply(SHOP) },
+    open: async (page) => { await page.getByRole("checkbox", { name: /^Milk/ }).check(); await page.getByRole("checkbox", { name: /^Rice/ }).check(); } },
+  { name: "shopping-first-run", url: "/shopping", api: { ...SIGNED_IN, "GET /api/shopping": jsonReply(SHOP_EMPTY) } },
+  { name: "shopping-no-check-yet", url: "/shopping", api: { ...SIGNED_IN, "GET /api/shopping": jsonReply(SHOP_NOT_YET) } },
+  { name: "shopping-worst", url: "/shopping", api: { ...SIGNED_IN, "GET /api/shopping": jsonReply(SHOP_WORST) } },
+  { name: "shopping-waking", url: "/shopping", api: { ...SIGNED_IN, "GET /api/shopping": htmlReply(200) }, wait: 3800 },
   { name: "more", url: "/", api: SIGNED_IN, open: async (page) => { await page.getByRole("button", { name: "More" }).click(); } },
   { name: "home-hindi", url: "/", api: { ...SIGNED_IN, "GET /api/home": jsonReply(HOME) }, lang: "hi" },
   { name: "more-tamil", url: "/", api: SIGNED_IN, lang: "ta", open: async (page) => { await page.getByRole("button", { name: "மேலும்" }).click(); } },

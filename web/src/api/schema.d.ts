@@ -337,6 +337,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shopping": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Shopping List */
+        get: operations["shopping_list_api_shopping_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -352,6 +369,15 @@ export interface components {
             repeat_week: components["schemas"]["Repeatable"][];
             /** Tiles */
             tiles: string[];
+        };
+        /** Buy */
+        Buy: {
+            /** Amount */
+            amount: string;
+            /** Category */
+            category: string | null;
+            /** Food */
+            food: string;
         };
         /** CheckChange */
         CheckChange: {
@@ -426,6 +452,13 @@ export interface components {
             glance: components["schemas"]["Glance"] | null;
             /** Use First */
             use_first: components["schemas"]["UseFirstItem"][];
+        };
+        /** Item */
+        Item: {
+            /** Category */
+            category: string | null;
+            /** Food */
+            food: string;
         };
         /** LangChange */
         LangChange: {
@@ -595,6 +628,21 @@ export interface components {
             amount: string;
             /** Food */
             food: string;
+        };
+        /** ShoppingList */
+        ShoppingList: {
+            /** Empty */
+            empty: boolean;
+            /** Enough */
+            enough: components["schemas"]["Item"][];
+            /** Items */
+            items: components["schemas"]["Buy"][];
+            /** Reliable */
+            reliable: boolean;
+            /** Shown */
+            shown: boolean;
+            /** Weeks To Go */
+            weeks_to_go: number | null;
         };
         /** UseFirstItem */
         UseFirstItem: {
@@ -1269,6 +1317,38 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    shopping_list_api_shopping_get: {
+        parameters: {
+            query?: {
+                today?: string | null;
+                lang?: "en" | "hi" | "ta";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShoppingList"];
+                };
             };
             /** @description Validation Error */
             422: {
