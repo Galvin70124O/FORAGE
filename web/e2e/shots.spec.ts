@@ -3,13 +3,14 @@
 import { test } from "@playwright/test";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { apiFor, DATA_SCREENS, STATES } from "./states";
 import { ANA, fakeApi, htmlReply, jsonReply, type Handler } from "./api";
 import { DATA_CHECKS, DATA_PURCHASES, DATA_WORST, BOUGHT, BOUGHT_NEW, BOUGHT_WORST, HOME, HOME_EMPTY, HOME_WORST, LONG_CHOICE, MILK_CHOICE, NEW_CHOICE, PANTRY, PANTRY_WORST, SHOP, SHOP_EMPTY, SHOP_NOT_YET, SHOP_WORST } from "./fixtures";
 
 const OUT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../docs/ui-shots");
 const SIZES = { "390": { width: 390, height: 844 }, "1440": { width: 1440, height: 900 } };
 
-interface Screen { name: string; url: string; api: Record<string, Handler>; open?: (page: import("@playwright/test").Page) => Promise<void>; wait?: number; lang?: string }
+interface Screen { name: string; url: string; api: Record<string, Handler>; before?: (page: import("@playwright/test").Page) => Promise<void>; open?: (page: import("@playwright/test").Page) => Promise<void>; wait?: number; lang?: string }
 
 const SIGNED_IN = { "GET /api/me": jsonReply(ANA) };
 export const SCREENS: Screen[] = [
@@ -19,8 +20,6 @@ export const SCREENS: Screen[] = [
   { name: "home-first-run", url: "/", api: { ...SIGNED_IN, "GET /api/home": jsonReply(HOME_EMPTY) } },
   { name: "home", url: "/", api: { ...SIGNED_IN, "GET /api/home": jsonReply(HOME) } },
   { name: "home-worst", url: "/", api: { ...SIGNED_IN, "GET /api/home": jsonReply(HOME_WORST) }, open: async (page) => { await page.getByRole("button", { name: /Show all/ }).click(); } },
-  { name: "home-waking", url: "/", api: { ...SIGNED_IN, "GET /api/home": htmlReply(200) }, wait: 3800 },
-  { name: "home-error", url: "/", api: { ...SIGNED_IN, "GET /api/home": jsonReply({ detail: "server_error" }, 500) } },
   { name: "bought", url: "/bought", api: { ...SIGNED_IN, "GET /api/bought": jsonReply(BOUGHT) } },
   { name: "bought-first-run", url: "/bought", api: { ...SIGNED_IN, "GET /api/bought": jsonReply(BOUGHT_NEW) } },
   { name: "bought-amount", url: "/bought", api: { ...SIGNED_IN, "GET /api/bought": jsonReply(BOUGHT), "GET /api/bought/food": jsonReply(MILK_CHOICE) },
@@ -32,7 +31,6 @@ export const SCREENS: Screen[] = [
   { name: "bought-worst", url: "/bought", api: { ...SIGNED_IN, "GET /api/bought": jsonReply(BOUGHT_WORST), "GET /api/bought/food": jsonReply(LONG_CHOICE) } },
   { name: "bought-worst-form", url: "/bought", api: { ...SIGNED_IN, "GET /api/bought": jsonReply(BOUGHT_WORST), "GET /api/bought/food": jsonReply(LONG_CHOICE) },
     open: async (page) => { await page.getByRole("button", { name: /^Supercali/ }).click(); } },
-  { name: "bought-waking", url: "/bought", api: { ...SIGNED_IN, "GET /api/bought": htmlReply(200) }, wait: 3800 },
   { name: "pantry", url: "/pantry", api: { ...SIGNED_IN, "GET /api/pantry": jsonReply(PANTRY) } },
   { name: "pantry-first-run", url: "/pantry", api: { ...SIGNED_IN, "GET /api/pantry": jsonReply({ empty: true, foods: [] }) } },
   { name: "pantry-card", url: "/pantry", api: { ...SIGNED_IN, "GET /api/pantry": jsonReply(PANTRY) },
@@ -42,14 +40,12 @@ export const SCREENS: Screen[] = [
   { name: "pantry-worst", url: "/pantry", api: { ...SIGNED_IN, "GET /api/pantry": jsonReply(PANTRY_WORST) } },
   { name: "pantry-worst-card", url: "/pantry", api: { ...SIGNED_IN, "GET /api/pantry": jsonReply(PANTRY_WORST) },
     open: async (page) => { await page.getByRole("button", { name: /^Organic cold-pressed/ }).click(); } },
-  { name: "pantry-error", url: "/pantry", api: { ...SIGNED_IN, "GET /api/pantry": jsonReply({ detail: "server_error" }, 500) } },
   { name: "shopping", url: "/shopping", api: { ...SIGNED_IN, "GET /api/shopping": jsonReply(SHOP) } },
   { name: "shopping-ticked", url: "/shopping", api: { ...SIGNED_IN, "GET /api/shopping": jsonReply(SHOP) },
     open: async (page) => { await page.getByRole("checkbox", { name: /^Milk/ }).check(); await page.getByRole("checkbox", { name: /^Rice/ }).check(); } },
   { name: "shopping-first-run", url: "/shopping", api: { ...SIGNED_IN, "GET /api/shopping": jsonReply(SHOP_EMPTY) } },
   { name: "shopping-no-check-yet", url: "/shopping", api: { ...SIGNED_IN, "GET /api/shopping": jsonReply(SHOP_NOT_YET) } },
   { name: "shopping-worst", url: "/shopping", api: { ...SIGNED_IN, "GET /api/shopping": jsonReply(SHOP_WORST) } },
-  { name: "shopping-waking", url: "/shopping", api: { ...SIGNED_IN, "GET /api/shopping": htmlReply(200) }, wait: 3800 },
   { name: "data", url: "/data", api: { ...SIGNED_IN, "GET /api/purchases": jsonReply(DATA_PURCHASES), "GET /api/checks": jsonReply(DATA_CHECKS) } },
   { name: "data-checks", url: "/data", api: { ...SIGNED_IN, "GET /api/purchases": jsonReply(DATA_PURCHASES), "GET /api/checks": jsonReply(DATA_CHECKS) },
     open: async (page) => { await page.getByRole("tab", { name: "Pantry checks" }).click(); } },
@@ -62,13 +58,18 @@ export const SCREENS: Screen[] = [
   { name: "data-first-run", url: "/data", api: { ...SIGNED_IN, "GET /api/purchases": jsonReply([]), "GET /api/checks": jsonReply([]) } },
   { name: "data-worst", url: "/data", api: { ...SIGNED_IN, "GET /api/purchases": jsonReply(DATA_WORST), "GET /api/checks": jsonReply([]), "DELETE /api/purchases/2": (route) => route.fulfill({ status: 204 }) },
     open: async (page) => { await page.getByRole("button", { name: /^Change Organic/ }).click(); await page.getByRole("button", { name: /^Delete Supercali/ }).click(); } },
-  { name: "data-error", url: "/data", api: { ...SIGNED_IN, "GET /api/purchases": jsonReply({ detail: "server_error" }, 500), "GET /api/checks": jsonReply([]) } },
-  { name: "data-waking", url: "/data", api: { ...SIGNED_IN, "GET /api/purchases": htmlReply(200), "GET /api/checks": htmlReply(200) }, wait: 3800 },
   { name: "more", url: "/", api: SIGNED_IN, open: async (page) => { await page.getByRole("button", { name: "More" }).click(); } },
   { name: "home-hindi", url: "/", api: { ...SIGNED_IN, "GET /api/home": jsonReply(HOME) }, lang: "hi" },
   { name: "more-tamil", url: "/", api: SIGNED_IN, lang: "ta", open: async (page) => { await page.getByRole("button", { name: "மேலும்" }).click(); } },
   { name: "signin-tamil", url: "/", api: { "GET /api/me": jsonReply({ detail: "not_signed_in" }, 401) }, lang: "ta" },
 ];
+
+// BUILD_PLAN 5.1: loading, waking, still asleep, offline and error for every screen that loads data (e2e/states.ts).
+for (const screen of DATA_SCREENS) {
+  for (const state of STATES) {
+    SCREENS.push({ name: `state-${screen.name}-${state.name}`, url: screen.url, api: apiFor(screen, state), before: state.before, open: state.after, wait: 300 });
+  }
+}
 
 for (const screen of SCREENS) {
   for (const theme of ["dark", "light"]) {
@@ -77,6 +78,7 @@ for (const screen of SCREENS) {
         await page.setViewportSize(viewport);
         await page.addInitScript((value) => window.localStorage.setItem("forage-theme", value), theme);
         if (screen.lang) await page.addInitScript((value) => window.localStorage.setItem("forage-lang", value), screen.lang);
+        await screen.before?.(page);
         await fakeApi(page, screen.api);
         await page.goto(screen.url);
         await page.waitForTimeout(screen.wait ?? 500);

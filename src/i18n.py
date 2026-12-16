@@ -549,8 +549,6 @@ STRINGS: dict[str, dict[str, str]] = {
     "title_pantry": {"en": "Pantry check", "hi": "रसोई जाँच", "ta": "சமையலறை சரிபார்ப்பு"},
     "title_shopping": {"en": "Shopping list", "hi": "खरीदारी सूची", "ta": "வாங்கும் பட்டியல்"},
     "title_data": {"en": "My data", "hi": "मेरा डेटा", "ta": "என் தரவு"},
-    "stub_body": {"en": "This screen is built in the next step.", "hi": "यह स्क्रीन अगले चरण में बनेगी।",
-                  "ta": "இந்தத் திரை அடுத்த படியில் உருவாக்கப்படும்."},
     "waking_title": {"en": "Waking up the kitchen…", "hi": "रसोई को जगा रहे हैं…", "ta": "சமையலறையை எழுப்புகிறோம்…"},
     "waking_body": {
         "en": "The server sleeps when nobody has used it for a while. Waking it can take up to a minute. Nothing is wrong.",
