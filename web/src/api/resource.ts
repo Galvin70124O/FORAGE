@@ -11,6 +11,7 @@ export type Status<T> =
   | { state: "loading" }
   | { state: "waking"; seconds: number }
   | { state: "asleep" }
+  | { state: "offline" }
   | { state: "ok"; data: T }
   | { state: "error"; status: number; code: string }
   | { state: "signed_out" };
@@ -38,6 +39,7 @@ export function watch<T>(run: (signal: AbortSignal) => Promise<Outcome<T>>, on: 
     if (settled) return;
     if (outcome.kind === "ok") finish({ state: "ok", data: outcome.data });
     else if (outcome.kind === "signed_out") finish({ state: "signed_out" });
+    else if (outcome.kind === "offline") finish({ state: "offline" });
     else if (outcome.kind === "error") finish({ state: "error", status: outcome.status, code: outcome.code });
     else timers.push(setTimeout(attempt, RETRY_EVERY_MS)); // waking: ask again shortly
   };
@@ -85,6 +87,12 @@ export function useResource<T>(path: string | null): Resource<T> {
   }, [path, round]);
 
   const retry = useCallback(() => setRound((n) => n + 1), []);
+  useEffect(() => {
+    // the connection is back: ask again without waiting for a tap
+    if (status.state !== "offline") return;
+    window.addEventListener("online", retry);
+    return () => window.removeEventListener("online", retry);
+  }, [status.state, retry]);
   const refresh = useCallback(() => {
     quiet.current = true;
     setRound((n) => n + 1);

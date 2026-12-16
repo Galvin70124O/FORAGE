@@ -23,6 +23,16 @@ export function WakingUp({ seconds }: { seconds: number }) {
   );
 }
 
+export function Offline({ retry }: { retry: () => void }) {
+  return (
+    <div className="state" role="alert">
+      <h2 className="state__title">{t("no_connection")}</h2>
+      <p className="state__body">{t("no_connection_body")}</p>
+      <button className="button button--secondary" type="button" onClick={retry}>{t("retry")}</button>
+    </div>
+  );
+}
+
 export function Asleep({ retry }: { retry: () => void }) {
   return (
     <div className="state" role="alert">

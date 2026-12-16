@@ -71,6 +71,14 @@ describe("watch", () => {
     expect(r.calls()).toBe(1);
   });
 
+  it("reports offline at once, without waiting 3 s and without retrying", async () => {
+    const r = run([async () => ({ kind: "offline" })]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(r.last().state).toBe("offline");
+    await vi.advanceTimersByTimeAsync(RETRY_EVERY_MS * 5);
+    expect(r.calls()).toBe(1);
+  });
+
   it("reports signed out", async () => {
     const r = run([async () => ({ kind: "signed_out" })]);
     await vi.advanceTimersByTimeAsync(0);

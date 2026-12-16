@@ -1,7 +1,7 @@
 // How one reply is read. The rule (BUILD_PLAN front-end rule, owner's amendment of 16 Dec): a 504 is an error with
 // Retry; a 503 database_unavailable, a failed connection and any reply that is not the API's JSON mean "waking up".
-import { describe, expect, it } from "vitest";
-import { classify } from "./outcome";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { call, classify } from "./outcome";
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -45,5 +45,22 @@ describe("classify", () => {
 
   it("falls back to a generic code when a JSON error has no usable detail", async () => {
     expect(await classify(json({ detail: [{ msg: "bad" }] }, 422))).toEqual({ kind: "error", status: 422, code: "invalid" });
+  });
+});
+
+describe("call", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const refuse = () => vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("Failed to fetch"); }));
+
+  it("reads a failed connection as waking when the browser thinks it is online (the API is down or asleep)", async () => {
+    refuse();
+    vi.stubGlobal("navigator", { onLine: true });
+    expect(await call("GET", "/api/me")).toEqual({ kind: "waking" });
+  });
+
+  it("reads a failed connection as offline when the browser knows it has no connection", async () => {
+    refuse();
+    vi.stubGlobal("navigator", { onLine: false });
+    expect(await call("GET", "/api/me")).toEqual({ kind: "offline" });
   });
 });

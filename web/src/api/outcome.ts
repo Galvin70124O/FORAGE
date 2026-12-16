@@ -5,6 +5,7 @@
 export type Outcome<T> =
   | { kind: "ok"; data: T }
   | { kind: "waking" }
+  | { kind: "offline" } // the browser itself has no connection: not the API's fault, and waiting will not help
   | { kind: "signed_out" }
   | { kind: "error"; status: number; code: string };
 
@@ -27,7 +28,8 @@ export async function classify<T>(response: Response): Promise<Outcome<T>> {
   return { kind: "error", status: response.status, code: typeof detail === "string" ? detail : "invalid" };
 }
 
-/** Send one request. Never throws: a failed connection is "waking" (the API is asleep or down). */
+/** Send one request. Never throws: a failed connection is "offline" when the browser knows it has none, else "waking"
+ *  (the API is asleep or down). */
 export async function call<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<Outcome<T>> {
   const headers: Record<string, string> = {};
   if (method !== "GET") headers["X-Forage"] = "1"; // the API's CSRF rule for every state change
@@ -38,6 +40,6 @@ export async function call<T>(method: string, path: string, body?: unknown, sign
     });
     return await classify<T>(response);
   } catch {
-    return { kind: "waking" };
+    return typeof navigator !== "undefined" && navigator.onLine === false ? { kind: "offline" } : { kind: "waking" };
   }
 }

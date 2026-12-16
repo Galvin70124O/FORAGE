@@ -198,3 +198,19 @@ describe("waking up", () => {
     expect(screen.getByText("Waking up the kitchen…")).toBeInTheDocument();
   });
 });
+
+describe("offline", () => {
+  it("says 'No connection' (not 'Waking up'), and comes back by itself when the connection does", async () => {
+    let connected = false;
+    vi.stubGlobal("navigator", { onLine: false });
+    mockApi({ "GET /api/me": () => { if (!connected) throw new TypeError("Failed to fetch"); return json(ANA); } });
+    render(<App />);
+    expect(await screen.findByText("No connection")).toBeInTheDocument();
+    expect(screen.getByText(/needs a connection/)).toBeInTheDocument();
+    expect(screen.queryByText("Waking up the kitchen…")).not.toBeInTheDocument();
+    connected = true;
+    vi.stubGlobal("navigator", { onLine: true });
+    await act(async () => { window.dispatchEvent(new Event("online")); });
+    expect(await screen.findByRole("heading", { level: 1, name: "Home" })).toBeInTheDocument();
+  });
+});

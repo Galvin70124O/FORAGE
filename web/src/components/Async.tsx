@@ -2,7 +2,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import type { Resource } from "../api/resource";
 import { useSession } from "../session";
-import { Asleep, ErrorBlock, Skeleton, WakingUp } from "./Blocks";
+import { Asleep, ErrorBlock, Offline, Skeleton, WakingUp } from "./Blocks";
 
 interface Props<T> {
   resource: Resource<T>;
@@ -25,6 +25,7 @@ export function Async<T>({ resource, skeleton, children }: Props<T>) {
     case "loading": return <>{skeleton ?? <Skeleton />}</>;
     case "waking": return <WakingUp seconds={status.seconds} />;
     case "asleep": return <Asleep retry={retry} />;
+    case "offline": return <Offline retry={retry} />;
     case "error": return <ErrorBlock code={status.code} retry={retry} lastGood={lastGood.current} />;
     case "signed_out": return <Skeleton />;
   }
