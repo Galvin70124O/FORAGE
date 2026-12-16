@@ -30,6 +30,9 @@ export function t(key: Key, vars: Record<string, string | number> = {}): string 
   return text.replace(/\{(\w+)\}/g, (whole, name: string) => (name in vars ? String(vars[name]) : whole));
 }
 
+/** Is there a string for `key` (a key built from data, such as a category, may have none)? */
+export const has = (key: string): key is Key => key in dictionary;
+
 export const getLang = (): Lang => lang;
 
 function stored(): Lang | null {

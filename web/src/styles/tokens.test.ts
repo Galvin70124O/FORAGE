@@ -48,18 +48,15 @@ const PAIRS: [string, string[], number, string][] = [
   ["chart-neutral", ["surface"], UI, "past and comparison bars"],
 ];
 
-// Pill inks: DESIGN.md names the ink on each tint ("--chili-text / #7E2414 ink", "--sage / #34431F ink").
-const PILL_INK: Record<string, Record<string, string>> = {
-  dark: { "chili-tint": "chili-text", "sage-tint": "sage" },
-  light: { "chili-tint": "#7E2414", "sage-tint": "#34431F" },
-};
+// Pill inks: the ink DESIGN.md names on each tint (--chili-ink on --chili-tint, --sage-ink on --sage-tint).
+const PILL_INK: Record<string, string> = { "chili-tint": "chili-ink", "sage-tint": "sage-ink" };
 
 describe.each(Object.keys(themes))("%s theme", (name) => {
   const theme = themes[name];
 
   it("declares every token DESIGN.md names", () => {
     for (const token of ["bg", "surface", "raised", "border", "control", "text", "muted", "saffron", "on-saffron",
-      "saffron-text", "chili", "on-chili", "chili-text", "chili-tint", "sage", "sage-tint", "focus", "chart-main", "chart-neutral",
+      "saffron-text", "chili", "on-chili", "chili-text", "chili-tint", "chili-ink", "sage", "sage-tint", "sage-ink", "focus", "chart-main", "chart-neutral",
       "grid"]) {
       expect(theme[token], `--${token}`).toMatch(/^#[0-9A-Fa-f]{6}$/);
     }
@@ -73,9 +70,9 @@ describe.each(Object.keys(themes))("%s theme", (name) => {
     }
   }
 
-  for (const [tint, ink] of Object.entries(PILL_INK[name])) {
+  for (const [tint, ink] of Object.entries(PILL_INK)) {
     it(`pill ink on ${tint} is at least ${TEXT}:1`, () => {
-      expect(contrast(ink.startsWith("#") ? ink : theme[ink], theme[tint])).toBeGreaterThanOrEqual(TEXT);
+      expect(contrast(theme[ink], theme[tint])).toBeGreaterThanOrEqual(TEXT);
     });
   }
 });

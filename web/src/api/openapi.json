@@ -75,6 +75,66 @@
         "title": "FoodChange",
         "type": "object"
       },
+      "Glance": {
+        "properties": {
+          "last_check": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Check"
+          },
+          "list_shown": {
+            "title": "List Shown",
+            "type": "boolean"
+          },
+          "notes": {
+            "items": {
+              "$ref": "#/components/schemas/Note"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "show_waste": {
+            "title": "Show Waste",
+            "type": "boolean"
+          },
+          "spent": {
+            "title": "Spent",
+            "type": "integer"
+          },
+          "to_buy": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Buy"
+          },
+          "wasted": {
+            "title": "Wasted",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "spent",
+          "wasted",
+          "show_waste",
+          "list_shown",
+          "to_buy",
+          "last_check",
+          "notes"
+        ],
+        "title": "Glance",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -86,6 +146,50 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HomeFigures": {
+        "properties": {
+          "check_due_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Check Due Days"
+          },
+          "empty": {
+            "title": "Empty",
+            "type": "boolean"
+          },
+          "glance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Glance"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "use_first": {
+            "items": {
+              "$ref": "#/components/schemas/UseFirstItem"
+            },
+            "title": "Use First",
+            "type": "array"
+          }
+        },
+        "required": [
+          "empty",
+          "check_due_days",
+          "use_first",
+          "glance"
+        ],
+        "title": "HomeFigures",
         "type": "object"
       },
       "LangChange": {
@@ -222,6 +326,37 @@
         "title": "NewPurchase",
         "type": "object"
       },
+      "Note": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "values": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "title": "Values",
+            "type": "object"
+          }
+        },
+        "required": [
+          "key",
+          "values"
+        ],
+        "title": "Note",
+        "type": "object"
+      },
       "Preferences": {
         "additionalProperties": false,
         "properties": {
@@ -288,6 +423,91 @@
           }
         },
         "title": "PurchaseChange",
+        "type": "object"
+      },
+      "UseFirstItem": {
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "days_left": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Left"
+          },
+          "food": {
+            "title": "Food",
+            "type": "string"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "risk_value": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Risk Value"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          }
+        },
+        "required": [
+          "food",
+          "quantity",
+          "unit",
+          "amount",
+          "days_left",
+          "category",
+          "risk_value"
+        ],
+        "title": "UseFirstItem",
         "type": "object"
       },
       "ValidationError": {
@@ -605,6 +825,68 @@
           }
         },
         "summary": "Health"
+      }
+    },
+    "/api/home": {
+      "get": {
+        "operationId": "home_figures_api_home_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "today",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Today"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "default": "en",
+              "enum": [
+                "en",
+                "hi",
+                "ta"
+              ],
+              "title": "Lang",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeFigures"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Home Figures"
       }
     },
     "/api/me": {

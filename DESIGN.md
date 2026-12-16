@@ -33,9 +33,11 @@ shade. Every pair that carries words reaches **4.5:1**. Control borders, focus r
 | `--chili` | `#A8321C` | `#A8321C` | alert fills: "use today", destructive button |
 | `--on-chili` | `#F2E8D5` | `#FFFBF3` | label on chili (5.5:1 / 6.5:1) |
 | `--chili-text` | `#E8705A` | `#A8321C` | alert words on a surface (5:1 / 5.4:1) |
-| `--chili-tint` | `#3A1F17` | `#F8E1D9` | alert pill ground (with `--chili-text` / `#7E2414` ink) |
+| `--chili-tint` | `#3A1F17` | `#F8E1D9` | alert pill ground (ink: `--chili-ink`) |
+| `--chili-ink` | `#E8705A` | `#7E2414` | text on `--chili-tint` |
 | `--sage` | `#8FA37A` | `#4F6339` | OK text and marks (5.5:1 / 5.3:1) |
-| `--sage-tint` | `#252A1C` | `#E4EBD9` | OK pill ground (with `--sage` / `#34431F` ink) |
+| `--sage-tint` | `#252A1C` | `#E4EBD9` | OK pill ground (ink: `--sage-ink`) |
+| `--sage-ink` | `#8FA37A` | `#34431F` | text on `--sage-tint` |
 | `--focus` | `#E8A33D` | `#8A5300` | 2px focus outline, 2px offset |
 | `--chart-main` | `#E8A33D` | `#8A5300` | main chart series (3:1 or more on bg, surface and raised; light saffron fill is only 1.7 to 2.1:1, so light uses the saffron-text shade) |
 | `--chart-neutral` | `#7A6650` | `#8C7861` | past or comparison bars (3:1 on surface) |

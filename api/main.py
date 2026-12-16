@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fastapi import FastAPI
 
-from api import auth, guard, kitchen, preferences
+from api import auth, guard, home, kitchen, preferences
 from api.db import store_for
 from api.settings import Settings
 from store import Store
@@ -25,5 +25,6 @@ def create_app(settings: Settings | None = None, store: Store | None = None) -> 
     auth.install(app, settings)
     app.include_router(kitchen.router)
     app.include_router(preferences.router)
+    app.include_router(home.router)
     guard.install(app, settings.public_origin)  # last added = outermost
     return app

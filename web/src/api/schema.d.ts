@@ -148,6 +148,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Home Figures */
+        get: operations["home_figures_api_home_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me": {
         parameters: {
             query?: never;
@@ -262,10 +279,37 @@ export interface components {
             /** Unit */
             unit?: string | null;
         };
+        /** Glance */
+        Glance: {
+            /** Last Check */
+            last_check: string | null;
+            /** List Shown */
+            list_shown: boolean;
+            /** Notes */
+            notes: components["schemas"]["Note"][];
+            /** Show Waste */
+            show_waste: boolean;
+            /** Spent */
+            spent: number;
+            /** To Buy */
+            to_buy: number | null;
+            /** Wasted */
+            wasted: number;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HomeFigures */
+        HomeFigures: {
+            /** Check Due Days */
+            check_due_days: number | null;
+            /** Empty */
+            empty: boolean;
+            glance: components["schemas"]["Glance"] | null;
+            /** Use First */
+            use_first: components["schemas"]["UseFirstItem"][];
         };
         /** LangChange */
         LangChange: {
@@ -312,6 +356,15 @@ export interface components {
             /** Unit */
             unit?: string | null;
         };
+        /** Note */
+        Note: {
+            /** Key */
+            key: string;
+            /** Values */
+            values: {
+                [key: string]: number | string;
+            };
+        };
         /** Preferences */
         Preferences: {
             /**
@@ -335,6 +388,23 @@ export interface components {
             total_price?: number | null;
             /** Unit */
             unit?: string | null;
+        };
+        /** UseFirstItem */
+        UseFirstItem: {
+            /** Amount */
+            amount: string | null;
+            /** Category */
+            category: string | null;
+            /** Days Left */
+            days_left: number | null;
+            /** Food */
+            food: string;
+            /** Quantity */
+            quantity: number | null;
+            /** Risk Value */
+            risk_value: number | null;
+            /** Unit */
+            unit: string | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -608,6 +678,38 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    home_figures_api_home_get: {
+        parameters: {
+            query?: {
+                today?: string | null;
+                lang?: "en" | "hi" | "ta";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeFigures"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

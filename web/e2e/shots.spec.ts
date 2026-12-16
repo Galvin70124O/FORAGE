@@ -4,6 +4,7 @@ import { test } from "@playwright/test";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { ANA, fakeApi, htmlReply, jsonReply, type Handler } from "./api";
+import { HOME, HOME_EMPTY, HOME_WORST } from "./fixtures";
 
 const OUT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../docs/ui-shots");
 const SIZES = { "390": { width: 390, height: 844 }, "1440": { width: 1440, height: 900 } };
@@ -15,9 +16,13 @@ export const SCREENS: Screen[] = [
   { name: "signin", url: "/", api: { "GET /api/me": jsonReply({ detail: "not_signed_in" }, 401) } },
   { name: "not-allowed", url: "/?signin=not_allowed", api: { "GET /api/me": jsonReply({ detail: "not_signed_in" }, 401) } },
   { name: "waking", url: "/", api: { "GET /api/me": htmlReply(200) }, wait: 3500 },
-  { name: "home", url: "/", api: SIGNED_IN },
+  { name: "home-first-run", url: "/", api: { ...SIGNED_IN, "GET /api/home": jsonReply(HOME_EMPTY) } },
+  { name: "home", url: "/", api: { ...SIGNED_IN, "GET /api/home": jsonReply(HOME) } },
+  { name: "home-worst", url: "/", api: { ...SIGNED_IN, "GET /api/home": jsonReply(HOME_WORST) }, open: async (page) => { await page.getByRole("button", { name: /Show all/ }).click(); } },
+  { name: "home-waking", url: "/", api: { ...SIGNED_IN, "GET /api/home": htmlReply(200) }, wait: 3800 },
+  { name: "home-error", url: "/", api: { ...SIGNED_IN, "GET /api/home": jsonReply({ detail: "server_error" }, 500) } },
   { name: "more", url: "/", api: SIGNED_IN, open: async (page) => { await page.getByRole("button", { name: "More" }).click(); } },
-  { name: "home-hindi", url: "/", api: SIGNED_IN, lang: "hi" },
+  { name: "home-hindi", url: "/", api: { ...SIGNED_IN, "GET /api/home": jsonReply(HOME) }, lang: "hi" },
   { name: "more-tamil", url: "/", api: SIGNED_IN, lang: "ta", open: async (page) => { await page.getByRole("button", { name: "மேலும்" }).click(); } },
   { name: "signin-tamil", url: "/", api: { "GET /api/me": jsonReply({ detail: "not_signed_in" }, 401) }, lang: "ta" },
 ];

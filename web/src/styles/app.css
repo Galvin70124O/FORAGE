@@ -21,7 +21,7 @@
 .button:active { transform: translateY(1px); filter: brightness(0.92); }
 .button--primary { background: var(--saffron); color: var(--on-saffron); }
 .button--secondary { background: transparent; color: var(--text); border-color: var(--control); }
-.button--tertiary { background: transparent; color: var(--saffron-text); }
+.button--tertiary { background: transparent; color: var(--saffron-text); padding-left: 0; padding-right: 0; } /* text only: its words line up with the content above */
 .button--destructive { background: var(--chili); color: var(--on-chili); }
 .button:disabled { background: var(--raised); color: var(--muted); border-color: transparent; cursor: not-allowed; transform: none; filter: none; }
 .icon-button {
@@ -136,3 +136,26 @@
 .lang__choice[aria-pressed="true"] { border-color: var(--saffron-text); box-shadow: inset 0 0 0 1px var(--saffron-text); font-weight: 700; }
 .lang__choice:active { background: var(--raised); }
 @media (hover: hover) and (pointer: fine) { .lang__choice:hover { background: var(--raised); } }
+
+/* ---- Home: food cards, stat tiles, the check reminder (DESIGN.md §6) ----------------------------------------- */
+.stack { display: grid; gap: var(--space-6); }
+.stack h2 { margin: 0 0 var(--space-3); }
+.banner { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; }
+.banner p { margin: 0; flex: 1 1 240px; }
+.foods, .stats { list-style: none; margin: 0 0 var(--space-3); padding: 0; display: grid; gap: var(--space-2); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 900px) { .foods, .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); } }
+.food, .stat { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); min-width: 0; padding: var(--space-3) var(--space-4);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); }
+.food__category { font-size: 12px; line-height: 16px; color: var(--muted); }
+.food__name { margin: 0; font: 600 16px/24px var(--font-body); overflow-wrap: anywhere; }
+.food__amount, .food__note { margin: 0; font-size: 14px; line-height: 20px; color: var(--muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.food .pill { margin-top: auto; }
+.food__note { margin-top: var(--space-1); }
+.pill { display: inline-flex; align-items: center; min-height: 24px; padding: 0 var(--space-2); border-radius: var(--radius-card); font: 600 12px/16px var(--font-body); white-space: nowrap; }
+.pill--gone { background: var(--chili-tint); color: var(--chili-ink); }
+.pill--soon { background: var(--raised); color: var(--saffron-text); }
+.pill--quiet { background: var(--raised); color: var(--muted); }
+.stat__value { margin: 0; font: 600 28px/36px var(--font-display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stat__value--long { font-size: 20px; line-height: 28px; }
+@media (max-width: 359px) { .stats { grid-template-columns: minmax(0, 1fr); } }
+.stat__label { margin: 0; font-size: 14px; line-height: 20px; color: var(--muted); }
