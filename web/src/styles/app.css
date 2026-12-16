@@ -195,3 +195,15 @@
 .recent__food { font-weight: 600; overflow-wrap: anywhere; }
 .recent__meta { grid-column: 1 / -1; font-size: 14px; line-height: 20px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .recent__amount { color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere; }
+
+/* ---- Pantry: the foods to check, the four levels ------------------------------------------------------------ */
+.group h3 { margin: var(--space-4) 0 var(--space-2); font: 600 14px/20px var(--font-body); color: var(--muted); }
+.checks { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 900px) { .checks { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); } }
+.check { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); min-width: 0; padding: var(--space-2); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); }
+.check .choice { width: 100%; min-height: 44px; overflow-wrap: anywhere; }
+.check__amount { font-size: 14px; line-height: 20px; color: var(--muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.levels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); border: 0; padding: 0; margin: 0; min-width: 0; }
+.levels legend { grid-column: 1 / -1; padding: 0; margin-bottom: var(--space-1); font-weight: 600; }
+.levels .choice { min-height: 56px; }
+@media (min-width: 900px) { .levels { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

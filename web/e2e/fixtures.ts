@@ -66,3 +66,20 @@ export const BOUGHT_WORST = {
 };
 export const LONG_CHOICE = { ...NEW_CHOICE, food: LONG, presets: [
   { label: "250 g", value: 0.25 }, { label: "½ kg", value: 0.5 }, { label: "1 kg", value: 1 }, { label: "2 kg", value: 2 }, { label: "5 kg", value: 5 }, { label: "10 kg", value: 10 }] };
+
+// ---- Pantry ---------------------------------------------------------------------------------------------------
+const stock = (food: string, category: string | null, unit: string | null, expected: number, text: string, available: number, full: string, days: number | null) =>
+  ({ food, category, unit, expected, expected_text: text, available, full_text: full, days_left: days });
+export const PANTRY = { empty: false, foods: [
+  stock("Milk", "Dairy", "L", 1.5, "1½ L", 2, "2 L", 1), stock("Curd", "Dairy", "kg", 0.5, "500 g", 1, "1 kg", 3),
+  stock("Paneer", "Dairy", "kg", 0.25, "250 g", 0.25, "250 g", 5), stock("Rice", "Grains", "kg", 4, "4 kg", 5, "5 kg", null),
+  stock("Atta", "Grains", "kg", 0, "0 g", 5, "5 kg", null), stock("Spinach", "Vegetables", "kg", 0.3, "300 g", 0.5, "500 g", 0),
+  stock("Onion", "Vegetables", "kg", 2, "2 kg", 3, "3 kg", 21), stock("Bread", "Bakery", "loaf", 1, "1 loaf", 1, "1 loaf", -1),
+] };
+const LONG_FOOD = "Organic cold-pressed extra virgin coconut oil from a small family farm in Kerala";
+export const PANTRY_WORST = { empty: false, foods: [
+  stock(LONG_FOOD, "Frozen pizza and other freezer things", "L", 12676.5, "about 1 pieces of something unusually long", 12676.5, "12,676 litres and a bit more", -3),
+  stock("Supercalifragilisticexpialidociouslongunbrokenfoodname", null, null, 1, "1 item", 1, "1 item", null),
+  stock("Jo", "Dairy", "kg", 0.05, "50 g", 1, "1 kg", 0.4),
+  ...Array.from({ length: 30 }, (_, i) => stock(`Food number ${i + 1}`, ["Vegetables", "Fruits", "Grains", "Pulses", "Spices"][i % 5], "kg", 1, "1 kg", 1, "1 kg", i)),
+] };

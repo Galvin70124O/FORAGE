@@ -233,6 +233,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/pantry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pantry Screen */
+        get: operations["pantry_screen_api_pantry_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pantry/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save Check */
+        post: operations["save_check_api_pantry_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/purchases": {
         parameters: {
             query?: never;
@@ -446,6 +480,57 @@ export interface components {
             values: {
                 [key: string]: number | string;
             };
+        };
+        /** PantryCheck */
+        PantryCheck: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Food */
+            food: string;
+            /** Left */
+            left?: number | null;
+            /** Level */
+            level?: ("full" | "half" | "almost_empty" | "finished") | null;
+            /**
+             * Waste
+             * @default nothing
+             * @enum {string}
+             */
+            waste: "nothing" | "a_little" | "about_half";
+            /**
+             * Wasted
+             * @default 0
+             */
+            wasted: number;
+        };
+        /** PantryFood */
+        PantryFood: {
+            /** Available */
+            available: number;
+            /** Category */
+            category: string | null;
+            /** Days Left */
+            days_left: number | null;
+            /** Expected */
+            expected: number;
+            /** Expected Text */
+            expected_text: string;
+            /** Food */
+            food: string;
+            /** Full Text */
+            full_text: string;
+            /** Unit */
+            unit: string | null;
+        };
+        /** PantryScreen */
+        PantryScreen: {
+            /** Empty */
+            empty: boolean;
+            /** Foods */
+            foods: components["schemas"]["PantryFood"][];
         };
         /** Preferences */
         Preferences: {
@@ -953,6 +1038,75 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    pantry_screen_api_pantry_get: {
+        parameters: {
+            query?: {
+                day?: string | null;
+                lang?: "en" | "hi" | "ta";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PantryScreen"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_check_api_pantry_check_post: {
+        parameters: {
+            query?: {
+                lang?: "en" | "hi" | "ta";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PantryCheck"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

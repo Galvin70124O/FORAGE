@@ -95,6 +95,15 @@ def resolve_day(today: dt.date | None) -> dt.date:
     return today
 
 
+def check_day(day: dt.date | None) -> dt.date:
+    """The day a check is for: today by default, any past day, but not after tomorrow (India is ahead of the server)."""
+    if day is None:
+        return server_today()
+    if day > server_today() + dt.timedelta(days=FUTURE_SLACK_DAYS):
+        raise HTTPException(status_code=422, detail="future_date")
+    return day
+
+
 def records(frame: pd.DataFrame) -> list[dict]:
     """Rows as JSON-ready dicts: dates as YYYY-MM-DD, missing values as null."""
     if "date" in frame:

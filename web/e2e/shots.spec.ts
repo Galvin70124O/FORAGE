@@ -4,7 +4,7 @@ import { test } from "@playwright/test";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { ANA, fakeApi, htmlReply, jsonReply, type Handler } from "./api";
-import { BOUGHT, BOUGHT_NEW, BOUGHT_WORST, HOME, HOME_EMPTY, HOME_WORST, LONG_CHOICE, MILK_CHOICE, NEW_CHOICE } from "./fixtures";
+import { BOUGHT, BOUGHT_NEW, BOUGHT_WORST, HOME, HOME_EMPTY, HOME_WORST, LONG_CHOICE, MILK_CHOICE, NEW_CHOICE, PANTRY, PANTRY_WORST } from "./fixtures";
 
 const OUT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../docs/ui-shots");
 const SIZES = { "390": { width: 390, height: 844 }, "1440": { width: 1440, height: 900 } };
@@ -33,6 +33,16 @@ export const SCREENS: Screen[] = [
   { name: "bought-worst-form", url: "/bought", api: { ...SIGNED_IN, "GET /api/bought": jsonReply(BOUGHT_WORST), "GET /api/bought/food": jsonReply(LONG_CHOICE) },
     open: async (page) => { await page.getByRole("button", { name: /^Supercali/ }).click(); } },
   { name: "bought-waking", url: "/bought", api: { ...SIGNED_IN, "GET /api/bought": htmlReply(200) }, wait: 3800 },
+  { name: "pantry", url: "/pantry", api: { ...SIGNED_IN, "GET /api/pantry": jsonReply(PANTRY) } },
+  { name: "pantry-first-run", url: "/pantry", api: { ...SIGNED_IN, "GET /api/pantry": jsonReply({ empty: true, foods: [] }) } },
+  { name: "pantry-card", url: "/pantry", api: { ...SIGNED_IN, "GET /api/pantry": jsonReply(PANTRY) },
+    open: async (page) => { await page.getByRole("button", { name: "Milk", exact: true }).click(); await page.getByText("Exact amount").click(); } },
+  { name: "pantry-queue", url: "/pantry", api: { ...SIGNED_IN, "GET /api/pantry": jsonReply(PANTRY) },
+    open: async (page) => { await page.getByRole("button", { name: /Check everything/ }).click(); } },
+  { name: "pantry-worst", url: "/pantry", api: { ...SIGNED_IN, "GET /api/pantry": jsonReply(PANTRY_WORST) } },
+  { name: "pantry-worst-card", url: "/pantry", api: { ...SIGNED_IN, "GET /api/pantry": jsonReply(PANTRY_WORST) },
+    open: async (page) => { await page.getByRole("button", { name: /^Organic cold-pressed/ }).click(); } },
+  { name: "pantry-error", url: "/pantry", api: { ...SIGNED_IN, "GET /api/pantry": jsonReply({ detail: "server_error" }, 500) } },
   { name: "more", url: "/", api: SIGNED_IN, open: async (page) => { await page.getByRole("button", { name: "More" }).click(); } },
   { name: "home-hindi", url: "/", api: { ...SIGNED_IN, "GET /api/home": jsonReply(HOME) }, lang: "hi" },
   { name: "more-tamil", url: "/", api: SIGNED_IN, lang: "ta", open: async (page) => { await page.getByRole("button", { name: "மேலும்" }).click(); } },

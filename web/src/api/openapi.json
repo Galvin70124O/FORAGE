@@ -473,6 +473,165 @@
         "title": "Note",
         "type": "object"
       },
+      "PantryCheck": {
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "food": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Food",
+            "type": "string"
+          },
+          "left": {
+            "anyOf": [
+              {
+                "maximum": 100000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Left"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "enum": [
+                  "full",
+                  "half",
+                  "almost_empty",
+                  "finished"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level"
+          },
+          "waste": {
+            "default": "nothing",
+            "enum": [
+              "nothing",
+              "a_little",
+              "about_half"
+            ],
+            "title": "Waste",
+            "type": "string"
+          },
+          "wasted": {
+            "default": 0.0,
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Wasted",
+            "type": "number"
+          }
+        },
+        "required": [
+          "date",
+          "food"
+        ],
+        "title": "PantryCheck",
+        "type": "object"
+      },
+      "PantryFood": {
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "number"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "days_left": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Left"
+          },
+          "expected": {
+            "title": "Expected",
+            "type": "number"
+          },
+          "expected_text": {
+            "title": "Expected Text",
+            "type": "string"
+          },
+          "food": {
+            "title": "Food",
+            "type": "string"
+          },
+          "full_text": {
+            "title": "Full Text",
+            "type": "string"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          }
+        },
+        "required": [
+          "food",
+          "category",
+          "unit",
+          "expected",
+          "expected_text",
+          "available",
+          "full_text",
+          "days_left"
+        ],
+        "title": "PantryFood",
+        "type": "object"
+      },
+      "PantryScreen": {
+        "properties": {
+          "empty": {
+            "title": "Empty",
+            "type": "boolean"
+          },
+          "foods": {
+            "items": {
+              "$ref": "#/components/schemas/PantryFood"
+            },
+            "title": "Foods",
+            "type": "array"
+          }
+        },
+        "required": [
+          "empty",
+          "foods"
+        ],
+        "title": "PantryScreen",
+        "type": "object"
+      },
       "Preferences": {
         "additionalProperties": false,
         "properties": {
@@ -1281,6 +1440,125 @@
           }
         },
         "summary": "Me"
+      }
+    },
+    "/api/pantry": {
+      "get": {
+        "operationId": "pantry_screen_api_pantry_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "day",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Day"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "default": "en",
+              "enum": [
+                "en",
+                "hi",
+                "ta"
+              ],
+              "title": "Lang",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PantryScreen"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pantry Screen"
+      }
+    },
+    "/api/pantry/check": {
+      "post": {
+        "operationId": "save_check_api_pantry_check_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "default": "en",
+              "enum": [
+                "en",
+                "hi",
+                "ta"
+              ],
+              "title": "Lang",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PantryCheck"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Save Check Api Pantry Check Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Check"
       }
     },
     "/api/purchases": {
