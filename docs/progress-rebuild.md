@@ -12,7 +12,28 @@ Rules: failing test first, then the code, then the whole suite. Nothing committe
 - [x] 1.4 Google login, signed cookie, allowlist on every request
 - [x] 1.5 find_user_id, current_user, CSRF, no-store (plus a 10 s database connect timeout and 503 on outage)
 - [x] 1.6 data routes + isolation suite
-- [ ] 1.7 measure cold start and memory locally (done, see below); STOP for Render numbers (docs/DEPLOY_API.md)
+- [x] 1.7 deployed (16 Dec): API on Render, test page on Vercel, `/api` rewrite working (PR #2 and #3 merged into main). Local numbers below; the Render numbers (cold start, memory) are the owner's, measured by hand and still blank
+- [x] 1.8 sign-in works end to end from a desktop browser (`/api/me` returned the owner's email). The phone and installed-iPhone test is the owner's, by hand, still open: [ ] phone, [ ] installed iPhone
+
+## Live addresses (no secrets)
+
+| What | Address |
+|---|---|
+| API (Render, Ohio, free) | https://forage-api.onrender.com |
+| App (Vercel, Root Directory `web`) | https://forage-kitchen-khaki.vercel.app |
+| Google redirect URI | https://forage-kitchen-khaki.vercel.app/api/auth/callback |
+
+Render cold start (owner to fill in, DEPLOY_API.md section 5 b, c, e): direct ___ s, via Vercel ___ s, signed in ___ s.
+Peak memory on Render: ___ MB.
+
+# Phase 2 (branch feature/forage-frontend, cut from main on 16 Dec)
+
+Same rules. One commit per step, shown with `git diff --cached`, committed only after the owner's OK. Never pushed from here.
+
+- [ ] 2.1 Vite + React + TS in `web/`, design tokens, contrast test in both themes (the test page stays at `/check`)
+- [ ] 2.2 app shell, "Waking up", sign-in and not-allowed screens
+- [ ] 2.3 PWA manifest and shell-only service worker
+- [ ] 2.4 EN/HI/TA from `src/i18n.py`
 
 ## Evidence (RED then GREEN per step)
 
