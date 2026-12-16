@@ -4,7 +4,7 @@ import { test } from "@playwright/test";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { ANA, fakeApi, htmlReply, jsonReply, type Handler } from "./api";
-import { BOUGHT, BOUGHT_NEW, BOUGHT_WORST, HOME, HOME_EMPTY, HOME_WORST, LONG_CHOICE, MILK_CHOICE, NEW_CHOICE, PANTRY, PANTRY_WORST, SHOP, SHOP_EMPTY, SHOP_NOT_YET, SHOP_WORST } from "./fixtures";
+import { DATA_CHECKS, DATA_PURCHASES, DATA_WORST, BOUGHT, BOUGHT_NEW, BOUGHT_WORST, HOME, HOME_EMPTY, HOME_WORST, LONG_CHOICE, MILK_CHOICE, NEW_CHOICE, PANTRY, PANTRY_WORST, SHOP, SHOP_EMPTY, SHOP_NOT_YET, SHOP_WORST } from "./fixtures";
 
 const OUT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../docs/ui-shots");
 const SIZES = { "390": { width: 390, height: 844 }, "1440": { width: 1440, height: 900 } };
@@ -50,6 +50,20 @@ export const SCREENS: Screen[] = [
   { name: "shopping-no-check-yet", url: "/shopping", api: { ...SIGNED_IN, "GET /api/shopping": jsonReply(SHOP_NOT_YET) } },
   { name: "shopping-worst", url: "/shopping", api: { ...SIGNED_IN, "GET /api/shopping": jsonReply(SHOP_WORST) } },
   { name: "shopping-waking", url: "/shopping", api: { ...SIGNED_IN, "GET /api/shopping": htmlReply(200) }, wait: 3800 },
+  { name: "data", url: "/data", api: { ...SIGNED_IN, "GET /api/purchases": jsonReply(DATA_PURCHASES), "GET /api/checks": jsonReply(DATA_CHECKS) } },
+  { name: "data-checks", url: "/data", api: { ...SIGNED_IN, "GET /api/purchases": jsonReply(DATA_PURCHASES), "GET /api/checks": jsonReply(DATA_CHECKS) },
+    open: async (page) => { await page.getByRole("tab", { name: "Pantry checks" }).click(); } },
+  { name: "data-change", url: "/data", api: { ...SIGNED_IN, "GET /api/purchases": jsonReply(DATA_PURCHASES), "GET /api/checks": jsonReply(DATA_CHECKS) },
+    open: async (page) => { await page.getByRole("button", { name: /^Change Milk/ }).click(); } },
+  { name: "data-undo", url: "/data", api: { ...SIGNED_IN, "GET /api/purchases": jsonReply(DATA_PURCHASES), "GET /api/checks": jsonReply(DATA_CHECKS), "DELETE /api/purchases/2": (route) => route.fulfill({ status: 204 }) },
+    open: async (page) => { await page.getByRole("button", { name: /^Delete Milk/ }).click(); } },
+  { name: "data-files", url: "/data", api: { ...SIGNED_IN, "GET /api/purchases": jsonReply(DATA_PURCHASES), "GET /api/checks": jsonReply(DATA_CHECKS) },
+    open: async (page) => { await page.getByRole("tab", { name: "Files" }).click(); } },
+  { name: "data-first-run", url: "/data", api: { ...SIGNED_IN, "GET /api/purchases": jsonReply([]), "GET /api/checks": jsonReply([]) } },
+  { name: "data-worst", url: "/data", api: { ...SIGNED_IN, "GET /api/purchases": jsonReply(DATA_WORST), "GET /api/checks": jsonReply([]), "DELETE /api/purchases/2": (route) => route.fulfill({ status: 204 }) },
+    open: async (page) => { await page.getByRole("button", { name: /^Change Organic/ }).click(); await page.getByRole("button", { name: /^Delete Supercali/ }).click(); } },
+  { name: "data-error", url: "/data", api: { ...SIGNED_IN, "GET /api/purchases": jsonReply({ detail: "server_error" }, 500), "GET /api/checks": jsonReply([]) } },
+  { name: "data-waking", url: "/data", api: { ...SIGNED_IN, "GET /api/purchases": htmlReply(200), "GET /api/checks": htmlReply(200) }, wait: 3800 },
   { name: "more", url: "/", api: SIGNED_IN, open: async (page) => { await page.getByRole("button", { name: "More" }).click(); } },
   { name: "home-hindi", url: "/", api: { ...SIGNED_IN, "GET /api/home": jsonReply(HOME) }, lang: "hi" },
   { name: "more-tamil", url: "/", api: SIGNED_IN, lang: "ta", open: async (page) => { await page.getByRole("button", { name: "மேலும்" }).click(); } },

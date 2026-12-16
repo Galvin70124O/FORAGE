@@ -106,3 +106,19 @@ export const SHOP_WORST = {
   ],
   enough: Array.from({ length: 12 }, (_, i) => ({ food: `Enough food ${i + 1}`, category: "Grains" })),
 };
+
+// ---- My data --------------------------------------------------------------------------------------------------
+export const DATA_PURCHASES = [
+  { id: 3, date: "2026-12-12", food: "Rice", category: "Grains", quantity: 5, unit: "kg", total_price: 300, shelf_life_days: 180 },
+  { id: 2, date: "2026-12-10", food: "Milk", category: "Dairy", quantity: 2, unit: "L", total_price: 120, shelf_life_days: 5 },
+  { id: 1, date: "2026-12-01", food: "Onion", category: "Vegetables", quantity: 2, unit: "kg", total_price: null, shelf_life_days: 14 },
+];
+export const DATA_CHECKS = [
+  { id: 8, date: "2026-12-14", food: "Milk", category: "Dairy", unit: "L", remaining: 1.5, wasted: 0.5, shelf_life_days: 5 },
+  { id: 7, date: "2026-12-07", food: "Rice", category: "Grains", unit: "kg", remaining: 4, wasted: 0, shelf_life_days: 180 },
+];
+export const DATA_WORST = Array.from({ length: 60 }, (_, i) => ({
+  id: i + 1, date: i < 3 ? "2026-12-14" : `2026-11-${String((i % 28) + 1).padStart(2, "0")}`, // the long names are the newest: first on screen
+  food: i === 0 ? "Organic cold-pressed extra virgin coconut oil from a small family farm in Kerala" : i === 1 ? "Supercalifragilisticexpialidociouslongunbrokenfoodname" : i === 2 ? "Jo" : `Food number ${i + 1}`,
+  category: "Grains", quantity: i === 0 ? 12676.5 : 1 + i, unit: i === 1 ? "pieces of something unusually long" : "kg", total_price: i === 0 ? 9_999_999 : i % 5 === 0 ? null : 10 * i, shelf_life_days: 30,
+}));

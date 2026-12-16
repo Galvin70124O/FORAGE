@@ -145,6 +145,77 @@ export interface paths {
         patch: operations["change_check_api_checks__row_id__patch"];
         trace?: never;
     };
+    "/api/data/checks.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Checks */
+        get: operations["export_checks_api_data_checks_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import File */
+        post: operations["import_file_api_data_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data/purchases.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Purchases */
+        get: operations["export_purchases_api_data_purchases_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore
+         * @description Put back rows the person just deleted. A purchase needs a quantity and a check needs a remaining amount.
+         */
+        post: operations["restore_api_data_restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/foods": {
         parameters: {
             query?: never;
@@ -453,6 +524,42 @@ export interface components {
             /** Use First */
             use_first: components["schemas"]["UseFirstItem"][];
         };
+        /** ImportBody */
+        ImportBody: {
+            /**
+             * Commit
+             * @default false
+             */
+            commit: boolean;
+            /** Csv */
+            csv: string;
+        };
+        /** ImportReport */
+        ImportReport: {
+            /** Added */
+            added?: number | null;
+            /** Duplicates */
+            duplicates: number;
+            /** Invalid */
+            invalid: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "purchases" | "checks";
+            /** Missing */
+            missing: number;
+            /** Sample */
+            sample: {
+                [key: string]: unknown;
+            }[];
+            /** Skipped */
+            skipped?: number | null;
+            /** Unified */
+            unified: number;
+            /** Valid */
+            valid: number;
+        };
         /** Item */
         Item: {
             /** Category */
@@ -628,6 +735,45 @@ export interface components {
             amount: string;
             /** Food */
             food: string;
+        };
+        /** RestoreBody */
+        RestoreBody: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "purchases" | "checks";
+            /** Rows */
+            rows: components["schemas"]["RestoreRow"][];
+        };
+        /**
+         * RestoreRow
+         * @description A row as GET /api/purchases or /api/checks gave it (id and category are accepted and not needed).
+         */
+        RestoreRow: {
+            /** Category */
+            category?: string | null;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Food */
+            food: string;
+            /** Id */
+            id?: number | null;
+            /** Quantity */
+            quantity?: number | null;
+            /** Remaining */
+            remaining?: number | null;
+            /** Shelf Life Days */
+            shelf_life_days?: number | null;
+            /** Total Price */
+            total_price?: number | null;
+            /** Unit */
+            unit?: string | null;
+            /** Wasted */
+            wasted?: number | null;
         };
         /** ShoppingList */
         ShoppingList: {
@@ -947,6 +1093,114 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_checks_api_data_checks_csv_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    import_file_api_data_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_purchases_api_data_purchases_csv_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    restore_api_data_restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RestoreBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
             };
             /** @description Validation Error */
             422: {
