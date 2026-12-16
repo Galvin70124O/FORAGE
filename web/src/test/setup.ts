@@ -2,10 +2,12 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { afterEach } from "vitest";
+import { setLang } from "../i18n";
 
 if (typeof window !== "undefined") {
-  afterEach(() => {
+  afterEach(async () => {
     cleanup();
+    await setLang("en"); // the words are module state: every test starts in English
     window.localStorage.clear();
     window.history.replaceState({}, "", "/");
     delete document.documentElement.dataset.theme;

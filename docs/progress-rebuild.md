@@ -34,8 +34,8 @@ Rules: failing test first, then the code, then the whole suite, a secret scan an
 |---|---|---|---|
 | 2.1 Vite + React + TS, tokens, contrast test, `/check`, generated API types | 427e8b1 | pytest 553 passed; web 65 passed; build | none |
 | 2.2 app shell, "Waking up", sign-in and not-allowed screens | 8c95f57 | pytest 553 passed; web 100 passed; e2e 9 passed; build; light/dark 390/1440 shots in `docs/ui-shots/` | the per-screen "Waking up" check comes with each screen (2.5 on); the e2e test was written after the code, the logic under it (`outcome`, `resource`) was red first |
-| 2.3 PWA manifest and shell-only service worker, offline state | (this commit) | pytest 553 passed; web 122 passed; e2e 11 passed (Chrome installability errors empty; offline reload shows "No connection" and recovers); build | installability checked in Playwright's incognito-like context (that one error filtered); not tried on a real phone or on Vercel; built files are kept from the second visit on (first-visit offline not covered) |
-| 2.4 EN/HI/TA from `src/i18n.py`, `PUT /api/settings/lang` | | | |
+| 2.3 PWA manifest and shell-only service worker, offline state | 8ec4297 | pytest 553 passed; web 122 passed; e2e 11 passed (Chrome installability errors empty; offline reload shows "No connection" and recovers); build | installability checked in Playwright's incognito-like context (that one error filtered); not tried on a real phone or on Vercel; built files are kept from the second visit on (first-visit offline not covered) |
+| 2.4 EN/HI/TA from `src/i18n.py`, `GET /api/settings`, `PUT /api/settings/lang` | (this commit) | pytest 566 passed; web 138 passed; e2e 13 passed (Tamil chosen, kept after reload, Noto Sans Tamil loaded; Hindi in Devanagari type); build; EN/HI/TA shots in `docs/ui-shots/` | Hindi and Tamil text is mine, unread by a speaker: the owner should read it; the first language-adoption bug (startup wrote "en" as a choice) was caught by a new test and fixed |
 
 ## Evidence (RED then GREEN per step)
 

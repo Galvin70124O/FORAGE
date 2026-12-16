@@ -4,6 +4,9 @@ import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
+import hi from "./i18n/hi.json";
+import ta from "./i18n/ta.json";
+import { setLang } from "./i18n";
 import { ANA, html, json, mockApi, noContent } from "./test/mockApi";
 import { setMedia } from "./test/setup";
 
@@ -212,5 +215,60 @@ describe("offline", () => {
     vi.stubGlobal("navigator", { onLine: true });
     await act(async () => { window.dispatchEvent(new Event("online")); });
     expect(await screen.findByRole("heading", { level: 1, name: "Home" })).toBeInTheDocument();
+  });
+});
+
+describe("language (BUILD_PLAN 2.4)", () => {
+  const withApi = (extra = {}) =>
+    mockApi({ "GET /api/me": json(ANA), "GET /api/settings": json({ lang: "ta" }), "PUT /api/settings/lang": noContent(), ...extra });
+
+  it("takes the saved language on a device that has not chosen one yet", async () => {
+    withApi();
+    render(<App />);
+    expect(await screen.findByRole("heading", { level: 1, name: ta.title_home })).toBeInTheDocument();
+    expect(window.localStorage.getItem("forage-lang")).toBe("ta");
+  });
+
+  it("keeps this device's own choice and never asks the server", async () => {
+    const { seen } = withApi();
+    await setLang("hi");
+    render(<App />);
+    expect(await screen.findByRole("heading", { level: 1, name: hi.title_home })).toBeInTheDocument();
+    expect(seen.some((call) => call.path === "/api/settings")).toBe(false);
+  });
+
+  it("is chosen in More: the words change at once and the choice is saved with PUT", async () => {
+    const { seen } = withApi({ "GET /api/settings": json({ lang: "en" }) });
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "More" }));
+    const dialog = screen.getByRole("dialog", { name: "More" });
+    const choices = within(dialog).getAllByRole("button", { pressed: false });
+    expect(within(dialog).getByRole("button", { name: "English", pressed: true })).toBeInTheDocument();
+    expect(choices.map((choice) => choice.textContent)).toEqual(expect.arrayContaining(["हिन्दी", "தமிழ்"]));
+    await user.click(within(dialog).getByRole("button", { name: "தமிழ்" }));
+    expect(await screen.findByRole("dialog", { name: ta.more_title })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: ta.title_home })).toBeInTheDocument();
+    expect(seen).toContainEqual({ method: "PUT", path: "/api/settings/lang", body: { lang: "ta" } });
+    expect(document.documentElement.lang).toBe("ta");
+  });
+
+  it("still changes the words when the server cannot save the choice", async () => {
+    withApi({ "GET /api/settings": json({ lang: "en" }), "PUT /api/settings/lang": json({ detail: "server_error" }, 500) });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "More" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "हिन्दी" }));
+    expect(await screen.findByRole("heading", { level: 1, name: hi.title_home })).toBeInTheDocument();
+    await vi.waitFor(() => expect(warn).toHaveBeenCalled()); // not silent: the failure is logged
+    warn.mockRestore();
+  });
+
+  it("shows the sign-in screen in the device's language too", async () => {
+    mockApi({ "GET /api/me": json({ detail: "not_signed_in" }, 401) });
+    await setLang("ta");
+    render(<App />);
+    expect(await screen.findByRole("heading", { level: 1, name: ta.signin_title })).toBeInTheDocument();
   });
 });

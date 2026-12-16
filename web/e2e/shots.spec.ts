@@ -8,7 +8,7 @@ import { ANA, fakeApi, htmlReply, jsonReply, type Handler } from "./api";
 const OUT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../docs/ui-shots");
 const SIZES = { "390": { width: 390, height: 844 }, "1440": { width: 1440, height: 900 } };
 
-interface Screen { name: string; url: string; api: Record<string, Handler>; open?: (page: import("@playwright/test").Page) => Promise<void>; wait?: number }
+interface Screen { name: string; url: string; api: Record<string, Handler>; open?: (page: import("@playwright/test").Page) => Promise<void>; wait?: number; lang?: string }
 
 const SIGNED_IN = { "GET /api/me": jsonReply(ANA) };
 export const SCREENS: Screen[] = [
@@ -17,6 +17,9 @@ export const SCREENS: Screen[] = [
   { name: "waking", url: "/", api: { "GET /api/me": htmlReply(200) }, wait: 3500 },
   { name: "home", url: "/", api: SIGNED_IN },
   { name: "more", url: "/", api: SIGNED_IN, open: async (page) => { await page.getByRole("button", { name: "More" }).click(); } },
+  { name: "home-hindi", url: "/", api: SIGNED_IN, lang: "hi" },
+  { name: "more-tamil", url: "/", api: SIGNED_IN, lang: "ta", open: async (page) => { await page.getByRole("button", { name: "மேலும்" }).click(); } },
+  { name: "signin-tamil", url: "/", api: { "GET /api/me": jsonReply({ detail: "not_signed_in" }, 401) }, lang: "ta" },
 ];
 
 for (const screen of SCREENS) {
@@ -25,6 +28,7 @@ for (const screen of SCREENS) {
       test(`@shots ${screen.name} ${theme} ${size}`, async ({ page }) => {
         await page.setViewportSize(viewport);
         await page.addInitScript((value) => window.localStorage.setItem("forage-theme", value), theme);
+        if (screen.lang) await page.addInitScript((value) => window.localStorage.setItem("forage-lang", value), screen.lang);
         await fakeApi(page, screen.api);
         await page.goto(screen.url);
         await page.waitForTimeout(screen.wait ?? 500);

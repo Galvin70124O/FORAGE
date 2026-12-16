@@ -5,9 +5,9 @@ import { t } from "../i18n";
 export const SIGN_IN_PROBLEMS = ["not_allowed", "unverified", "failed"] as const;
 export type SignInProblem = (typeof SIGN_IN_PROBLEMS)[number];
 
-const WORDS: Record<SignInProblem, { title: "not_allowed_title" | "unverified_title" | "failed_title";
-  body: "not_allowed_body" | "unverified_body" | "failed_body" }> = {
-  not_allowed: { title: "not_allowed_title", body: "not_allowed_body" },
+const WORDS: Record<SignInProblem, { title: "app_not_allowed_title" | "unverified_title" | "failed_title";
+  body: "app_not_allowed_body" | "unverified_body" | "failed_body" }> = {
+  not_allowed: { title: "app_not_allowed_title", body: "app_not_allowed_body" },
   unverified: { title: "unverified_title", body: "unverified_body" },
   failed: { title: "failed_title", body: "failed_body" },
 };

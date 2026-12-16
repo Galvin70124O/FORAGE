@@ -1,9 +1,10 @@
 // Who is signed in. /api/me decides what the whole app shows: the sign-in screen, the not-allowed screen or the app.
-import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { call } from "./api/outcome";
 import { useResource } from "./api/resource";
 import { Fullscreen, FullscreenWaiting } from "./components/Fullscreen";
 import { NotAllowed, SIGN_IN_PROBLEMS, type SignInProblem } from "./screens/NotAllowed";
+import { hasChosenLang, setLang, type Lang } from "./i18n";
 import { SignIn } from "./screens/SignIn";
 
 export interface Person { email: string; name: string | null }
@@ -22,6 +23,15 @@ function problemFromUrl(): SignInProblem | null {
   return SIGN_IN_PROBLEMS.find((problem) => problem === asked) ?? null;
 }
 
+/** A device that has no language yet takes the one saved on the account (set on another device or in the old app). */
+function AdoptSavedLanguage() {
+  const { status } = useResource<{ lang: Lang }>("/api/settings");
+  useEffect(() => {
+    if (status.state === "ok") void setLang(status.data.lang);
+  }, [status]);
+  return null;
+}
+
 export function SessionProvider({ children }: { children: ReactNode }) {
   const me = useResource<Person>("/api/me");
   const [expired, setExpired] = useState(false);
@@ -37,7 +47,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return problem && !expired ? <NotAllowed problem={problem} /> : <SignIn />;
   }
   if (status.state === "ok") {
-    return <SessionContext.Provider value={{ person: status.data, signOut, expire }}>{children}</SessionContext.Provider>;
+    return (
+      <SessionContext.Provider value={{ person: status.data, signOut, expire }}>
+        {!hasChosenLang() && <AdoptSavedLanguage />}
+        {children}
+      </SessionContext.Provider>
+    );
   }
   return (
     <Fullscreen>

@@ -5,6 +5,7 @@ import { MyData } from "./screens/MyData";
 import { NotFound } from "./screens/NotFound";
 import { Pantry } from "./screens/Pantry";
 import { Shopping } from "./screens/Shopping";
+import { useLang } from "./i18n";
 import { useRoute } from "./router";
 import { SessionProvider } from "./session";
 import { Shell } from "./shell/Shell";
@@ -19,6 +20,7 @@ function Screens() {
 }
 
 export default function App() {
+  useLang(); // re-render everything below when the language changes
   return (
     <SessionProvider>
       <Shell><Screens /></Shell>

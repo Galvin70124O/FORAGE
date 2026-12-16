@@ -1,8 +1,11 @@
 import "@fontsource-variable/fraunces";
 import "@fontsource-variable/manrope";
+import "@fontsource-variable/noto-sans-devanagari";
+import "@fontsource-variable/noto-sans-tamil";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
+import { startLang } from "./i18n";
 import { applyTheme, getTheme } from "./theme";
 import "./styles/tokens.css";
 import "./styles/base.css";
@@ -17,8 +20,9 @@ if (import.meta.env.PROD && "serviceWorker" in navigator) {
 }
 const root = document.getElementById("root");
 if (!root) throw new Error("index.html has no #root element");
-createRoot(root).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+void startLang().then(() => // the words are loaded before the first render, so a Tamil reader never sees English flash
+  createRoot(root).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  ));

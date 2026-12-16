@@ -124,3 +124,15 @@
 .skeleton__bar:nth-child(3n + 1) { width: 60%; }
 .skeleton__bar:nth-child(3n + 2) { width: 100%; }
 .skeleton__bar:nth-child(3n) { width: 80%; }
+
+/* ---- Language picker (in the More sheet) ------------------------------------------------------------------- */
+.lang { padding: var(--space-2) 0; } /* the three names say what this is; the group's aria-label says it for a screen reader */
+.lang__choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
+.lang__choice {
+  min-height: 44px; padding: 0 var(--space-2); background: transparent; color: var(--text);
+  border: 1px solid var(--control); border-radius: var(--radius-control); font: 500 16px/24px var(--font-body); cursor: pointer;
+  touch-action: manipulation; user-select: none; -webkit-user-select: none;
+}
+.lang__choice[aria-pressed="true"] { border-color: var(--saffron-text); box-shadow: inset 0 0 0 1px var(--saffron-text); font-weight: 700; }
+.lang__choice:active { background: var(--raised); }
+@media (hover: hover) and (pointer: fine) { .lang__choice:hover { background: var(--raised); } }

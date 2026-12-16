@@ -88,6 +88,25 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "LangChange": {
+        "additionalProperties": false,
+        "properties": {
+          "lang": {
+            "enum": [
+              "en",
+              "hi",
+              "ta"
+            ],
+            "title": "Lang",
+            "type": "string"
+          }
+        },
+        "required": [
+          "lang"
+        ],
+        "title": "LangChange",
+        "type": "object"
+      },
       "NewCheck": {
         "additionalProperties": false,
         "properties": {
@@ -201,6 +220,25 @@
           "quantity"
         ],
         "title": "NewPurchase",
+        "type": "object"
+      },
+      "Preferences": {
+        "additionalProperties": false,
+        "properties": {
+          "lang": {
+            "enum": [
+              "en",
+              "hi",
+              "ta"
+            ],
+            "title": "Lang",
+            "type": "string"
+          }
+        },
+        "required": [
+          "lang"
+        ],
+        "title": "Preferences",
         "type": "object"
       },
       "PurchaseChange": {
@@ -724,6 +762,55 @@
           }
         },
         "summary": "Change Purchase"
+      }
+    },
+    "/api/settings": {
+      "get": {
+        "operationId": "read_settings_api_settings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Preferences"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Read Settings"
+      }
+    },
+    "/api/settings/lang": {
+      "put": {
+        "operationId": "change_language_api_settings_lang_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LangChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change Language"
       }
     }
   }

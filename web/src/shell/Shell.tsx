@@ -36,7 +36,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
   return (
     <div className={wide ? "shell shell--wide" : "shell"}>
-      <a className="skip-link" href="#main">Skip to content</a>
+      <a className="skip-link" href="#main">{t("skip_to_content")}</a>
       {wide && (
         <nav className="rail" aria-label={t("nav_main")}>
           <p className="brand">{t("brand")}</p>

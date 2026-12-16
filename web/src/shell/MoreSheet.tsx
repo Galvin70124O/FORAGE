@@ -3,6 +3,7 @@ import { Database, ExternalLink, LogOut, Moon, Smartphone, Sun, X } from "lucide
 import { useEffect, useRef, useState } from "react";
 import { t } from "../i18n";
 import { Link } from "../router";
+import { LanguagePicker } from "./LanguagePicker";
 import { useSession } from "../session";
 import { getTheme, setTheme, type Theme } from "../theme";
 
@@ -64,8 +65,9 @@ export function MoreSheet({ onClose }: { onClose: () => void }) {
             </details>
           </li>
         </ul>
+        <LanguagePicker />
         <div className="sheet__foot">
-          <p className="hint">{t("signed_in_as", { email: person.email })}</p>
+          <p className="hint">{t("app_signed_in_as", { email: person.email })}</p>
           <button className="button button--secondary" type="button" onClick={() => void signOut()}>
             <LogOut size={20} strokeWidth={1.5} />{t("more_sign_out")}
           </button>
