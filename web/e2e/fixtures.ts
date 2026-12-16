@@ -29,3 +29,40 @@ export const HOME_WORST = {
     { food: "Curd", quantity: 1, unit: "kg", amount: "1 kg", days_left: 6, category: "Dairy", risk_value: null },
   ],
 };
+
+// ---- I bought -------------------------------------------------------------------------------------------------
+export const BOUGHT = {
+  tiles: ["Milk", "Paneer", "Bread", "Eggs", "Rice", "Onion", "Tomato", "Banana", "Curd"], names: ["Quinoa", "Ragi"],
+  repeat_last: { food: "Paneer", amount: "250 g" },
+  repeat_week: [{ food: "Milk", amount: "1 litre" }, { food: "Paneer", amount: "250 g" }, { food: "Bread", amount: "1 loaf" }],
+  recent: [
+    { id: 3, date: "2026-12-12", food: "Paneer", amount: "250 g", price: 80 },
+    { id: 2, date: "2026-12-10", food: "Milk", amount: "1 litre", price: 62 },
+    { id: 1, date: "2026-12-01", food: "Bread", amount: "1 loaf", price: null },
+  ],
+};
+export const BOUGHT_NEW = { tiles: ["Milk", "Bread", "Eggs", "Rice", "Onion", "Tomato", "Potato", "Banana", "Curd"], names: [], repeat_last: null, repeat_week: [], recent: [] };
+export const MILK_CHOICE = {
+  food: "Milk", known: true, unit: "L", category: "Dairy", shelf_life_days: 4, last_price: 60, default_value: 1,
+  presets: [{ label: "½ litre", value: 0.5 }, { label: "1 litre", value: 1 }, { label: "2 litres", value: 2 }, { label: "5 litres", value: 5 }],
+};
+export const BREAD_CHOICE = { ...MILK_CHOICE, food: "Bread", unit: "loaf", category: "Bakery", shelf_life_days: 5, last_price: 45, default_value: 1,
+  presets: [{ label: "1 loaf", value: 1 }, { label: "2 loaves", value: 2 }] };
+export const NEW_CHOICE = { food: "Quinoa", known: false, unit: "kg", category: "Other", shelf_life_days: 7, last_price: null, default_value: null,
+  presets: [{ label: "250 g", value: 0.25 }, { label: "½ kg", value: 0.5 }, { label: "1 kg", value: 1 }, { label: "2 kg", value: 2 }, { label: "5 kg", value: 5 }] };
+
+// break-ui: the longest names the API accepts (120 characters), a price of ₹1,00,00,000, labels that wrap.
+const LONG = "Organic cold-pressed extra virgin coconut oil from a small family farm in Kerala";
+export const BOUGHT_WORST = {
+  tiles: [LONG, "Supercalifragilisticexpialidociouslongunbrokenfoodname", "Jo", "Tomatoes", "Curd", "Ragi", "Eggs", "Milk", "Paneer"],
+  names: Array.from({ length: 200 }, (_, i) => `Food number ${i + 1}`),
+  repeat_last: { food: LONG, amount: "about 1 pieces of something unusually long" },
+  repeat_week: Array.from({ length: 12 }, (_, i) => ({ food: i === 0 ? LONG : `Food ${i}`, amount: "1 litre" })),
+  recent: [
+    { id: 3, date: "2026-02-03", food: LONG, amount: "about 1 pieces of something unusually long", price: 12676500 },
+    { id: 2, date: "2026-12-10", food: "Jo", amount: "1 item", price: null },
+    { id: 1, date: "2026-12-01", food: "Supercalifragilisticexpialidociouslongunbrokenfoodname", amount: "5 kg", price: 0 },
+  ],
+};
+export const LONG_CHOICE = { ...NEW_CHOICE, food: LONG, presets: [
+  { label: "250 g", value: 0.25 }, { label: "½ kg", value: 0.5 }, { label: "1 kg", value: 1 }, { label: "2 kg", value: 2 }, { label: "5 kg", value: 5 }, { label: "10 kg", value: 10 }] };

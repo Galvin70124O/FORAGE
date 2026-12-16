@@ -1,6 +1,57 @@
 {
   "components": {
     "schemas": {
+      "BoughtScreen": {
+        "properties": {
+          "names": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Names",
+            "type": "array"
+          },
+          "recent": {
+            "items": {
+              "$ref": "#/components/schemas/Recent"
+            },
+            "title": "Recent",
+            "type": "array"
+          },
+          "repeat_last": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Repeatable"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "repeat_week": {
+            "items": {
+              "$ref": "#/components/schemas/Repeatable"
+            },
+            "title": "Repeat Week",
+            "type": "array"
+          },
+          "tiles": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tiles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tiles",
+          "names",
+          "repeat_last",
+          "repeat_week",
+          "recent"
+        ],
+        "title": "BoughtScreen",
+        "type": "object"
+      },
       "CheckChange": {
         "additionalProperties": false,
         "properties": {
@@ -73,6 +124,71 @@
           }
         },
         "title": "FoodChange",
+        "type": "object"
+      },
+      "FoodChoice": {
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "default_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Value"
+          },
+          "food": {
+            "title": "Food",
+            "type": "string"
+          },
+          "known": {
+            "title": "Known",
+            "type": "boolean"
+          },
+          "last_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Price"
+          },
+          "presets": {
+            "items": {
+              "$ref": "#/components/schemas/Preset"
+            },
+            "title": "Presets",
+            "type": "array"
+          },
+          "shelf_life_days": {
+            "title": "Shelf Life Days",
+            "type": "integer"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "food",
+          "known",
+          "unit",
+          "category",
+          "shelf_life_days",
+          "presets",
+          "default_value",
+          "last_price"
+        ],
+        "title": "FoodChoice",
         "type": "object"
       },
       "Glance": {
@@ -376,6 +492,24 @@
         "title": "Preferences",
         "type": "object"
       },
+      "Preset": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "label",
+          "value"
+        ],
+        "title": "Preset",
+        "type": "object"
+      },
       "PurchaseChange": {
         "additionalProperties": false,
         "properties": {
@@ -423,6 +557,88 @@
           }
         },
         "title": "PurchaseChange",
+        "type": "object"
+      },
+      "Recent": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "date": {
+            "title": "Date",
+            "type": "string"
+          },
+          "food": {
+            "title": "Food",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          }
+        },
+        "required": [
+          "food",
+          "amount",
+          "id",
+          "date",
+          "price"
+        ],
+        "title": "Recent",
+        "type": "object"
+      },
+      "Repeat": {
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "which": {
+            "enum": [
+              "last",
+              "week"
+            ],
+            "title": "Which",
+            "type": "string"
+          }
+        },
+        "required": [
+          "which",
+          "date"
+        ],
+        "title": "Repeat",
+        "type": "object"
+      },
+      "Repeatable": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "food": {
+            "title": "Food",
+            "type": "string"
+          }
+        },
+        "required": [
+          "food",
+          "amount"
+        ],
+        "title": "Repeatable",
         "type": "object"
       },
       "UseFirstItem": {
@@ -600,6 +816,164 @@
           }
         },
         "summary": "Logout"
+      }
+    },
+    "/api/bought": {
+      "get": {
+        "operationId": "bought_screen_api_bought_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "today",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Today"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "default": "en",
+              "enum": [
+                "en",
+                "hi",
+                "ta"
+              ],
+              "title": "Lang",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoughtScreen"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Bought Screen"
+      }
+    },
+    "/api/bought/food": {
+      "get": {
+        "operationId": "food_choice_api_bought_food_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "maxLength": 120,
+              "minLength": 1,
+              "title": "Name",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "default": "en",
+              "enum": [
+                "en",
+                "hi",
+                "ta"
+              ],
+              "title": "Lang",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoodChoice"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Food Choice"
+      }
+    },
+    "/api/bought/repeat": {
+      "post": {
+        "operationId": "repeat_api_bought_repeat_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Repeat"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Repeat Api Bought Repeat Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Repeat"
       }
     },
     "/api/checks": {

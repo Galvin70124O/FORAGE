@@ -4,7 +4,7 @@ import { test } from "@playwright/test";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { ANA, fakeApi, htmlReply, jsonReply, type Handler } from "./api";
-import { HOME, HOME_EMPTY, HOME_WORST } from "./fixtures";
+import { BOUGHT, BOUGHT_NEW, BOUGHT_WORST, HOME, HOME_EMPTY, HOME_WORST, LONG_CHOICE, MILK_CHOICE, NEW_CHOICE } from "./fixtures";
 
 const OUT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../docs/ui-shots");
 const SIZES = { "390": { width: 390, height: 844 }, "1440": { width: 1440, height: 900 } };
@@ -21,6 +21,18 @@ export const SCREENS: Screen[] = [
   { name: "home-worst", url: "/", api: { ...SIGNED_IN, "GET /api/home": jsonReply(HOME_WORST) }, open: async (page) => { await page.getByRole("button", { name: /Show all/ }).click(); } },
   { name: "home-waking", url: "/", api: { ...SIGNED_IN, "GET /api/home": htmlReply(200) }, wait: 3800 },
   { name: "home-error", url: "/", api: { ...SIGNED_IN, "GET /api/home": jsonReply({ detail: "server_error" }, 500) } },
+  { name: "bought", url: "/bought", api: { ...SIGNED_IN, "GET /api/bought": jsonReply(BOUGHT) } },
+  { name: "bought-first-run", url: "/bought", api: { ...SIGNED_IN, "GET /api/bought": jsonReply(BOUGHT_NEW) } },
+  { name: "bought-amount", url: "/bought", api: { ...SIGNED_IN, "GET /api/bought": jsonReply(BOUGHT), "GET /api/bought/food": jsonReply(MILK_CHOICE) },
+    open: async (page) => { await page.getByRole("button", { name: "Milk" }).click(); await page.getByText("Other amount").click(); } },
+  { name: "bought-new-food", url: "/bought", api: { ...SIGNED_IN, "GET /api/bought": jsonReply(BOUGHT), "GET /api/bought/food": jsonReply(NEW_CHOICE) },
+    open: async (page) => { await page.getByLabel(/Another food/).fill("Quinoa"); await page.getByRole("button", { name: "Use this food" }).click(); } },
+  { name: "bought-repeat-week", url: "/bought", api: { ...SIGNED_IN, "GET /api/bought": jsonReply(BOUGHT) },
+    open: async (page) => { await page.getByRole("button", { name: /Repeat last week/ }).click(); } },
+  { name: "bought-worst", url: "/bought", api: { ...SIGNED_IN, "GET /api/bought": jsonReply(BOUGHT_WORST), "GET /api/bought/food": jsonReply(LONG_CHOICE) } },
+  { name: "bought-worst-form", url: "/bought", api: { ...SIGNED_IN, "GET /api/bought": jsonReply(BOUGHT_WORST), "GET /api/bought/food": jsonReply(LONG_CHOICE) },
+    open: async (page) => { await page.getByRole("button", { name: /^Supercali/ }).click(); } },
+  { name: "bought-waking", url: "/bought", api: { ...SIGNED_IN, "GET /api/bought": htmlReply(200) }, wait: 3800 },
   { name: "more", url: "/", api: SIGNED_IN, open: async (page) => { await page.getByRole("button", { name: "More" }).click(); } },
   { name: "home-hindi", url: "/", api: { ...SIGNED_IN, "GET /api/home": jsonReply(HOME) }, lang: "hi" },
   { name: "more-tamil", url: "/", api: SIGNED_IN, lang: "ta", open: async (page) => { await page.getByRole("button", { name: "மேலும்" }).click(); } },

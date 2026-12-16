@@ -32,7 +32,7 @@ def seed(store, email: str, history: bool) -> None:
 
 @pytest.fixture(autouse=True)
 def fixed_day(monkeypatch):
-    monkeypatch.setattr("api.home.server_today", lambda: TODAY.date())
+    monkeypatch.setattr("api.kitchen.server_today", lambda: TODAY.date())
 
 
 @pytest.fixture

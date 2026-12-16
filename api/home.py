@@ -7,14 +7,12 @@ import datetime as dt
 from typing import Annotated, Literal
 
 import pandas as pd
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Query
 from pydantic import BaseModel
 
-from api.kitchen import Db, User
+from api.kitchen import Db, User, resolve_day
 from home import WASTE_SHOWN_FROM, at_a_glance, basis, check_due_days, use_first
 from kitchen import amount_text, food_category, round_rupees
-
-TODAY_SLACK_DAYS = 2  # the phone's date may differ from the server's (India is ahead of UTC) but not by more
 
 router = APIRouter(prefix="/api")
 
@@ -51,10 +49,6 @@ class HomeFigures(BaseModel):
     glance: Glance | None
 
 
-def server_today() -> dt.date:
-    return dt.date.today()  # a function so a test can fix the day
-
-
 def plain(value):
     """A numpy number as a plain Python one, so it serialises."""
     return value.item() if hasattr(value, "item") else value
@@ -71,10 +65,7 @@ def use_first_item(card: dict, lang: str) -> UseFirstItem:
 @router.get("/home")
 def home_figures(user: User, store: Db, today: Annotated[dt.date | None, Query()] = None,
                  lang: Annotated[Literal["en", "hi", "ta"], Query()] = "en") -> HomeFigures:
-    if today is None:
-        today = server_today()
-    elif abs((today - server_today()).days) > TODAY_SLACK_DAYS:
-        raise HTTPException(status_code=422, detail="bad_day")
+    today = resolve_day(today)
     buys, checks = store.purchases(user.user_id), store.checks(user.user_id)
     if buys.empty:
         return HomeFigures(empty=True, check_due_days=None, use_first=[], glance=None)

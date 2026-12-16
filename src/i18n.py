@@ -195,6 +195,8 @@ STRINGS: dict[str, dict[str, str]] = {
     "search_food": {"en": "Another food (search, or type a new one)", "hi": "कोई और चीज़ (खोजें या नई लिखें)",
                     "ta": "வேறு பொருள் (தேடுங்கள் அல்லது புதியதை எழுதுங்கள்)"},
     "search_placeholder": {"en": "e.g. Paneer", "hi": "जैसे Paneer", "ta": "உதா. Paneer"},
+    "use_food": {"en": "Use this food", "hi": "यह चीज़ चुनें", "ta": "இந்தப் பொருளைத் தேர்ந்தெடு"},
+    "future_date": {"en": "That day has not come yet.", "hi": "वह तारीख अभी नहीं आई।", "ta": "அந்தத் தேதி இன்னும் வரவில்லை."},
     "how_much": {"en": "How much?", "hi": "कितना?", "ta": "எவ்வளவு?"},
     "other_amount": {"en": "Other amount", "hi": "दूसरी मात्रा", "ta": "வேறு அளவு"},
     "amount": {"en": "Amount", "hi": "मात्रा", "ta": "அளவு"},

@@ -58,6 +58,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bought": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bought Screen */
+        get: operations["bought_screen_api_bought_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bought/food": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Food Choice */
+        get: operations["food_choice_api_bought_food_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bought/repeat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Repeat */
+        post: operations["repeat_api_bought_repeat_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/checks": {
         parameters: {
             query?: never;
@@ -256,6 +307,18 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** BoughtScreen */
+        BoughtScreen: {
+            /** Names */
+            names: string[];
+            /** Recent */
+            recent: components["schemas"]["Recent"][];
+            repeat_last: components["schemas"]["Repeatable"] | null;
+            /** Repeat Week */
+            repeat_week: components["schemas"]["Repeatable"][];
+            /** Tiles */
+            tiles: string[];
+        };
         /** CheckChange */
         CheckChange: {
             /**
@@ -278,6 +341,25 @@ export interface components {
             shelf_life_days?: number | null;
             /** Unit */
             unit?: string | null;
+        };
+        /** FoodChoice */
+        FoodChoice: {
+            /** Category */
+            category: string;
+            /** Default Value */
+            default_value: number | null;
+            /** Food */
+            food: string;
+            /** Known */
+            known: boolean;
+            /** Last Price */
+            last_price: number | null;
+            /** Presets */
+            presets: components["schemas"]["Preset"][];
+            /** Shelf Life Days */
+            shelf_life_days: number;
+            /** Unit */
+            unit: string;
         };
         /** Glance */
         Glance: {
@@ -373,6 +455,13 @@ export interface components {
              */
             lang: "en" | "hi" | "ta";
         };
+        /** Preset */
+        Preset: {
+            /** Label */
+            label: string;
+            /** Value */
+            value: number;
+        };
         /** PurchaseChange */
         PurchaseChange: {
             /**
@@ -388,6 +477,39 @@ export interface components {
             total_price?: number | null;
             /** Unit */
             unit?: string | null;
+        };
+        /** Recent */
+        Recent: {
+            /** Amount */
+            amount: string;
+            /** Date */
+            date: string;
+            /** Food */
+            food: string;
+            /** Id */
+            id: number;
+            /** Price */
+            price: number | null;
+        };
+        /** Repeat */
+        Repeat: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Which
+             * @enum {string}
+             */
+            which: "last" | "week";
+        };
+        /** Repeatable */
+        Repeatable: {
+            /** Amount */
+            amount: string;
+            /** Food */
+            food: string;
         };
         /** UseFirstItem */
         UseFirstItem: {
@@ -483,6 +605,105 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    bought_screen_api_bought_get: {
+        parameters: {
+            query?: {
+                today?: string | null;
+                lang?: "en" | "hi" | "ta";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoughtScreen"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    food_choice_api_bought_food_get: {
+        parameters: {
+            query: {
+                name: string;
+                lang?: "en" | "hi" | "ta";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoodChoice"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    repeat_api_bought_repeat_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Repeat"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };
