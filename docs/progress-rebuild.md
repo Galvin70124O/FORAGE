@@ -1,3 +1,33 @@
+# Summary of the unattended run (17 Dec 2026)
+
+Branch `feature/forage-frontend`, 12 commits ahead of `main`, nothing pushed. When you are back: `git push -u origin feature/forage-frontend`.
+
+**Committed:** 2.1 to 2.9 and 5.1 (hashes in the Phase 2 table below), plus one audit fix. Last gate on the final tree: `pytest -m "not postgres"` 642 passed; web unit tests 230 passed; browser tests 83 passed; build clean.
+
+**Blocked:** nothing. The git guard never refused a commit, so `docs/BLOCKED.md` does not exist.
+
+**Not started, as told:** Phase 3 (bill reader), Phase 4 (delete all and delete account), Phase 7 (security), and the rest of Phase 5 (5.2 phone feel, 5.3 accessibility, 5.4 reviewers). Phase 6 (Insights) is also untouched.
+
+**Final checks run in this session**
+- ai-code-auditor: `npm audit` found 0 vulnerabilities; no secrets in the branch; every new route needs a signed-in person and the `X-Forage` header. One real finding, fixed (a CSV download could carry spreadsheet formulas, commit 04ad377). `pip-audit` is not installed, so the Python dependencies were not audited.
+- reality-checker: ran the built app in real Chrome against the real API (not mocks) on a throwaway local store. Sign-out, sign-in, Home, logging a purchase, a pantry check, the shopping list, My data (delete then Undo, still there after a reload; change a quantity; the same CSV uploaded twice added nothing the second time; download), Hindi saved on the server and applied after clearing the device, and sign-out again. No console errors and no unexpected 4xx or 5xx. Verdict: **NEEDS WORK before real use, rating B-**, for the reasons under "Not verified".
+
+**Needs your decision**
+1. Push the branch and open a PR, or look at the screenshots first (`docs/ui-shots/`, git-ignored, 390 and 1440 px, light and dark).
+2. Hindi and Tamil text was written by me and has not been read by a speaker.
+3. The PWA icons are placeholders.
+4. Home dropped the Streamlit quick-action cards; amount labels such as "½ litre" stay English (decision 25).
+5. My data leaves out the Foods editor, blank CSV templates and editing a row's date or unit (decision 35).
+6. The Streamlit My data export has the same spreadsheet-formula problem; I did not touch it (decision 47).
+
+**Not verified**
+- Anything on Vercel or Render after these commits: the `vercel.json` build override, the SPA fallback and the `/api` rewrite are tested only by simulation.
+- Real Google sign-in (I used a throwaway login shortcut), a real phone, installing the PWA on an iPhone, and the real cold-start numbers (still blank in the table above).
+- Keyboard-only use and a screen reader (5.3); `axe` was not run.
+- `/impeccable hooks on` wrote its config but reported no provider folder to repair, so the hook may not be running.
+- Two odd things I could not explain: Vitest sometimes fails the first run after a new test file is added (the next run passes, decision 34), and an effect written as `useEffect(() => window.scrollTo(0, 0), [x])` crashed Chrome but not jsdom (decision 27).
+- Model: the session reported itself as Sonnet 5.5; I could not check the effort level.
+
 # Rebuild progress: phases 0 and 1 (branch feature/forage-rebuild)
 
 Rules: failing test first, then the code, then the whole suite. Nothing committed until the owner has seen `git diff --cached`. Stop at 1.7.
@@ -42,7 +72,7 @@ Rules: failing test first, then the code, then the whole suite, a secret scan an
 | 2.8 Shopping: this week's list, tick off, clear ticked, copy, WhatsApp (`GET /api/shopping`) | 06a4dab | pytest 618 passed; web 207 passed; e2e 28 passed (ticked items clear and survive a reload; the WhatsApp link carries exactly the list on screen; worst-case data at 320 and 390 px); build; light/dark 390/1440 shots in `docs/ui-shots/` | ticks live on this device for the day (decision 32); the page text of Streamlit's copy button is replaced by a Copy list button; not tried on a real phone or in the WhatsApp app
 | 2.9 My data: purchases and pantry checks newest first, Change (quantity and price, or left and thrown away), Delete with a 10-second Undo, CSV download and upload with a preview (`GET /api/data/purchases.csv`, `GET /api/data/checks.csv`, `POST /api/data/import`, `POST /api/data/restore`) | 400f1cd | pytest 641 passed, 5 deselected; web 230 passed; e2e 32 passed (a delete comes back with Undo; the same file imported twice adds nothing the second time; worst-case rows at 320 and 390 px: no side scroll, no spill, 44 px targets, the Undo bar on screen); build clean; shots viewed (data, checks, change, undo, files, first run, worst; dark and light; 390 and 1440). Also fixed: `Store.import_purchases` crashed on a CSV with no shelf_life_days column (NaN passed to `int()`); the Streamlit page had the same crash. Skipped: editing foods, blank CSV templates, editing a row's date or unit (see decisions 35 to 38). |
 | 5.1 States for every screen that loads data: loading (flat bars), waking up, still asleep, no connection, error (Retry), plus the first-run empty states already built. `e2e/states.ts` is one table that feeds the assertions and the screenshots; the temporary `stub_body` string is gone | 59d6f7f | pytest 641 passed, 5 deselected; web 230 passed; e2e 83 passed (5 screens x 5 states x 320 and 390 px: the heading and navigation stay, the block says what is happening, no side scroll, Retry targets 44 px; Retry on an error loads the screen); 100 state shots viewed in part (home asleep, data offline, pantry loading, bought error, shopping waking; dark and light; 390 and 1440). Not done: "when the data was last good" shows only after a refresh that failed, not on a first load (nothing was ever good); no per-block errors, the screens load one resource each (decisions 43 to 45). |
-| Audit fix (ai-code-auditor): CSV download no longer hands a spreadsheet a formula (a food named `=HYPERLINK(...)` is written with a leading quote); found by running it, regression test `test_an_export_never_hands_a_spreadsheet_a_formula` | (this commit) | pytest 642 passed, 5 deselected |
+| Audit fix (ai-code-auditor): CSV download no longer hands a spreadsheet a formula (a food named `=HYPERLINK(...)` is written with a leading quote); found by running it, regression test `test_an_export_never_hands_a_spreadsheet_a_formula` | 04ad377 | pytest 642 passed, 5 deselected |
 
 ## Evidence (RED then GREEN per step)
 
