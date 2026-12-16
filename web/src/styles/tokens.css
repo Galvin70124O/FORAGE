@@ -1,0 +1,65 @@
+/* Design tokens from DESIGN.md §2. Dark is the default; light is chosen by the person (data-theme="light").
+   tokens.test.ts checks every text pair reaches 4.5:1 and every control, focus and chart mark 3:1. */
+:root {
+  color-scheme: dark;
+  --bg: #1A1410;
+  --surface: #231B15;
+  --raised: #2E241C;
+  --border: #3D3126;
+  --control: #8A7660;
+  --text: #F2E8D5;
+  --muted: #B8A992;
+  --saffron: #E8A33D;
+  --on-saffron: #1A1410;
+  --saffron-text: #E8A33D;
+  --chili: #A8321C;
+  --on-chili: #F2E8D5;
+  --chili-text: #E8705A;
+  --chili-tint: #3A1F17;
+  --sage: #8FA37A;
+  --sage-tint: #252A1C;
+  --focus: #E8A33D;
+  --chart-main: #E8A33D;
+  --chart-neutral: #7A6650;
+  --grid: #3D3126;
+  --float-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+
+  /* Space (4px base), shape and type */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --radius-card: 2px;
+  --radius-control: 0;
+  --font-display: "Fraunces Variable", "Noto Sans Devanagari", "Noto Sans Tamil", Georgia, serif;
+  --font-body: "Manrope Variable", "Noto Sans Devanagari", "Noto Sans Tamil", system-ui, sans-serif;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #F6EFE2;
+  --surface: #FFFBF3;
+  --raised: #EFE6D6;
+  --border: #E2D5C1;
+  --control: #8C7861;
+  --text: #2A1F17;
+  --muted: #6B5A48;
+  --saffron: #E8A33D;
+  --on-saffron: #2A1F17;
+  --saffron-text: #8A5300;
+  --chili: #A8321C;
+  --on-chili: #FFFBF3;
+  --chili-text: #A8321C;
+  --chili-tint: #F8E1D9;
+  --sage: #4F6339;
+  --sage-tint: #E4EBD9;
+  --focus: #8A5300;
+  --chart-main: #8A5300;
+  --chart-neutral: #8C7861;
+  --grid: #E2D5C1;
+  --float-shadow: 0 8px 24px rgb(42 31 23 / 0.12);
+}

@@ -1,0 +1,22 @@
+/* Page-level defaults from DESIGN.md §3 to §5. Components bring their own styles. */
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 500 16px/24px var(--font-body);
+  font-variant-numeric: tabular-nums;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1, h2 { font-family: var(--font-display); font-weight: 600; margin: 0; }
+h1 { font-size: 24px; line-height: 30px; letter-spacing: -0.01em; }
+h2 { font-size: 20px; line-height: 26px; }
+@media (min-width: 900px) { h1 { font-size: 28px; line-height: 34px; } }
+
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

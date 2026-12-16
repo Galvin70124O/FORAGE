@@ -50,3 +50,7 @@ before-after/
 # Review screenshots and any secrets file anywhere
 review-shots/
 secrets.toml
+
+# Front end (web/): dependencies and build output
+node_modules/
+web/dist/

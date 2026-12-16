@@ -2,82 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FORAGE API check</title>
-<!-- Placeholder for BUILD_PLAN 1.7: proves sign-in and /api through the Vercel rewrite and shows timings.
-     The real app replaces this page in Phase 2. -->
-<style>
-  :root { color-scheme: dark; --bg: #1A1410; --surface: #231B15; --text: #F2E8D5; --muted: #B8A992;
-          --primary: #E8A33D; --on-primary: #1A1410; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
-  main { max-width: 34rem; margin: 0 auto; padding: 32px 20px; }
-  h1 { font-size: 1.75rem; line-height: 1.15; margin: 0 0 8px; }
-  p { margin: 0 0 16px; }
-  .muted { color: var(--muted); }
-  .actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 24px 0; }
-  .button { display: inline-block; min-height: 44px; padding: 10px 18px; border: 0; border-radius: 0;
-            font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
-  .primary { background: var(--primary); color: var(--on-primary); }
-  .secondary { background: var(--surface); color: var(--text); }
-  .button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
-  table { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: 2px; }
-  th, td { text-align: left; padding: 10px 12px; vertical-align: top; }
-  td { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-  #notice:empty { display: none; }
-  #notice { background: var(--surface); padding: 12px; border-radius: 2px; }
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1A1410">
+<title>FORAGE</title>
 </head>
 <body>
-<main>
-  <h1>FORAGE API check</h1>
-  <p class="muted">A test page for the new API. It times each call; the first one after 15 idle minutes shows the cold start.</p>
-  <p id="notice" role="status"></p>
-  <div class="actions">
-    <a class="button primary" href="/api/auth/login">Sign in with Google</a>
-    <button class="button secondary" id="again" type="button">Time again</button>
-    <button class="button secondary" id="out" type="button">Sign out</button>
-  </div>
-  <table>
-    <thead><tr><th scope="col">Call</th><th scope="col">Result</th><th scope="col">Time</th></tr></thead>
-    <tbody id="results"></tbody>
-  </table>
-</main>
-<script>
-  const SIGN_IN_MESSAGES = {
-    failed: "Sign-in did not finish. Try again.",
-    unverified: "Google has not verified this account's email address.",
-    not_allowed: "This Google account is not on the FORAGE allowlist.",
-  };
-  const outcome = new URLSearchParams(location.search).get("signin");
-  if (outcome in SIGN_IN_MESSAGES) document.getElementById("notice").textContent = SIGN_IN_MESSAGES[outcome];
-
-  async function timed(path) {
-    const started = performance.now();
-    try {
-      const response = await fetch(path, { cache: "no-store" });
-      const body = await response.text();
-      return { result: `${response.status} ${body.slice(0, 120)}`, ms: Math.round(performance.now() - started) };
-    } catch (error) {
-      return { result: `no answer (${error.message})`, ms: Math.round(performance.now() - started) };
-    }
-  }
-
-  async function run() {
-    const rows = document.getElementById("results");
-    rows.replaceChildren();
-    for (const path of ["/api/health", "/api/me"]) {
-      const { result, ms } = await timed(path);
-      const row = rows.insertRow();
-      for (const text of [path, result, `${ms} ms`]) row.insertCell().textContent = text;
-    }
-  }
-
-  document.getElementById("again").addEventListener("click", run);
-  document.getElementById("out").addEventListener("click", async () => {
-    await fetch("/api/auth/logout", { method: "POST", headers: { "X-Forage": "1" } });
-    run();
-  });
-  run();
-</script>
+<div id="root"></div>
+<script type="module" src="/src/main.tsx"></script>
 </body>
 </html>
