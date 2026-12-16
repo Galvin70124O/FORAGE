@@ -1,6 +1,6 @@
 # Summary of the unattended run (17 Dec 2026)
 
-Branch `feature/forage-frontend`, 12 commits ahead of `main`, nothing pushed. When you are back: `git push -u origin feature/forage-frontend`.
+Branch `feature/forage-frontend`, 13 commits ahead of `main` (the last one is this summary), nothing pushed. When you are back: `git push -u origin feature/forage-frontend`.
 
 **Committed:** 2.1 to 2.9 and 5.1 (hashes in the Phase 2 table below), plus one audit fix. Last gate on the final tree: `pytest -m "not postgres"` 642 passed; web unit tests 230 passed; browser tests 83 passed; build clean.
 
