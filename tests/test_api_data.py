@@ -45,6 +45,15 @@ def test_export_checks_has_four_columns(ana_and_ben):
                                                                           "2026-12-03,Rice,4.0,0.0"]
 
 
+def test_an_export_never_hands_a_spreadsheet_a_formula(ana_and_ben):
+    ana, _ = ana_and_ben
+    importing(ana, 'date,food,quantity\n2026-12-01,"=HYPERLINK(""https://evil.example"",""x"")",1\n'
+                   "2026-12-02,@SUM(1+1),1\n2026-12-03,+cmd|calc,1\n2026-12-04,Rice,1\n")
+    foods = [line.split(",", 1)[1] for line in ana.get("/api/data/purchases.csv").text.strip().splitlines()[1:]]
+    assert not [food for food in foods if food.lstrip('"')[:1] in "=+-@\t\r"]
+    assert any(food.startswith("'") for food in foods) and any(food.startswith("Rice") for food in foods)
+
+
 def test_export_with_nothing_logged_is_just_the_header(ana_and_ben):
     ana, _ = ana_and_ben
     assert ana.get("/api/data/checks.csv").text.strip() == "date,food,remaining,wasted"

@@ -60,8 +60,16 @@ class RestoreBody(Strict):
     rows: Annotated[list[RestoreRow], Field(max_length=MAX_RESTORE_ROWS)]
 
 
+FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r")  # what makes a spreadsheet read a cell as a formula
+
+
+def defused(value):
+    """A text cell a spreadsheet would run as a formula gets a leading quote, so a food named =HYPERLINK(...) is shown, not run."""
+    return "'" + value if isinstance(value, str) and value.startswith(FORMULA_STARTS) else value
+
+
 def csv_download(frame: pd.DataFrame, name: str) -> Response:
-    frame = frame.assign(date=frame["date"].dt.strftime("%Y-%m-%d"))
+    frame = frame.assign(date=frame["date"].dt.strftime("%Y-%m-%d")).map(defused)
     return Response(frame.to_csv(index=False), media_type="text/csv",
                     headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
