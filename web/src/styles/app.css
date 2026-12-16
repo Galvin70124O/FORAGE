@@ -1,0 +1,126 @@
+/* App shell, buttons, cards and the states every block can be in. Tokens come from tokens.css (DESIGN.md). */
+
+/* ---- controls ---------------------------------------------------------------------------------------------- */
+/* Touch (mobile-native): no 300 ms wait, no long-press text selection or callout on things that are controls. */
+.button, .icon-button, .nav__item, .sheet__row {
+  touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+/* Hover only where a mouse can hover, so a tap never leaves a hover state behind. Touch gets :active. */
+@media (hover: hover) and (pointer: fine) {
+  .button--secondary:hover, .icon-button:hover, .sheet__row:hover { background: var(--raised); }
+  .button--primary:hover { filter: brightness(1.06); }
+  .rail .nav__item:hover:not([aria-current="page"]) { background: var(--raised); color: var(--text); }
+}
+.sheet__row:active, .icon-button:active { background: var(--raised); }
+.button {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  min-height: 48px; padding: 0 var(--space-4); border: 1px solid transparent; border-radius: var(--radius-control);
+  font: 600 16px/24px var(--font-body); text-decoration: none; cursor: pointer;
+}
+@media (min-width: 900px) { .button { min-height: 40px; } }
+.button:active { transform: translateY(1px); filter: brightness(0.92); }
+.button--primary { background: var(--saffron); color: var(--on-saffron); }
+.button--secondary { background: transparent; color: var(--text); border-color: var(--control); }
+.button--tertiary { background: transparent; color: var(--saffron-text); }
+.button--destructive { background: var(--chili); color: var(--on-chili); }
+.button:disabled { background: var(--raised); color: var(--muted); border-color: transparent; cursor: not-allowed; transform: none; filter: none; }
+.icon-button {
+  display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; background: transparent;
+  color: var(--text); border: 0; cursor: pointer;
+}
+
+.lead { margin: var(--space-2) 0 0; color: var(--muted); }
+.hint { margin: 0; font-size: 14px; line-height: 20px; color: var(--muted); overflow-wrap: anywhere; }
+.brand { margin: 0; font: 600 20px/26px var(--font-display); letter-spacing: 0.02em; color: var(--text); }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); padding: var(--space-4); }
+@media (min-width: 900px) { .card { padding: 20px; } }
+
+.page-header { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-5); }
+
+.skip-link { position: absolute; left: var(--space-2); top: -64px; z-index: 40; background: var(--saffron); color: var(--on-saffron); padding: var(--space-2) var(--space-4); }
+.skip-link:focus { top: var(--space-2); }
+
+/* ---- shell ------------------------------------------------------------------------------------------------- */
+.shell { min-height: 100dvh; }
+.shell__main {
+  max-width: 1120px; margin: 0 auto; outline: none;
+  padding: var(--space-4) var(--space-4) calc(64px + env(safe-area-inset-bottom) + var(--space-5));
+}
+.nav__item {
+  display: flex; align-items: center; position: relative; min-height: 44px; margin: 0; border: 0;
+  background: transparent; color: var(--muted); font: 500 12px/16px var(--font-body); text-decoration: none; cursor: pointer;
+}
+.nav__item[aria-current="page"] { color: var(--saffron-text); }
+
+.tabbar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex;
+  height: calc(64px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom);
+  background: var(--surface); border-top: 1px solid var(--border);
+}
+.tabbar .nav__item { flex: 1; flex-direction: column; justify-content: center; gap: 2px; min-width: 0; }
+.tabbar .nav__item span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tabbar .nav__item[aria-current="page"]::before {
+  content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: var(--saffron-text);
+}
+
+.shell--wide { display: grid; grid-template-columns: 240px minmax(0, 1fr); }
+.shell--wide .shell__main { width: 100%; padding: var(--space-6); }
+.rail {
+  position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; gap: var(--space-5);
+  padding: var(--space-5) var(--space-3); background: var(--surface); border-right: 1px solid var(--border);
+}
+.rail .brand { padding: 0 var(--space-3); }
+.rail__items { display: grid; gap: var(--space-1); }
+.rail .nav__item { gap: var(--space-3); padding: 0 var(--space-3); min-height: 40px; font-size: 14px; line-height: 20px; width: 100%; text-align: left; }
+.rail .nav__item[aria-current="page"] { background: var(--raised); color: var(--text); }
+.rail__person { margin: auto 0 0; padding: 0 var(--space-3); font-size: 12px; line-height: 16px; color: var(--muted); overflow-wrap: anywhere; }
+
+/* ---- More sheet -------------------------------------------------------------------------------------------- */
+.sheet-layer { position: fixed; inset: 0; z-index: 30; }
+.sheet-backdrop { position: absolute; inset: 0; background: var(--scrim); }
+.sheet {
+  position: absolute; left: 0; right: 0; bottom: 0; max-height: 85dvh; overflow: auto;
+  padding: var(--space-3) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
+  background: var(--surface); border-top: 1px solid var(--border); box-shadow: var(--float-shadow);
+  animation: sheet-in 200ms ease-out; overscroll-behavior: contain;
+}
+@keyframes sheet-in { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .sheet { animation-name: sheet-fade; } @keyframes sheet-fade { from { opacity: 0; } to { opacity: 1; } } }
+@media (min-width: 900px) {
+  .sheet { left: var(--space-4); right: auto; bottom: var(--space-4); width: 320px; border: 1px solid var(--border); border-radius: var(--radius-card); }
+}
+.sheet__head { display: flex; align-items: center; justify-content: space-between; }
+.sheet__list { list-style: none; margin: var(--space-2) 0; padding: 0; }
+.sheet__row {
+  display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: 48px; padding: 0 var(--space-1);
+  background: transparent; border: 0; color: var(--text); font: 500 16px/24px var(--font-body); text-align: left; text-decoration: none; cursor: pointer;
+}
+.sheet__row small { display: block; font-size: 12px; line-height: 16px; color: var(--muted); }
+.sheet__details summary { list-style: none; }
+.sheet__details summary::-webkit-details-marker { display: none; }
+.sheet__details p { margin: 0 0 var(--space-2); padding-left: var(--space-1); font-size: 14px; line-height: 20px; color: var(--muted); }
+.sheet__foot { display: grid; gap: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--border); }
+
+/* ---- screens that exist before the app ---------------------------------------------------------------------- */
+.fullscreen { min-height: 100dvh; display: grid; place-items: center; padding: var(--space-4); }
+.fullscreen__panel { width: 100%; max-width: 440px; display: grid; gap: var(--space-4); justify-items: start; }
+.fullscreen__panel > * { max-width: 100%; }
+
+/* ---- block states (DESIGN.md §9) ---------------------------------------------------------------------------- */
+.state {
+  display: grid; gap: var(--space-3); align-content: center; justify-items: start; min-height: 200px; width: 100%;
+  padding: var(--space-4); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card);
+}
+.state__title { margin: 0; }
+.state__body, .state__meta { margin: 0; color: var(--muted); }
+.state__meta { font-size: 14px; line-height: 20px; }
+.state__progress { appearance: none; width: 100%; height: 4px; border: 0; background: var(--raised); color: var(--saffron-text); }
+.state__progress::-webkit-progress-bar { background: var(--raised); }
+.state__progress::-webkit-progress-value { background: var(--saffron-text); }
+.state__progress::-moz-progress-bar { background: var(--saffron-text); }
+.skeleton { display: grid; gap: var(--space-3); min-height: 200px; align-content: start; }
+.skeleton__bar { display: block; height: 20px; background: var(--raised); }
+.skeleton__bar:nth-child(3n + 1) { width: 60%; }
+.skeleton__bar:nth-child(3n + 2) { width: 100%; }
+.skeleton__bar:nth-child(3n) { width: 80%; }

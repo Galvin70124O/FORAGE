@@ -1,0 +1,37 @@
+// `npm run shots`: every screen, light and dark, at 390 and 1440 px, into docs/ui-shots/ (git-ignored).
+// Each step of the build adds its screens to SCREENS with the fake API answers that fill them.
+import { test } from "@playwright/test";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { ANA, fakeApi, htmlReply, jsonReply, type Handler } from "./api";
+
+const OUT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../docs/ui-shots");
+const SIZES = { "390": { width: 390, height: 844 }, "1440": { width: 1440, height: 900 } };
+
+interface Screen { name: string; url: string; api: Record<string, Handler>; open?: (page: import("@playwright/test").Page) => Promise<void>; wait?: number }
+
+const SIGNED_IN = { "GET /api/me": jsonReply(ANA) };
+export const SCREENS: Screen[] = [
+  { name: "signin", url: "/", api: { "GET /api/me": jsonReply({ detail: "not_signed_in" }, 401) } },
+  { name: "not-allowed", url: "/?signin=not_allowed", api: { "GET /api/me": jsonReply({ detail: "not_signed_in" }, 401) } },
+  { name: "waking", url: "/", api: { "GET /api/me": htmlReply(200) }, wait: 3500 },
+  { name: "home", url: "/", api: SIGNED_IN },
+  { name: "more", url: "/", api: SIGNED_IN, open: async (page) => { await page.getByRole("button", { name: "More" }).click(); } },
+];
+
+for (const screen of SCREENS) {
+  for (const theme of ["dark", "light"]) {
+    for (const [size, viewport] of Object.entries(SIZES)) {
+      test(`@shots ${screen.name} ${theme} ${size}`, async ({ page }) => {
+        await page.setViewportSize(viewport);
+        await page.addInitScript((value) => window.localStorage.setItem("forage-theme", value), theme);
+        await fakeApi(page, screen.api);
+        await page.goto(screen.url);
+        await page.waitForTimeout(screen.wait ?? 500);
+        if (screen.open) { await screen.open(page); await page.waitForTimeout(400); } // let the sheet settle
+        await page.evaluate(() => document.fonts.ready);
+        await page.screenshot({ path: path.join(OUT, `${screen.name}-${theme}-${size}.png`) });
+      });
+    }
+  }
+}

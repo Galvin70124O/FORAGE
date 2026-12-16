@@ -54,3 +54,6 @@ secrets.toml
 # Front end (web/): dependencies and build output
 node_modules/
 web/dist/
+docs/ui-shots/
+web/test-results/
+web/playwright-report/

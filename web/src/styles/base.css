@@ -1,4 +1,5 @@
 /* Page-level defaults from DESIGN.md §3 to §5. Components bring their own styles. */
+html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; overscroll-behavior-y: none; }
 *, *::before, *::after { box-sizing: border-box; }
 
 body {
@@ -7,7 +8,6 @@ body {
   color: var(--text);
   font: 500 16px/24px var(--font-body);
   font-variant-numeric: tabular-nums;
-  -webkit-tap-highlight-color: transparent;
 }
 
 h1, h2 { font-family: var(--font-display); font-weight: 600; margin: 0; }
@@ -20,3 +20,5 @@ h2 { font-size: 20px; line-height: 26px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+input, textarea, select { font-size: 16px; } /* under 16px iOS zooms the page when one is focused */

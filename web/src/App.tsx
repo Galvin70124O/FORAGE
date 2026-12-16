@@ -1,9 +1,27 @@
-// Placeholder until step 2.2 builds the app shell.
+import type { ComponentType } from "react";
+import { Bought } from "./screens/Bought";
+import { Home } from "./screens/Home";
+import { MyData } from "./screens/MyData";
+import { NotFound } from "./screens/NotFound";
+import { Pantry } from "./screens/Pantry";
+import { Shopping } from "./screens/Shopping";
+import { useRoute } from "./router";
+import { SessionProvider } from "./session";
+import { Shell } from "./shell/Shell";
+
+const SCREENS: Record<string, ComponentType> = {
+  "/": Home, "/bought": Bought, "/pantry": Pantry, "/shopping": Shopping, "/data": MyData,
+};
+
+function Screens() {
+  const Screen = SCREENS[useRoute()] ?? NotFound;
+  return <Screen />;
+}
+
 export default function App() {
   return (
-    <main style={{ padding: "var(--space-5)" }}>
-      <h1>FORAGE</h1>
-      <p style={{ color: "var(--muted)" }}>The new app is being built. The API check page is at /check.</p>
-    </main>
+    <SessionProvider>
+      <Shell><Screens /></Shell>
+    </SessionProvider>
   );
 }

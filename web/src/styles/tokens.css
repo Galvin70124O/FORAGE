@@ -23,6 +23,7 @@
   --chart-neutral: #7A6650;
   --grid: #3D3126;
   --float-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+  --scrim: rgb(0 0 0 / 0.55);
 
   /* Space (4px base), shape and type */
   --space-1: 4px;
@@ -62,4 +63,5 @@
   --chart-neutral: #8C7861;
   --grid: #E2D5C1;
   --float-shadow: 0 8px 24px rgb(42 31 23 / 0.12);
+  --scrim: rgb(42 31 23 / 0.45);
 }

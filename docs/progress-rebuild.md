@@ -28,12 +28,14 @@ Peak memory on Render: ___ MB.
 
 # Phase 2 (branch feature/forage-frontend, cut from main on 16 Dec)
 
-Same rules. One commit per step, shown with `git diff --cached`, committed only after the owner's OK. Never pushed from here.
+Rules: failing test first, then the code, then the whole suite, a secret scan and the `.gitignore` check before every commit. Never pushed from here. 2.1 was committed after the owner's OK; from 2.2 on the owner authorised local commits during an unattended run (16 to 17 Dec). Decisions taken in that run: `docs/decisions-unattended.md`. Anything blocked: `docs/BLOCKED.md`.
 
-- [ ] 2.1 Vite + React + TS in `web/`, design tokens, contrast test in both themes (the test page stays at `/check`)
-- [ ] 2.2 app shell, "Waking up", sign-in and not-allowed screens
-- [ ] 2.3 PWA manifest and shell-only service worker
-- [ ] 2.4 EN/HI/TA from `src/i18n.py`
+| Step | Commit | Tests run before the commit | Skipped or open |
+|---|---|---|---|
+| 2.1 Vite + React + TS, tokens, contrast test, `/check`, generated API types | 427e8b1 | pytest 553 passed; web 65 passed; build | none |
+| 2.2 app shell, "Waking up", sign-in and not-allowed screens | (filled in by the next commit) | pytest 553 passed; web 100 passed; e2e 9 passed; build; light/dark 390/1440 shots in `docs/ui-shots/` | the per-screen "Waking up" check comes with each screen (2.5 on); the e2e test was written after the code, the logic under it (`outcome`, `resource`) was red first |
+| 2.3 PWA manifest and shell-only service worker | | | |
+| 2.4 EN/HI/TA from `src/i18n.py`, `PUT /api/settings/lang` | | | |
 
 ## Evidence (RED then GREEN per step)
 
