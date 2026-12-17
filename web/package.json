@@ -10,6 +10,7 @@
     "test": "vitest run",
     "types": "openapi-typescript src/api/openapi.json -o src/api/schema.d.ts",
     "e2e": "npm run build && playwright test --grep-invert @shots",
+    "a11y": "npm run build && playwright test -c playwright.a11y.config.ts",
     "shots": "npm run build && playwright test --grep @shots"
   },
   "dependencies": {
@@ -22,6 +23,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.0",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",

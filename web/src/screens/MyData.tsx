@@ -1,6 +1,6 @@
 // My data (BUILD_PLAN 2.9): everything logged, with Change, Delete (and a 10-second Undo) and CSV in and out.
 // The API is the routes in api/kitchen.py (rows) and api/data.py (files, restore).
-import { useEffect, useState } from "react";
+import { useEffect, useState, type KeyboardEvent } from "react";
 import { useResource } from "../api/resource";
 import { failureText, useWrite } from "../api/useWrite";
 import { Async } from "../components/Async";
@@ -55,6 +55,17 @@ export function MyData() {
   const saved = (kind: Kind) => { setNotice(t("row_saved")); lists[kind].refresh(); };
   const nothingLogged = [lists.purchases.status, lists.checks.status].every((s) => s.state === "ok" && s.data.length === 0);
 
+  const choose = (id: Tab) => { setTab(id); setNotice(null); setError(null); };
+  // ARIA tabs: arrows, Home and End move between the tabs and only the chosen tab is in the Tab order.
+  const moveBetweenTabs = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const last = TABS.length - 1;
+    const target = { ArrowRight: index === last ? 0 : index + 1, ArrowLeft: index === 0 ? last : index - 1, Home: 0, End: last }[event.key];
+    if (target === undefined) return;
+    event.preventDefault();
+    choose(TABS[target].tab);
+    document.getElementById(`tab-${TABS[target].tab}`)?.focus();
+  };
+
   return (
     <>
       <PageHeader title={t("title_data")} lead={t("my_data_purpose")} />
@@ -63,13 +74,14 @@ export function MyData() {
         : (
           <div className="stack">
             <div className="tabs" role="tablist" aria-label={t("data_tabs")}>
-              {TABS.map(({ tab: id, label }) => (
-                <button key={id} className="tabs__tab" role="tab" type="button" aria-selected={tab === id} onClick={() => { setTab(id); setNotice(null); setError(null); }}>{t(label)}</button>
+              {TABS.map(({ tab: id, label }, index) => (
+                <button key={id} id={`tab-${id}`} className="tabs__tab" role="tab" type="button" aria-selected={tab === id} aria-controls="data-panel"
+                        tabIndex={tab === id ? 0 : -1} onClick={() => choose(id)} onKeyDown={(event) => moveBetweenTabs(event, index)}>{t(label)}</button>
               ))}
             </div>
             {notice && <p className="notice" role="status">{notice}</p>}
             {error && <p className="error" role="alert">{error}</p>}
-            <div role="tabpanel">
+            <div role="tabpanel" id="data-panel" aria-labelledby={`tab-${tab}`}>
               {tab === "files"
                 ? <DataFiles onImported={() => { lists.purchases.refresh(); lists.checks.refresh(); }} />
                 : <Async resource={lists[tab]} skeleton={<Skeleton rows={6} />}>
