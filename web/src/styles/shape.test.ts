@@ -28,8 +28,12 @@ describe("shape tokens", () => {
     expect(rule('.nav__item[aria-current="page"]')).toContain("background: var(--raised)");
   });
 
+  it("dresses the file picker as a secondary button with the button radius", () => {
+    expect(rule('.field input[type="file"]::file-selector-button')).toContain("border-radius: var(--radius-button)");
+  });
+
   it("leaves the text fields square", () => {
-    expect(rule(".field input, .field select")).toContain("border-radius: var(--radius-control)");
+    expect(rule(".field input, .field select, .field textarea")).toContain("border-radius: var(--radius-control)");
   });
 });
 

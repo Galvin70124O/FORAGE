@@ -8,6 +8,7 @@
 /* Hover only where a mouse can hover, so a tap never leaves a hover state behind. Touch gets :active. */
 @media (hover: hover) and (pointer: fine) {
   .button--secondary:hover, .icon-button:hover, .sheet__row:hover { background: var(--raised); }
+  .field input[type="file"]:hover::file-selector-button { background: var(--raised); }
   .button--primary:hover { filter: brightness(1.06); }
   .rail .nav__item:hover:not([aria-current="page"]) { background: var(--raised); color: var(--text); }
 }
@@ -174,9 +175,16 @@
 .form h2 { margin: 0; overflow-wrap: anywhere; }
 .form__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
 .field { display: grid; gap: var(--space-1); min-width: 0; font-weight: 600; }
-.field input, .field select {
+.field input, .field select, .field textarea {
   width: 100%; min-height: 48px; padding: 0 var(--space-3); background: var(--surface); color: var(--text);
   border: 1px solid var(--control); border-radius: var(--radius-control); font: 400 16px/24px var(--font-body);
+}
+/* The browser's own file picker, dressed as a secondary button. The choice shows below it (a preview or a file
+   summary), and the input is emptied after each choice, so its "No file chosen" text is hidden. */
+.field input[type="file"] { width: auto; max-width: 100%; min-height: 0; padding: 0; border: 0; background: none; color: transparent; }
+.field input[type="file"]::file-selector-button {
+  min-height: 48px; margin: 0; padding: 0 var(--space-4); background: transparent; color: var(--text); cursor: pointer;
+  border: 1px solid var(--control); border-radius: var(--radius-button); font: 600 16px/24px var(--font-body);
 }
 .field .hint { font-weight: 400; }
 .fields { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); padding-top: var(--space-3); } /* two across when they fit, one when a date picker would not */
@@ -241,3 +249,17 @@
   padding: var(--space-2) var(--space-4); background: var(--raised); border: 1px solid var(--control); box-shadow: var(--float-shadow); overflow-wrap: anywhere;
 }
 .shell--wide .undo { bottom: var(--space-5); left: calc(240px + var(--space-6)); right: auto; width: 480px; margin: 0; } /* 240px is the rail */
+
+/* Add from a shopping bill (BUILD_PLAN 3.2-3.3): the photo, then one card per row to check before saving */
+.field textarea { min-height: 120px; padding: var(--space-3); resize: vertical; }
+.bill__photo { display: block; max-width: min(100%, 360px); max-height: min(420px, 40dvh); object-fit: contain; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
+.bill__heading { margin: 0; font: 600 16px/24px var(--font-body); scroll-margin-top: var(--space-4); }
+.bill__rows { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); max-width: 720px; }
+.bill__row { margin: 0; min-width: 0; display: grid; gap: var(--space-3); padding: var(--space-4); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); }
+.bill__row:disabled { opacity: 0.72; }
+.bill__legend { float: left; width: 100%; display: flex; justify-content: space-between; gap: var(--space-2); padding: 0; font-weight: 600; color: var(--muted); }
+.bill__legend + * { clear: both; }
+.bill__saved { color: var(--sage-ink); background: var(--sage-tint); padding: 0 var(--space-2); border-radius: var(--radius-card); }
+.bill__keep { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; font-weight: 600; cursor: pointer; }
+.bill__keep input { width: 24px; height: 24px; margin: 0; flex-shrink: 0; accent-color: var(--saffron); }
+.bill .fields { padding-top: 0; }

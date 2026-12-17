@@ -1,6 +1,6 @@
 // `npm run shots`: every screen, light and dark, at 390 and 1440 px, into docs/ui-shots/ (git-ignored).
 // Each step of the build adds its screens to SCREENS with the fake API answers that fill them.
-import { test } from "@playwright/test";
+import { test, type Page } from "@playwright/test";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { apiFor, DATA_SCREENS, STATES } from "./states";
@@ -13,6 +13,23 @@ const SIZES = { "390": { width: 390, height: 844 }, "1440": { width: 1440, heigh
 interface Screen { name: string; url: string; api: Record<string, Handler>; before?: (page: import("@playwright/test").Page) => Promise<void>; open?: (page: import("@playwright/test").Page) => Promise<void>; wait?: number; lang?: string }
 
 const SIGNED_IN = { "GET /api/me": jsonReply(ANA) };
+const BILL_READING = {
+  text: "MILK 2L 120.00\nEGGS X12 84.00\nBREAD 45.00", warnings: [], skipped: ["SAMPLE KIRANA STORE", "THANK YOU, VISIT AGAIN"],
+  rows: [{ food: "Milk", quantity: 2, unit: "L", total_price: 120 }, { food: "Eggs", quantity: 12, unit: "piece", total_price: 84 },
+         { food: "Bread", quantity: 1, unit: "unit", total_price: 45 }],
+};
+const BILL_WORST = {
+  skipped: ["GSTIN 33AAACR5055K1ZK  FSSAI 12418012000123  INVOICE NO. CHN/2026-27/00048213  CASHIER: SELVARAJ  TILL 04  ".repeat(2)],
+  rows: [{ food: "Aashirvaad Shudh Chakki Whole Wheat Atta Multigrain Family Pack With Extra Fibre", quantity: 10000, unit: "piece", total_price: 9999999 },
+         { food: "Ü", quantity: 0.25, unit: "kg", total_price: null }, { food: "", quantity: 1, unit: "unit", total_price: 0 }],
+};
+async function openBill(page: Page) { await page.getByRole("button", { name: "Add from a shopping bill" }).click(); }
+async function choosePhoto(page: Page) { await openBill(page); await page.getByLabel("Upload a photo of the bill").setInputFiles("../tests/fixtures/bills/plain.jpg"); await page.getByRole("img", { name: "The bill photo" }).waitFor(); }
+async function pasteBill(page: Page) {
+  await openBill(page); await page.getByRole("button", { name: "Paste text" }).click();
+  await page.getByLabel("Paste a shopping bill").fill("MILK 2L 120.00"); await page.getByRole("button", { name: "Read the text" }).click();
+  await page.getByRole("group", { name: "Row 1" }).waitFor();
+}
 export const SCREENS: Screen[] = [
   { name: "signin", url: "/", api: { "GET /api/me": jsonReply({ detail: "not_signed_in" }, 401) } },
   { name: "not-allowed", url: "/?signin=not_allowed", api: { "GET /api/me": jsonReply({ detail: "not_signed_in" }, 401) } },
@@ -58,6 +75,18 @@ export const SCREENS: Screen[] = [
   { name: "data-first-run", url: "/data", api: { ...SIGNED_IN, "GET /api/purchases": jsonReply([]), "GET /api/checks": jsonReply([]) } },
   { name: "data-worst", url: "/data", api: { ...SIGNED_IN, "GET /api/purchases": jsonReply(DATA_WORST), "GET /api/checks": jsonReply([]), "DELETE /api/purchases/2": (route) => route.fulfill({ status: 204 }) },
     open: async (page) => { await page.getByRole("button", { name: /^Change Organic/ }).click(); await page.getByRole("button", { name: /^Delete Supercali/ }).click(); } },
+  { name: "bill-photo", url: "/bought", api: { ...SIGNED_IN, "GET /api/bought": jsonReply(BOUGHT) }, open: openBill },
+  { name: "bill-preview", url: "/bought", api: { ...SIGNED_IN, "GET /api/bought": jsonReply(BOUGHT) }, open: choosePhoto },
+  { name: "bill-reading", url: "/bought", api: { ...SIGNED_IN, "GET /api/bought": jsonReply(BOUGHT), "POST /api/bills/read": () => new Promise<void>(() => {}) },
+    open: async (page) => { await choosePhoto(page); await page.getByRole("button", { name: "Read the bill" }).click(); } },
+  { name: "bill-review", url: "/bought", api: { ...SIGNED_IN, "GET /api/bought": jsonReply(BOUGHT), "POST /api/bills/read": jsonReply(BILL_READING) },
+    open: async (page) => { await choosePhoto(page); await page.getByRole("button", { name: "Read the bill" }).click(); await page.getByRole("group", { name: "Row 3" }).waitFor(); } },
+  { name: "bill-refused", url: "/bought", api: { ...SIGNED_IN, "GET /api/bought": jsonReply(BOUGHT), "POST /api/bills/read": jsonReply({ detail: "busy" }, 429) },
+    open: async (page) => { await choosePhoto(page); await page.getByRole("button", { name: "Read the bill" }).click(); await page.getByRole("alert").waitFor(); } },
+  { name: "bill-saved-part", url: "/bought", api: { ...SIGNED_IN, "GET /api/bought": jsonReply(BOUGHT), "POST /api/bills/parse": jsonReply(BILL_READING),
+    "POST /api/purchases": (route) => route.request().postDataJSON().food === "Eggs" ? jsonReply({ detail: "server_error" }, 500)(route) : jsonReply({ id: 1 }, 201)(route) },
+    open: async (page) => { await pasteBill(page); await page.getByRole("button", { name: "Save 3 purchases" }).click(); await page.getByRole("alert").waitFor(); } },
+  { name: "bill-worst", url: "/bought", api: { ...SIGNED_IN, "GET /api/bought": jsonReply(BOUGHT), "POST /api/bills/parse": jsonReply(BILL_WORST) }, open: pasteBill },
   { name: "more", url: "/", api: SIGNED_IN, open: async (page) => { await page.getByRole("button", { name: "More" }).click(); } },
   { name: "home-hindi", url: "/", api: { ...SIGNED_IN, "GET /api/home": jsonReply(HOME) }, lang: "hi" },
   { name: "more-tamil", url: "/", api: SIGNED_IN, lang: "ta", open: async (page) => { await page.getByRole("button", { name: "மேலும்" }).click(); } },

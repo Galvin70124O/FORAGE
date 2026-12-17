@@ -5,6 +5,7 @@ import { ANA, fakeApi, jsonReply, type Handler } from "./api";
 import { apiFor, DATA_SCREENS, STATES } from "./states";
 import { BOUGHT, DATA_CHECKS, DATA_PURCHASES, DATA_WORST, HOME, HOME_EMPTY, HOME_WORST, MILK_CHOICE, PANTRY_WORST, SHOP_WORST, BOUGHT_WORST } from "./fixtures";
 
+const BILL_ROWS = { skipped: ["THANK YOU, VISIT AGAIN"], rows: [{ food: "Milk", quantity: 2, unit: "L", total_price: 120 }, { food: "Eggs", quantity: 12, unit: "piece", total_price: 84 }] };
 const SIGNED_IN = { "GET /api/me": jsonReply(ANA) };
 const SIGNED_OUT = { "GET /api/me": jsonReply({ detail: "not_signed_in" }, 401) };
 const SIZES = { phone: { width: 390, height: 844 }, desktop: { width: 1440, height: 900 } };
@@ -22,6 +23,16 @@ const SCENES: Scene[] = [
   { name: "more sheet", url: "/", api: { ...SIGNED_IN, "GET /api/home": jsonReply(HOME) }, open: async (page) => { await page.getByRole("button", { name: "More" }).click(); } },
   { name: "bought amount", url: "/bought", api: { ...SIGNED_IN, "GET /api/bought": jsonReply(BOUGHT), "GET /api/bought/food": jsonReply(MILK_CHOICE) },
     open: async (page) => { await page.getByRole("button", { name: "Milk" }).click(); await page.getByText("Other amount").click(); } },
+  { name: "bill photo", url: "/bought", api: { ...SIGNED_IN, "GET /api/bought": jsonReply(BOUGHT) },
+    open: async (page) => { await page.getByRole("button", { name: "Add from a shopping bill" }).click(); } },
+  { name: "bill review", url: "/bought", api: { ...SIGNED_IN, "GET /api/bought": jsonReply(BOUGHT), "POST /api/bills/parse": jsonReply(BILL_ROWS) },
+    open: async (page) => {
+      await page.getByRole("button", { name: "Add from a shopping bill" }).click();
+      await page.getByRole("button", { name: "Paste text" }).click();
+      await page.getByLabel("Paste a shopping bill").fill("Milk 2 L 120");
+      await page.getByRole("button", { name: "Read the text" }).click();
+      await page.getByRole("group", { name: "Row 2" }).waitFor();
+    } },
   { name: "my data files tab", url: "/data", api: { ...SIGNED_IN, "GET /api/purchases": jsonReply(DATA_PURCHASES), "GET /api/checks": jsonReply(DATA_CHECKS) }, open: async (page) => { await page.getByRole("tab", { name: "Files" }).click(); } },
   ...DATA_SCREENS.map((screen) => ({ name: `${screen.name} filled`, url: screen.url, api: { ...SIGNED_IN, ...Object.fromEntries(Object.entries(screen.ok).map(([key, body]) => [key, jsonReply(body)])) } })),
   ...DATA_SCREENS.flatMap((screen) => STATES.map((state) => ({ name: `${screen.name} ${state.name}`, url: screen.url, api: apiFor(screen, state), before: state.before, open: state.after }))),

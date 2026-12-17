@@ -100,6 +100,18 @@ Rules: failing test first, then the code, then the whole suite, a secret scan an
 **reality-checker (17 Dec): NEEDS WORK, B-.** Evidence: the built app in real Chrome (iPhone 13 profile) against the real API on a throwaway store: signed-out screen, sign-in, Home, log Rice, Pantry check Milk Half, Shopping, My data delete then Undo (still right after a reload), the same CSV uploaded twice (second adds nothing), light theme kept across a reload, Hindi saved on the server and applied after clearing the device's copy, sign out. The only console error was the expected 401 from the signed-out `/api/me` probe; no other 4xx or 5xx.
 Not verified: a real phone with VoiceOver or TalkBack (axe and a keyboard run are not a screen reader), real Google sign-in, the Vercel deploy of this branch, page-load timing (no Lighthouse run), Hindi and Tamil by a speaker, real PWA icons (placeholders), and the motion on a device.
 
+# Phases 3 and 4: bill reader, account reset and delete (branch feature/forage-bill-reader, cut from feature/forage-polish 4d8b22e on 17 Dec). Nothing pushed.
+
+| Step | Commit | Evidence |
+|---|---|---|
+| 3.1a reader hardening (`src/ocr.py`): JPEG, PNG or WebP by the bytes; 10 MB, 6000 px a side, 24 MP; scaled to 3000 px before the work; one 90 s deadline for all three Tesseract runs | 771f62f | `tests/test_ocr.py` red then green; pytest 666 passed; web 242 passed; build |
+| 3.1b `POST /api/bills/read` and `/api/bills/parse` (`api/bills.py`): base64 in JSON (decision 38), read after sign-in with a byte cap, one reading at a time, 20 an hour per person, nothing written to disk or logged | 793ba09 | `tests/test_api_bills.py` 39 tests red then green, including a planted temp-file write that the no-disk test caught; pytest 705 passed |
+| 3.2 and 3.3 bill screen in I bought: photo shrunk to 1800 px JPEG in the browser, preview, Read the bill, wait message; paste text; rows to check and correct; only kept rows saved, once each | (this commit) | `e2e/bill.spec.ts` 8 tests (1350 x 1800 JPEG sent for a 3000 x 4000 photo; double tap saves once; half-failed save resends only the missing rows; 4 refusals shown on screen; wait message on screen; 320 px worst case); `billPhoto.test.ts` 3; axe on the photo and review steps, light and dark, 390 and 1440 (172 passed in all); pytest 705, web 246, browser 383 passed; build |
+
+**Peak memory (Windows job object, this PC, `python scripts/measure_api.py bills [--route]`)**: the API process with the reader loaded holds about 128 MB. A reading adds, through the route: 63 MB for an 1800 px photo (what the web app sends; 13 s at a tenth of a core), 95 MB for 12 MP, 103 MB for the largest accepted JPEG (24 MP, 8.4 MB). Worst case about 230 MB against Render's 512 MB. A 36 MP photo is refused (413) before it is decoded. Before the hardening the largest JPEG added 338 MB and timed out.
+
+**3.2 and 3.3 UI pass (break-ui, mobile-native, screenshots `bill-*` in `docs/ui-shots/`, light and dark, 390 and 1440)**: found and fixed: a refusal and the wait message were below the photo or under the tab bar on a phone; the rows started off screen after a reading; the raw "Choose File / No file chosen" control (also on My data's Files tab). Held up: a 79-character food name, 10,000 pieces and Rs 99,99,999 at 320 px; an empty food and an empty price; a 200-character unbroken skipped line.
+
 ## Evidence (RED then GREEN per step)
 
 | Step | RED | GREEN | Whole suite after |
