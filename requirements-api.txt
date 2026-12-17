@@ -11,6 +11,6 @@ pandas==3.0.6
 numpy==2.5.4
 # Later phases, installed now so the image Render measures in step 1.7 has its real size: bill reader (src/ocr.py)
 # and waste-risk models (src/waste_risk.py)
-Pillow==12.3.0
+Pillow==13.0.0
 scikit-learn==1.9.1
 scipy==1.18.1
