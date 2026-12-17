@@ -32,3 +32,13 @@ describe("shape tokens", () => {
     expect(rule(".field input, .field select")).toContain("border-radius: var(--radius-control)");
   });
 });
+
+describe("review findings (5.4)", () => {
+  it("has no thick one-sided colour stripe on a card or bar (Impeccable: side-tab)", () => {
+    expect(app).not.toMatch(/border-left:\s*[3-9]px solid/);
+  });
+
+  it("gives the tab bar and rail items a press state, as every other control has", () => {
+    expect(app).toMatch(/\.nav__item:active\s*\{[^}]*background: var\(--raised\)/);
+  });
+});

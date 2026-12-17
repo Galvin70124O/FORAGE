@@ -11,7 +11,7 @@
   .button--primary:hover { filter: brightness(1.06); }
   .rail .nav__item:hover:not([aria-current="page"]) { background: var(--raised); color: var(--text); }
 }
-.sheet__row:active, .icon-button:active { background: var(--raised); }
+.sheet__row:active, .icon-button:active, .nav__item:active { background: var(--raised); }
 .button {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
   min-height: 48px; padding: 0 var(--space-4); border: 1px solid transparent; border-radius: var(--radius-button);
@@ -159,7 +159,7 @@
 .stat__label { margin: 0; font-size: 14px; line-height: 20px; color: var(--muted); }
 
 /* ---- I bought: the food to tap, how much, the form (DESIGN.md §6 inputs: square, 44px, a visible label) ------- */
-.notice { margin: 0 0 var(--space-4); padding: var(--space-3) var(--space-4); background: var(--raised); border-left: 3px solid var(--sage-ink); overflow-wrap: anywhere; }
+.notice { margin: 0 0 var(--space-4); padding: var(--space-3) var(--space-4); background: var(--sage-tint); color: var(--sage-ink); overflow-wrap: anywhere; }
 .actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .actions .button { flex: 1 1 220px; min-width: 0; text-align: center; }
 .tiles { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -238,6 +238,6 @@
   position: fixed; z-index: 20; left: var(--space-4); right: var(--space-4); max-width: 480px; margin: 0 auto;
   bottom: calc(64px + env(safe-area-inset-bottom) + var(--space-3));
   display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
-  padding: var(--space-2) var(--space-4); background: var(--raised); border-left: 3px solid var(--saffron); overflow-wrap: anywhere;
+  padding: var(--space-2) var(--space-4); background: var(--raised); border: 1px solid var(--control); box-shadow: var(--float-shadow); overflow-wrap: anywhere;
 }
 .shell--wide .undo { bottom: var(--space-5); left: calc(240px + var(--space-6)); right: auto; width: 480px; margin: 0; } /* 240px is the rail */
