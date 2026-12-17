@@ -22,7 +22,7 @@ Branch `feature/forage-frontend`, 13 commits ahead of `main` (the last one is th
 
 **Not verified**
 - Anything on Vercel or Render after these commits: the `vercel.json` build override, the SPA fallback and the `/api` rewrite are tested only by simulation.
-- Real Google sign-in (I used a throwaway login shortcut), a real phone, installing the PWA on an iPhone, and the real cold-start numbers (still blank in the table above).
+- Real Google sign-in (I used a throwaway login shortcut), a real phone, installing the PWA on an iPhone, and peak memory on Render (still blank in the table above).
 - Keyboard-only use and a screen reader (5.3); `axe` was not run.
 - `/impeccable hooks on` wrote its config but reported no provider folder to repair, so the hook may not be running.
 - Two odd things I could not explain: Vitest sometimes fails the first run after a new test file is added (the next run passes, decision 34), and an effect written as `useEffect(() => window.scrollTo(0, 0), [x])` crashed Chrome but not jsdom (decision 27).
@@ -53,7 +53,7 @@ Rules: failing test first, then the code, then the whole suite. Nothing committe
 | App (Vercel, Root Directory `web`) | https://forage-kitchen-khaki.vercel.app |
 | Google redirect URI | https://forage-kitchen-khaki.vercel.app/api/auth/callback |
 
-Render cold start (owner to fill in, DEPLOY_API.md section 5 b, c, e): direct ___ s, via Vercel ___ s, signed in ___ s.
+Render cold start (measured by the owner on the deployed free instance after about 24 idle minutes): 22,455 ms (about 22.5 s). Warm calls about 290 ms (health: 294 ms and 286 ms). Cold start is under the 90 s plan threshold, no keep-alive pinger needed for now. (Which path was timed, direct, via Vercel or signed in, was not recorded.)
 Peak memory on Render: ___ MB.
 
 # Phase 2 (branch feature/forage-frontend, cut from main on 16 Dec)
