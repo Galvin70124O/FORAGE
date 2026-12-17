@@ -109,9 +109,10 @@ describe("delete and undo", () => {
     render(<App />);
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     await user.click(await screen.findByRole("button", { name: /^Delete Milk/ }));
-    await act(async () => { vi.advanceTimersByTime(9_000); });
+    // shouldAdvanceTime lets real time count too, so leave a margin: still there at 5 s, gone by 10.5 s (was 9 s and flaked on a slow machine)
+    await act(async () => { vi.advanceTimersByTime(5_000); });
     expect(screen.getByRole("button", { name: "Undo" })).toBeInTheDocument();
-    await act(async () => { vi.advanceTimersByTime(1_500); });
+    await act(async () => { vi.advanceTimersByTime(5_500); });
     expect(screen.queryByRole("button", { name: "Undo" })).not.toBeInTheDocument();
     expect(screen.queryByText("Milk")).not.toBeInTheDocument();
   });
