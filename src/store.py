@@ -378,8 +378,10 @@ class Store:
             if key in seen:
                 skipped += 1
                 continue
-            self.add_purchase(user_id, row["date"], row["food"], row["quantity"], row.get("unit"), price,
-                              category=row.get("category"), shelf_life_days=row.get("shelf_life_days"))
+            # a column the file lacks arrives as NaN: that means "not given", not a number
+            optional = {k: None if pd.isna(row.get(k)) else row[k] for k in ("unit", "category", "shelf_life_days")}
+            self.add_purchase(user_id, row["date"], row["food"], row["quantity"], optional["unit"], price,
+                              category=optional["category"], shelf_life_days=optional["shelf_life_days"])
             seen.add(key)
             added += 1
         return added, skipped

@@ -1,0 +1,262 @@
+// @vitest-environment jsdom
+// BUILD_PLAN 2.9: My data. Rows can be changed or deleted, a delete has a 10-second Undo, and files go in and out as CSV.
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import App from "../App";
+import { ANA, json, mockApi, noContent } from "../test/mockApi";
+
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+const buy = (id: number, over = {}) => ({ id, date: "2026-12-10", food: "Milk", category: "Dairy", quantity: 2, unit: "L", total_price: 120, shelf_life_days: 5, ...over });
+const look = (id: number, over = {}) => ({ id, date: "2026-12-11", food: "Rice", category: "Grains", unit: "kg", remaining: 4, wasted: 0.5, shelf_life_days: 180, ...over });
+
+/** The server in miniature: lists that change as rows are deleted and put back, so a reload shows the truth. */
+function open(purchases: object[] = [buy(1), buy(2, { food: "Rice", date: "2026-12-12", quantity: 5, unit: "kg", total_price: null })], checks: object[] = [look(9)], extra: Record<string, Response | (() => Response | Promise<Response>)> = {}) {
+  window.history.replaceState({}, "", "/data");
+  let bought = [...purchases];
+  let looked = [...checks];
+  const gone = (list: object[], id: number) => list.filter((row) => (row as { id: number }).id !== id);
+  const routes: Record<string, Response | (() => Response | Promise<Response>)> = {
+    "GET /api/me": json(ANA),
+    "GET /api/purchases": () => json(bought),
+    "GET /api/checks": () => json(looked),
+    "POST /api/data/restore": () => { bought = [...purchases]; looked = [...checks]; return json({ restored: 2 }); },
+  };
+  for (const row of purchases as { id: number }[]) routes[`DELETE /api/purchases/${row.id}`] = () => { bought = gone(bought, row.id); return noContent(); };
+  for (const row of checks as { id: number }[]) routes[`DELETE /api/checks/${row.id}`] = () => { looked = gone(looked, row.id); return noContent(); };
+  Object.assign(routes, extra); // a test's own answer wins
+  return mockApi(routes);
+}
+const calls = (api: ReturnType<typeof open>, method: string, prefix: string) => api.seen.filter((call) => call.method === method && call.path.startsWith(prefix));
+
+describe("the lists", () => {
+  it("says what to do first when nothing is logged", async () => {
+    open([], []);
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: "Start by logging what you buy" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Log a purchase" })).toHaveAttribute("href", "/bought");
+  });
+
+  it("lists purchases newest first with the amount and what was paid", async () => {
+    open();
+    render(<App />);
+    const list = await screen.findByRole("list", { name: "Purchases" });
+    const rows = within(list).getAllByRole("listitem");
+    expect(rows[0]).toHaveTextContent("Rice");
+    expect(rows[0]).toHaveTextContent("5 kg");
+    expect(rows[1]).toHaveTextContent("Milk");
+    expect(rows[1]).toHaveTextContent("2 L");
+    expect(rows[1]).toHaveTextContent("₹120");
+  });
+
+  it("shows pantry checks on their own tab", async () => {
+    open();
+    render(<App />);
+    await userEvent.click(await screen.findByRole("tab", { name: "Pantry checks" }));
+    const row = within(await screen.findByRole("list", { name: "Pantry checks" })).getByRole("listitem");
+    expect(row).toHaveTextContent("Rice");
+    expect(row).toHaveTextContent("4 kg left");
+    expect(row).toHaveTextContent("0.5 kg thrown away");
+  });
+
+  it("shows fifty rows and the rest when asked", async () => {
+    open(Array.from({ length: 60 }, (_, n) => buy(n + 1, { food: `Food ${n + 1}`, date: "2026-11-01" })));
+    render(<App />);
+    const list = await screen.findByRole("list", { name: "Purchases" });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(50);
+    await userEvent.click(screen.getByRole("button", { name: "Show more" }));
+    expect(within(list).getAllByRole("listitem")).toHaveLength(60);
+    expect(screen.queryByRole("button", { name: "Show more" })).not.toBeInTheDocument();
+  });
+});
+
+describe("delete and undo", () => {
+  it("removes the row at once and offers Undo", async () => {
+    const api = open();
+    render(<App />);
+    await userEvent.click(await screen.findByRole("button", { name: /^Delete Milk/ }));
+    await waitFor(() => expect(screen.queryByText("Milk")).not.toBeInTheDocument());
+    expect(calls(api, "DELETE", "/api/purchases/1")).toHaveLength(1);
+    expect(screen.getByRole("status")).toHaveTextContent("Deleted 1 purchase.");
+  });
+
+  it("puts the row back, exactly as it was, when Undo is tapped", async () => {
+    const api = open();
+    render(<App />);
+    await userEvent.click(await screen.findByRole("button", { name: /^Delete Milk/ }));
+    await userEvent.click(await screen.findByRole("button", { name: "Undo" }));
+    expect(await screen.findByText("Milk")).toBeInTheDocument();
+    const restore = calls(api, "POST", "/api/data/restore")[0];
+    expect(restore.body).toEqual({ kind: "purchases", rows: [buy(1)] });
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Undo" })).not.toBeInTheDocument());
+  });
+
+  it("counts deletes in a row and undoes them in one request", async () => {
+    const api = open();
+    render(<App />);
+    await userEvent.click(await screen.findByRole("button", { name: /^Delete Milk/ }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Delete Rice/ }));
+    expect(screen.getByRole("status")).toHaveTextContent("Deleted 2 purchases.");
+    await userEvent.click(screen.getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(calls(api, "POST", "/api/data/restore")).toHaveLength(1));
+    expect((calls(api, "POST", "/api/data/restore")[0].body as { rows: unknown[] }).rows).toHaveLength(2);
+  });
+
+  it("takes Undo away after ten seconds and the delete stays", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    open();
+    render(<App />);
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await user.click(await screen.findByRole("button", { name: /^Delete Milk/ }));
+    await act(async () => { vi.advanceTimersByTime(9_000); });
+    expect(screen.getByRole("button", { name: "Undo" })).toBeInTheDocument();
+    await act(async () => { vi.advanceTimersByTime(1_500); });
+    expect(screen.queryByRole("button", { name: "Undo" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Milk")).not.toBeInTheDocument();
+  });
+
+  it("deletes a pantry check the same way", async () => {
+    const api = open();
+    render(<App />);
+    await userEvent.click(await screen.findByRole("tab", { name: "Pantry checks" }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Delete Rice/ }));
+    expect(calls(api, "DELETE", "/api/checks/9")).toHaveLength(1);
+    expect(screen.getByRole("status")).toHaveTextContent("Deleted 1 pantry check.");
+    await userEvent.click(screen.getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(calls(api, "POST", "/api/data/restore")[0].body).toEqual({ kind: "checks", rows: [look(9)] }));
+  });
+
+  it("keeps the row and says so when the delete does not go through", async () => {
+    open(undefined, undefined, { "DELETE /api/purchases/1": json({ detail: "server_error" }, 500) });
+    render(<App />);
+    await userEvent.click(await screen.findByRole("button", { name: /^Delete Milk/ }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("The request did not go through.");
+    expect(screen.getByText("Milk")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Undo" })).not.toBeInTheDocument();
+  });
+});
+
+describe("change", () => {
+  it("sends only what was changed and shows the new value", async () => {
+    const api = open(undefined, undefined, { "PATCH /api/purchases/1": noContent() });
+    render(<App />);
+    await userEvent.click(await screen.findByRole("button", { name: /^Change Milk/ }));
+    const quantity = screen.getByLabelText("Quantity");
+    expect(quantity).toHaveValue(2);
+    fireEvent.change(quantity, { target: { value: "3" } });
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(calls(api, "PATCH", "/api/purchases/1")[0].body).toEqual({ quantity: 3 }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Saved.");
+  });
+
+  it("can clear the price", async () => {
+    const api = open(undefined, undefined, { "PATCH /api/purchases/1": noContent() });
+    render(<App />);
+    await userEvent.click(await screen.findByRole("button", { name: /^Change Milk/ }));
+    fireEvent.change(screen.getByLabelText("Paid (₹)"), { target: { value: "" } });
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(calls(api, "PATCH", "/api/purchases/1")[0].body).toEqual({ total_price: null }));
+  });
+
+  it("changes a pantry check's amounts", async () => {
+    const api = open(undefined, undefined, { "PATCH /api/checks/9": noContent() });
+    render(<App />);
+    await userEvent.click(await screen.findByRole("tab", { name: "Pantry checks" }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Change Rice/ }));
+    fireEvent.change(screen.getByLabelText("Left"), { target: { value: "2" } });
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(calls(api, "PATCH", "/api/checks/9")[0].body).toEqual({ remaining: 2 }));
+  });
+
+  it("does not offer to save when nothing changed, and Cancel closes the form", async () => {
+    open();
+    render(<App />);
+    await userEvent.click(await screen.findByRole("button", { name: /^Change Milk/ }));
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByLabelText("Quantity")).not.toBeInTheDocument();
+  });
+
+  it("keeps the form open with the sentence when the server refuses", async () => {
+    open(undefined, undefined, { "PATCH /api/purchases/1": json({ detail: "server_error" }, 500) });
+    render(<App />);
+    await userEvent.click(await screen.findByRole("button", { name: /^Change Milk/ }));
+    fireEvent.change(screen.getByLabelText("Quantity"), { target: { value: "3" } });
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("The request did not go through.");
+    expect(screen.getByLabelText("Quantity")).toHaveValue(3);
+  });
+});
+
+describe("files", () => {
+  const FILE = "date,food,quantity\n2026-12-01,Rice,5\n";
+  const preview = (over = {}) => ({ kind: "purchases", valid: 1, duplicates: 0, missing: 0, invalid: 0, unified: 0, sample: [{ date: "2026-12-01", food: "Rice", quantity: 5 }], added: null, skipped: null, ...over });
+  const upload = async (text = FILE) => {
+    await userEvent.click(await screen.findByRole("tab", { name: "Files" }));
+    const input = screen.getByLabelText("CSV file") as HTMLInputElement;
+    const file = new File([text], "rice.csv", { type: "text/csv" });
+    Object.defineProperty(file, "text", { value: async () => text });
+    await userEvent.upload(input, file);
+  };
+
+  it("offers both downloads as plain links the browser saves", async () => {
+    open();
+    render(<App />);
+    await userEvent.click(await screen.findByRole("tab", { name: "Files" }));
+    expect(screen.getByRole("link", { name: "Download purchases" })).toHaveAttribute("href", "/api/data/purchases.csv");
+    expect(screen.getByRole("link", { name: "Download pantry checks" })).toHaveAttribute("href", "/api/data/checks.csv");
+  });
+
+  const withImport = (answer: (commit: boolean) => object, status = 200) => {
+    const api: ReturnType<typeof open> = open(undefined, undefined, {
+      "POST /api/data/import": () => json(answer((api.seen.at(-1)!.body as { commit: boolean }).commit), status),
+    });
+    return api;
+  };
+  const imports = (api: ReturnType<typeof open>) => calls(api, "POST", "/api/data/import").map((call) => call.body);
+
+  it("shows what a file holds before anything is added, then adds it", async () => {
+    const api = withImport((commit) => (commit ? preview({ added: 1, skipped: 0 }) : preview()));
+    render(<App />);
+    await upload();
+    expect(await screen.findByText("Recognised as purchases: 1 valid row.")).toBeInTheDocument();
+    expect(imports(api)).toEqual([{ csv: FILE, commit: false }]);
+    await userEvent.click(screen.getByRole("button", { name: "Upload 1 row" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Added 1; skipped 0 already there.");
+    expect(imports(api)).toEqual([{ csv: FILE, commit: false }, { csv: FILE, commit: true }]);
+  });
+
+  it("says what was left out of the file", async () => {
+    withImport(() => preview({ valid: 2, duplicates: 1, missing: 2, invalid: 3 }));
+    render(<App />);
+    await upload();
+    expect(await screen.findByText(/Left out: 1 repeated in the file, 2 missing a date or food, 3 with impossible numbers\./)).toBeInTheDocument();
+  });
+
+  it("does not offer to upload a file with no usable rows", async () => {
+    withImport(() => preview({ valid: 0, sample: [] }));
+    render(<App />);
+    await upload();
+    await screen.findByText("Recognised as purchases: 0 valid rows.");
+    expect(screen.queryByRole("button", { name: /^Upload \d+ rows/ })).not.toBeInTheDocument();
+  });
+
+  it.each([["unrecognised_file", /Not recognised\./], ["unreadable_file", /could not be read as CSV/], ["too_many_rows", /too many rows/]])(
+    "explains a refused file (%s) in words", async (code, words) => {
+      withImport(() => ({ detail: code }), 422);
+      render(<App />);
+      await upload();
+      expect(await screen.findByRole("alert")).toHaveTextContent(words);
+    });
+
+  it("asks again only after the file changes, so a double tap sends one upload", async () => {
+    const api = withImport((commit) => (commit ? preview({ added: 1, skipped: 0 }) : preview()));
+    render(<App />);
+    await upload();
+    const button = await screen.findByRole("button", { name: "Upload 1 row" });
+    await userEvent.dblClick(button);
+    await screen.findByRole("status");
+    expect(imports(api).filter((body) => (body as { commit: boolean }).commit)).toHaveLength(1);
+  });
+});

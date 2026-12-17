@@ -27,16 +27,19 @@ shade. Every pair that carries words reaches **4.5:1**. Control borders, focus r
 | `--control` | `#8A7660` | `#8C7861` | input and secondary button borders (3:1 or more) |
 | `--text` | `#F2E8D5` | `#2A1F17` | all running text (12.5:1 or more) |
 | `--muted` | `#B8A992` | `#6B5A48` | secondary text, labels, axis ticks (5.3:1 or more) |
-| `--saffron` | `#E8A33D` | `#E8A33D` | primary button fill, chart main series, focus ring (dark) |
+| `--saffron` | `#E8A33D` | `#E8A33D` | primary button fill, focus ring (dark) |
 | `--on-saffron` | `#1A1410` | `#2A1F17` | label on saffron (8.5:1 / 7.5:1) |
 | `--saffron-text` | `#E8A33D` | `#8A5300` | links, active tab label, selected state text (7:1 / 5.1:1) |
 | `--chili` | `#A8321C` | `#A8321C` | alert fills: "use today", destructive button |
 | `--on-chili` | `#F2E8D5` | `#FFFBF3` | label on chili (5.5:1 / 6.5:1) |
 | `--chili-text` | `#E8705A` | `#A8321C` | alert words on a surface (5:1 / 5.4:1) |
-| `--chili-tint` | `#3A1F17` | `#F8E1D9` | alert pill ground (with `--chili-text` / `#7E2414` ink) |
+| `--chili-tint` | `#3A1F17` | `#F8E1D9` | alert pill ground (ink: `--chili-ink`) |
+| `--chili-ink` | `#E8705A` | `#7E2414` | text on `--chili-tint` |
 | `--sage` | `#8FA37A` | `#4F6339` | OK text and marks (5.5:1 / 5.3:1) |
-| `--sage-tint` | `#252A1C` | `#E4EBD9` | OK pill ground (with `--sage` / `#34431F` ink) |
+| `--sage-tint` | `#252A1C` | `#E4EBD9` | OK pill ground (ink: `--sage-ink`) |
+| `--sage-ink` | `#8FA37A` | `#34431F` | text on `--sage-tint` |
 | `--focus` | `#E8A33D` | `#8A5300` | 2px focus outline, 2px offset |
+| `--chart-main` | `#E8A33D` | `#8A5300` | main chart series (3:1 or more on bg, surface and raised; light saffron fill is only 1.7 to 2.1:1, so light uses the saffron-text shade) |
 | `--chart-neutral` | `#7A6650` | `#8C7861` | past or comparison bars (3:1 on surface) |
 | `--grid` | `#3D3126` | `#E2D5C1` | 3 to 4 horizontal chart lines |
 
@@ -120,7 +123,7 @@ empty states and toasts.
 
 ## 7. Charts
 
-- One question, one series. The main series is `--saffron` (the current month, today's line). Comparison and
+- One question, one series. The main series is `--chart-main` (the current month, today's line; saffron in dark, the darker saffron-text shade in light). Comparison and
   past periods use `--chart-neutral`. Status colours appear only on a mark that is a status (an over-budget bar
   in `--chili`).
 - Bars have square corners; lines are 2px straight segments with no smoothing and no point markers. A forecast

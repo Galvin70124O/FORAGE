@@ -21,6 +21,8 @@ MAX_ROW_ID = 2_147_483_647  # Postgres integer: a larger id cannot exist, and wo
 MAX_AMOUNT = 100_000  # kg, L or pieces in one row
 MAX_PRICE = 10_000_000  # rupees in one row
 MAX_SHELF_LIFE_DAYS = 3650
+TODAY_SLACK_DAYS = 2  # the phone's date may differ from the server's (India is ahead of UTC) but not by more
+FUTURE_SLACK_DAYS = 1  # a purchase may be dated up to tomorrow: India is up to a day ahead of the server's UTC date
 
 User = Annotated[CurrentUser, Depends(current_user)]
 Db = Annotated[Store, Depends(get_store)]
@@ -80,6 +82,28 @@ class FoodChange(Strict):
     shelf_life_days: ShelfLife | None = None
 
 
+def server_today() -> dt.date:
+    return dt.date.today()  # a function so a test can fix the day
+
+
+def resolve_day(today: dt.date | None) -> dt.date:
+    """The day the phone says it is, if it is close to the server's; else 422 bad_day."""
+    if today is None:
+        return server_today()
+    if abs((today - server_today()).days) > TODAY_SLACK_DAYS:
+        raise HTTPException(status_code=422, detail="bad_day")
+    return today
+
+
+def check_day(day: dt.date | None) -> dt.date:
+    """The day a check is for: today by default, any past day, but not after tomorrow (India is ahead of the server)."""
+    if day is None:
+        return server_today()
+    if day > server_today() + dt.timedelta(days=FUTURE_SLACK_DAYS):
+        raise HTTPException(status_code=422, detail="future_date")
+    return day
+
+
 def records(frame: pd.DataFrame) -> list[dict]:
     """Rows as JSON-ready dicts: dates as YYYY-MM-DD, missing values as null."""
     if "date" in frame:
@@ -102,6 +126,8 @@ def list_purchases(user: User, store: Db) -> list[dict]:
 
 @router.post("/purchases", status_code=201)
 def add_purchase(body: NewPurchase, user: User, store: Db) -> dict:
+    if body.date > server_today() + dt.timedelta(days=FUTURE_SLACK_DAYS):
+        raise HTTPException(status_code=422, detail="future_date")
     return {"id": store.add_purchase(user.user_id, body.date, body.food, body.quantity, body.unit, body.total_price,
                                      category=body.category, shelf_life_days=body.shelf_life_days)}
 

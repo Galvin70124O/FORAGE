@@ -27,3 +27,10 @@ def test_image_copies_only_the_api_code_and_runs_one_worker_as_a_non_root_user()
     assert "api.main:create_app --factory" in DOCKERFILE and "--workers 1" in DOCKERFILE
     assert "--no-access-log" in DOCKERFILE  # access logs would record the OAuth code in /api/auth/callback?code=
 
+
+
+def test_api_pins_the_pillow_release_that_fixes_the_12_3_advisories():
+    # pip-audit flagged Pillow 12.3.0 (42 advisories, all fixed in 13.0.0).
+    # shortcut: requirements.txt (Streamlit) stays on 12.3.0, Streamlit 1.65.0 needs pillow<13; move it with a Streamlit upgrade.
+    pins = [l.strip() for l in (ROOT / "requirements-api.txt").read_text(encoding="utf-8").splitlines() if l.lower().startswith("pillow")]
+    assert pins == ["Pillow==13.0.0"]

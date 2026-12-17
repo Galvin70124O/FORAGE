@@ -147,7 +147,7 @@ def test_translate_fills_placeholders_and_falls_back_to_english():
 
 def test_counts_of_one_use_the_singular():
     singulars = [k for k in STRINGS if k.endswith("_one") and k.removesuffix("_one") in STRINGS]  # not check_one
-    assert len(singulars) == 11
+    assert len(singulars) == 13
     for key in singulars:
         assert "n" in placeholders(STRINGS[key.removesuffix("_one")]["en"]), key  # pairs with a counted string
     assert translate("saved_many", "en", n=1) == "Saved 1 purchase."

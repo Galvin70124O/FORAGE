@@ -1,0 +1,29 @@
+import type { ComponentType } from "react";
+import { Bought } from "./screens/Bought";
+import { Home } from "./screens/Home";
+import { MyData } from "./screens/MyData";
+import { NotFound } from "./screens/NotFound";
+import { Pantry } from "./screens/Pantry";
+import { Shopping } from "./screens/Shopping";
+import { useLang } from "./i18n";
+import { useRoute } from "./router";
+import { SessionProvider } from "./session";
+import { Shell } from "./shell/Shell";
+
+const SCREENS: Record<string, ComponentType> = {
+  "/": Home, "/bought": Bought, "/pantry": Pantry, "/shopping": Shopping, "/data": MyData,
+};
+
+function Screens() {
+  const Screen = SCREENS[useRoute()] ?? NotFound;
+  return <Screen />;
+}
+
+export default function App() {
+  useLang(); // re-render everything below when the language changes
+  return (
+    <SessionProvider>
+      <Shell><Screens /></Shell>
+    </SessionProvider>
+  );
+}
