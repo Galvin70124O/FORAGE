@@ -82,9 +82,11 @@ Two faces, each with one job.
 
 ## 5. Shape
 
-- **Buttons and inputs: square (0px radius).**
+- **Buttons: 10px radius** (`--radius-button`): filled, secondary and destructive buttons, the choice buttons (language,
+  amount and level pickers), icon buttons, and the active tab-bar and rail item. Changed on 17 Dec from square.
+- **Inputs: square (0px radius, `--radius-control`).** Only buttons were rounded; fields keep their edge.
 - **Cards, badges, pills, chips: 2px radius.**
-- Avatars and the tab-bar active indicator are the only round or bar shapes.
+- Avatars are the only round shape. Underlined tabs (My data) and bars in charts keep square ends.
 
 ## 6. Components
 
@@ -107,11 +109,12 @@ tint), "2 days" (neutral), "Fresh" (sage tint). The category is a 12px `--muted`
 
 **Bottom tab bar (phone).** Fixed, `--surface`, 1px top `--border`, height 64px plus `env(safe-area-inset-bottom)`.
 Five items: Home, I bought, Pantry, Shopping, More. Each is a 24px outline icon over a 12px label. Active: icon and
-label in `--saffron-text` plus a 2px saffron bar on the item's top edge. Inactive: `--muted`. The 44px or larger hit area
+label in `--saffron-text` on a `--raised` block with a 10px radius, inset 4px from the item's edges (replaces the old 2px top
+bar). Inactive: `--muted`. The 44px or larger hit area
 spans the whole item. `aria-current="page"` on the active one.
 
 **Left rail (desktop).** The same five destinations as labelled rows (40px, 16px icon, 14px label) under the FORAGE
-mark. Active: `--raised` fill plus `--text` label. Account at the bottom.
+mark. Active: `--raised` fill with a 10px radius plus `--text` label. Account at the bottom.
 
 **More sheet.** Account, Language, Theme, Insights (opens the Streamlit app in a new tab, labelled as such),
 Install help, Privacy, Terms.

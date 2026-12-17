@@ -1,0 +1,34 @@
+// DESIGN.md section 5: buttons are 10px, inputs are square, cards are 2px. Read from the CSS itself so a stray rule fails.
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+const tokens = readFileSync("src/styles/tokens.css", "utf8");
+const app = readFileSync("src/styles/app.css", "utf8");
+
+function rule(selector: string): string {
+  const escaped = selector.replace(/[.[\]"=]/g, "\\$&");
+  const match = app.match(new RegExp(`(?:^|\\})\\s*${escaped}\\s*\\{([^}]*)\\}`, "m"));
+  if (!match) throw new Error(`no rule for ${selector}`);
+  return match[1];
+}
+
+describe("shape tokens", () => {
+  it("rounds buttons to 10px, keeps inputs square and cards at 2px", () => {
+    expect(tokens).toMatch(/--radius-button:\s*10px/);
+    expect(tokens).toMatch(/--radius-control:\s*0\s*;/);
+    expect(tokens).toMatch(/--radius-card:\s*2px/);
+  });
+
+  it.each([".button", ".icon-button", ".nav__item", ".lang__choice, .choice"])("%s uses the button radius", (selector) => {
+    expect(rule(selector)).toContain("border-radius: var(--radius-button)");
+  });
+
+  it("gives the active tab and rail item a raised block instead of the old top bar", () => {
+    expect(app).not.toContain(".tabbar .nav__item[aria-current=\"page\"]::before");
+    expect(rule('.nav__item[aria-current="page"]')).toContain("background: var(--raised)");
+  });
+
+  it("leaves the text fields square", () => {
+    expect(rule(".field input, .field select")).toContain("border-radius: var(--radius-control)");
+  });
+});
