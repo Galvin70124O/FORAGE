@@ -14,7 +14,7 @@ from fastapi import APIRouter, HTTPException, Response
 from pydantic import Field
 
 from api.kitchen import Amount, Bought, Db, Label, Name, Price, ShelfLife, Strict, Unit, User
-from pantry import read_import
+from pantry import export_csv, read_import
 
 MAX_CSV_CHARS = 2_000_000
 MAX_IMPORT_ROWS = 5000
@@ -60,17 +60,9 @@ class RestoreBody(Strict):
     rows: Annotated[list[RestoreRow], Field(max_length=MAX_RESTORE_ROWS)]
 
 
-FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r")  # what makes a spreadsheet read a cell as a formula
-
-
-def defused(value):
-    """A text cell a spreadsheet would run as a formula gets a leading quote, so a food named =HYPERLINK(...) is shown, not run."""
-    return "'" + value if isinstance(value, str) and value.startswith(FORMULA_STARTS) else value
-
-
 def csv_download(frame: pd.DataFrame, name: str) -> Response:
-    frame = frame.assign(date=frame["date"].dt.strftime("%Y-%m-%d")).map(defused)
-    return Response(frame.to_csv(index=False), media_type="text/csv",
+    frame = frame.assign(date=frame["date"].dt.strftime("%Y-%m-%d"))
+    return Response(export_csv(frame), media_type="text/csv",
                     headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 

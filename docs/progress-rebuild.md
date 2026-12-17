@@ -23,6 +23,7 @@ Branch `feature/forage-frontend`, 13 commits ahead of `main` (the last one is th
 **Not verified**
 - Anything on Vercel or Render after these commits: the `vercel.json` build override, the SPA fallback and the `/api` rewrite are tested only by simulation.
 - Real Google sign-in (I used a throwaway login shortcut), a real phone, installing the PWA on an iPhone, and peak memory on Render (still blank in the table above).
+- Pillow: the API is on 13.0.0 (commit bd95e0f); the Streamlit app stays on 12.3.0 because streamlit 1.65.0 requires pillow<13, so its 42 advisories stay until Streamlit is upgraded or retired at cutover.
 - Keyboard-only use and a screen reader (5.3); `axe` was not run.
 - `/impeccable hooks on` wrote its config but reported no provider folder to repair, so the hook may not be running.
 - Two odd things I could not explain: Vitest sometimes fails the first run after a new test file is added (the next run passes, decision 34), and an effect written as `useEffect(() => window.scrollTo(0, 0), [x])` crashed Chrome but not jsdom (decision 27).

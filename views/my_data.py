@@ -7,7 +7,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-from pantry import read_import
+from pantry import export_csv, read_import
 from services import personal, session
 from services.personal import queue_toast, require_user, toast_pending
 from ui.components import (
@@ -167,9 +167,9 @@ with files_tab:
         export_buys = buys.drop(columns="id").assign(date=buys["date"].dt.strftime("%Y-%m-%d"))
         export_checks = checks[["date", "food", "remaining", "wasted"]].assign(
             date=checks["date"].dt.strftime("%Y-%m-%d"))
-        st.download_button("Download purchases", export_buys.to_csv(index=False), "forage_purchases.csv",
+        st.download_button("Download purchases", export_csv(export_buys), "forage_purchases.csv",
                            "text/csv", disabled=buys.empty)
-        st.download_button("Download pantry checks", export_checks.to_csv(index=False), "forage_pantry_checks.csv",
+        st.download_button("Download pantry checks", export_csv(export_checks), "forage_pantry_checks.csv",
                            "text/csv", disabled=checks.empty)
         for name, path in TEMPLATES.items():
             st.download_button(f"Blank {name} template", path.read_bytes(), path.name, "text/csv")

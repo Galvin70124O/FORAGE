@@ -402,6 +402,18 @@ PURCHASE_FIELDS = ["date", "food", "category", "quantity", "unit", "total_price"
 CHECK_FIELDS = ["date", "food", "remaining", "wasted"]
 
 
+FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r")  # what makes a spreadsheet read a cell as a formula
+
+
+def defused(value):
+    """A text cell a spreadsheet would run as a formula gets a leading quote, so a food named =HYPERLINK(...) is shown, not run."""
+    return "'" + value if isinstance(value, str) and value.startswith(FORMULA_STARTS) else value
+
+
+def export_csv(frame: pd.DataFrame) -> str:
+    return frame.map(defused).to_csv(index=False)
+
+
 def read_import(raw: pd.DataFrame) -> tuple[str | None, pd.DataFrame, dict]:
     """Recognise a purchases or pantry-check CSV, clean it, and report what was removed.
 
