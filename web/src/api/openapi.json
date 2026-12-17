@@ -1,6 +1,110 @@
 {
   "components": {
     "schemas": {
+      "BillReading": {
+        "properties": {
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/BillRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "skipped": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Skipped",
+            "type": "array"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rows",
+          "skipped",
+          "text",
+          "warnings"
+        ],
+        "title": "BillReading",
+        "type": "object"
+      },
+      "BillRow": {
+        "properties": {
+          "food": {
+            "title": "Food",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "number"
+          },
+          "total_price": {
+            "title": "Total Price",
+            "type": "number"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "food",
+          "quantity",
+          "unit",
+          "total_price"
+        ],
+        "title": "BillRow",
+        "type": "object"
+      },
+      "BillRows": {
+        "properties": {
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/BillRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "skipped": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Skipped",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rows",
+          "skipped"
+        ],
+        "title": "BillRows",
+        "type": "object"
+      },
+      "BillText": {
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "maxLength": 10000,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "BillText",
+        "type": "object"
+      },
       "BoughtScreen": {
         "properties": {
           "names": {
@@ -1325,6 +1429,62 @@
           }
         },
         "summary": "Logout"
+      }
+    },
+    "/api/bills/parse": {
+      "post": {
+        "operationId": "parse_api_bills_parse_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillText"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillRows"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Parse"
+      }
+    },
+    "/api/bills/read": {
+      "post": {
+        "operationId": "read_bill_api_bills_read_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillReading"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Read Bill"
       }
     },
     "/api/bought": {

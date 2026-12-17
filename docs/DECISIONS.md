@@ -50,3 +50,12 @@ Append new decisions at the bottom with a date. Reread at the start of each sess
 35. **Waking-up rule for the front end:** after 3 s without an answer a screen shows "Waking up", never a blank area; a reply that is not the API's JSON (Render's own loading page) counts as waking up. Recorded in BUILD_PLAN; built in 2.2.
 36. **No keep-alive yet** (as in 20). `docs/DEPLOY_API.md` section 7 says how to add a 10-minute pinger and what it costs in free hours, if the Render numbers call for it.
 37. **Buttons are 10px-radius, not square (17 Dec, owner).** One new token, `--radius-button: 10px`, for filled/secondary/destructive buttons, the choice buttons, icon buttons and the active tab-bar and rail item. Inputs stay square (`--radius-control: 0`) and cards stay 2px; the owner asked about buttons only. The tab bar's 2px top bar became a `--raised` block, so `saffron-text` on `raised` is covered by the contrast test in both themes.
+38. **The bill photo goes up as base64 inside JSON (17 Dec, owner).** `api/guard.py` stays as it is. Multipart would need `python-multipart`, which is not in the API image, and Starlette writes uploaded parts over 1 MB to a temp file. The route reads the body itself, after sign-in, with a byte cap. Uploads are about a third larger, which is fine: the web app sends 1800 px.
+39. **Bill reader limits.**
+    - Photos: JPEG, PNG or WebP, judged by their bytes; at most 10 MB, 6000 px a side and 24 MP.
+    - Larger photos are scaled to 3000 px before reading.
+    - One 90 s deadline for the whole reading.
+    - One reading at a time: a second one gets 429 `busy` at once, not a queue.
+    - 20 readings an hour per person, refused attempts included.
+    - The text route (`/api/bills/parse`) has no budget: it takes at most 10,000 characters and parses them in milliseconds.
+    - Measured on this PC, the largest accepted photo adds 72 MB to the API's memory, down from 338 MB.
