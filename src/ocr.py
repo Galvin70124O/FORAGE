@@ -11,6 +11,7 @@ import os
 import re
 import shutil
 import subprocess
+import time
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
@@ -21,9 +22,12 @@ from pantry import UNIT_ALIASES, parse_bill
 
 MAX_BYTES = 10 * 1024 * 1024
 MAX_SIDE = 6000
+MAX_PIXELS = 6000 * 4000  # checked from the header, before a pixel is decoded
+ALLOWED_FORMATS = ("JPEG", "PNG", "WEBP")  # Pillow tries no other decoder (EPS, for one, hands the file to Ghostscript)
 TARGET_SIDE = 1800  # small photos are upscaled to about this on the long side
+MAX_WORK_SIDE = 3000  # larger photos are scaled down first: Tesseract's time and memory grow with the pixels
 LOW_CONFIDENCE = 60  # mean Tesseract word confidence (0-100) below which the user gets photo tips
-TIMEOUT_S = 60
+READ_TIMEOUT_S = 90  # one deadline for all three Tesseract runs: under Vercel's 120 s, with time for the upload
 WINDOWS_DEFAULT = Path(r"C:\Program Files\Tesseract-OCR\tesseract.exe")
 
 
@@ -92,6 +96,17 @@ def clean_ocr_text(text: str) -> str:
 
 
 # --- image -> text ------------------------------------------------------------------
+def image_format(data: bytes) -> str | None:
+    """JPEG, PNG or WEBP from the file's first bytes (never its name or the type the browser claims); else None."""
+    if data.startswith(b"\xff\xd8\xff"):
+        return "JPEG"
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "PNG"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "WEBP"
+    return None
+
+
 def _otsu(image: Image.Image) -> Image.Image:
     """Black text on white at the threshold that best separates the two grey levels (Otsu's method)."""
     histogram, total = image.histogram(), image.width * image.height
@@ -109,7 +124,11 @@ def _otsu(image: Image.Image) -> Image.Image:
 
 
 def _prepare(image: Image.Image) -> Image.Image:
-    image = ImageOps.exif_transpose(image).convert("L")
+    scale = min(1.0, MAX_WORK_SIDE / max(image.size))
+    image.draft("L", (round(image.width * scale), round(image.height * scale)))  # JPEG: grey only, at 1/2 to 1/8 size
+    image.thumbnail((MAX_WORK_SIDE, MAX_WORK_SIDE))  # in place, and only ever shrinks
+    ImageOps.exif_transpose(image, in_place=True)
+    image = image.convert("L")
     long_side = max(image.size)
     if long_side < TARGET_SIDE:
         scale = TARGET_SIDE / long_side
@@ -118,9 +137,9 @@ def _prepare(image: Image.Image) -> Image.Image:
     return _otsu(image)
 
 
-def _tesseract(png: bytes, *args: str) -> str:
+def _tesseract(png: bytes, *args: str, deadline: float) -> str:
     done = subprocess.run([tesseract_command(), "stdin", "stdout", *args], input=png,
-                          capture_output=True, timeout=TIMEOUT_S, check=True)
+                          capture_output=True, timeout=max(0.1, deadline - time.monotonic()), check=True)
     return done.stdout.decode("utf-8", errors="replace")
 
 
@@ -130,10 +149,10 @@ def _png(image: Image.Image) -> bytes:
     return buffer.getvalue()
 
 
-def _upright(image: Image.Image) -> Image.Image:
+def _upright(image: Image.Image, deadline: float) -> Image.Image:
     """Turn a sideways or upside-down photo upright with Tesseract's orientation check; unchanged if it can't tell."""
     try:
-        osd = _tesseract(_png(image), "-l", "osd", "--psm", "0", "-c", "min_characters_to_try=5")
+        osd = _tesseract(_png(image), "-l", "osd", "--psm", "0", "-c", "min_characters_to_try=5", deadline=deadline)
     except (OSError, subprocess.SubprocessError):
         return image
     found = re.search(r"Rotate:\s*(\d+)", osd)
@@ -141,11 +160,11 @@ def _upright(image: Image.Image) -> Image.Image:
     return image.rotate(-angle, expand=True, fillcolor=255) if angle else image
 
 
-def _read(png: bytes, psm: str) -> tuple[str, float]:
+def _read(png: bytes, psm: str, deadline: float) -> tuple[str, float]:
     """Text (one OCR line per line) and mean word confidence from Tesseract's TSV output."""
     lines: dict[tuple[str, str, str], list[str]] = {}
     confidences = []
-    for row in _tesseract(png, "-l", "eng", "--psm", psm, "tsv").splitlines()[1:]:
+    for row in _tesseract(png, "-l", "eng", "--psm", psm, "tsv", deadline=deadline).splitlines()[1:]:
         cells = row.split("\t")
         if len(cells) < 12 or cells[0] != "5" or not cells[11].strip() or float(cells[10]) < 0:
             continue
@@ -156,31 +175,33 @@ def _read(png: bytes, psm: str) -> tuple[str, float]:
 
 
 def read_bill_image(image_bytes: bytes) -> OcrResult:
-    """A bill photo (JPG/PNG/WebP, at most 10 MB and 6000 px a side) -> cleaned bill text, never an exception.
+    """A bill photo (JPG/PNG/WebP, at most 10 MB, 6000 px a side and 24 MP) -> cleaned bill text, never an exception.
 
     Runs Tesseract with --psm 6 (one block) and --psm 4 (one column) and keeps the reading with more lines
-    parse_bill accepts. Warnings: image_too_large, image_unreadable, ocr_unavailable, ocr_low_confidence.
+    parse_bill accepts. Warnings: image_too_large, image_unreadable, ocr_too_slow, ocr_unavailable,
+    ocr_low_confidence.
     """
     if len(image_bytes) > MAX_BYTES:
         return OcrResult("", warnings=["image_too_large"])
+    deadline = time.monotonic() + READ_TIMEOUT_S
     try:
-        image = Image.open(io.BytesIO(image_bytes))
-        if max(image.size) > MAX_SIDE:
+        image = Image.open(io.BytesIO(image_bytes), formats=ALLOWED_FORMATS)  # reads the header only
+        if max(image.size) > MAX_SIDE or image.width * image.height > MAX_PIXELS:
             return OcrResult("", warnings=["image_too_large"])
-        image = _upright(_prepare(image))
+        image = _upright(_prepare(image), deadline)
     except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
         return OcrResult("", warnings=["image_unreadable"])
     png = _png(image)
     best = ("", 0.0, -1)
     try:
         for psm in ("6", "4"):
-            raw, confidence = _read(png, psm)
+            raw, confidence = _read(png, psm, deadline)
             text = clean_ocr_text(raw)
             found = len(parse_bill(text)[0])
             if found > best[2]:
                 best = (text, confidence, found)
     except subprocess.TimeoutExpired:
-        return OcrResult("", warnings=["image_unreadable"])
+        return OcrResult("", warnings=["ocr_too_slow"])
     except (OSError, ValueError, subprocess.SubprocessError):  # ValueError: TSV Tesseract did not write as expected
         return OcrResult("", warnings=["ocr_unavailable"])
     text, confidence, _ = best
