@@ -44,7 +44,7 @@ Rules: failing test first, then the code, then the whole suite. Nothing committe
 - [x] 1.5 find_user_id, current_user, CSRF, no-store (plus a 10 s database connect timeout and 503 on outage)
 - [x] 1.6 data routes + isolation suite
 - [x] 1.7 deployed (16 Dec): API on Render, test page on Vercel, `/api` rewrite working (PR #2 and #3 merged into main). Local numbers below; the Render numbers (cold start, memory) are the owner's, measured by hand and still blank
-- [x] 1.8 sign-in works end to end from a desktop browser (`/api/me` returned the owner's email). The phone and installed-iPhone test is the owner's, by hand, still open: [ ] phone, [ ] installed iPhone
+- [x] 1.8 sign-in works end to end from a desktop browser (`/api/me` returned the owner's email), and on a real iPhone: sign-in and Add to Home Screen both work (owner, 17 Dec, PR #4 merged as 14dc600).
 
 ## Live addresses (no secrets)
 
@@ -57,7 +57,7 @@ Rules: failing test first, then the code, then the whole suite. Nothing committe
 Render cold start (measured by the owner on the deployed free instance after about 24 idle minutes): 22,455 ms (about 22.5 s). Warm calls about 290 ms (health: 294 ms and 286 ms). Cold start is under the 90 s plan threshold, no keep-alive pinger needed for now. (Which path was timed, direct, via Vercel or signed in, was not recorded.)
 Peak memory on Render: ___ MB.
 
-# Phase 2 (branch feature/forage-frontend, cut from main on 16 Dec)
+# Phase 2: DONE (17 Dec; PR #4 merged into main as 14dc600). Branch feature/forage-frontend, cut from main on 16 Dec
 
 Rules: failing test first, then the code, then the whole suite, a secret scan and the `.gitignore` check before every commit. Never pushed from here. 2.1 was committed after the owner's OK; from 2.2 on the owner authorised local commits during an unattended run (16 to 17 Dec). Decisions taken in that run: `docs/decisions-unattended.md`. Anything blocked: `docs/BLOCKED.md`.
 
