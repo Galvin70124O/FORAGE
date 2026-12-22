@@ -6,6 +6,7 @@ from fastapi import FastAPI
 
 from api import account, auth, bills, bought, data, guard, home, kitchen, pantry, preferences, shopping
 from api.db import store_for
+from api.limits import BodyLimit
 from api.settings import Settings
 from store import Store
 
@@ -22,6 +23,7 @@ def create_app(settings: Settings | None = None, store: Store | None = None) -> 
         """Liveness only: never touches the database, so it answers while Neon is asleep."""
         return {"status": "ok"}
 
+    app.add_middleware(BodyLimit)  # added before the session, so it sits inside it and can see who is signed in
     auth.install(app, settings)
     app.include_router(kitchen.router)
     app.include_router(preferences.router)
