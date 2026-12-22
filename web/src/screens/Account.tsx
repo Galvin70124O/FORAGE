@@ -2,6 +2,7 @@
 // Delete removes the account and ends on the goodbye screen. Each waits for a typed confirmation, which the API checks
 // again and decides on.
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { unclear, type Outcome } from "../api/outcome";
 import { failureText, useWrite } from "../api/useWrite";
 import type { components } from "../api/schema";
 import { PageHeader } from "../components/PageHeader";
@@ -15,20 +16,24 @@ type Failed = string | null;
 
 const RESET_WORD = "reset"; // the same in every language, as in api/account.py
 const plain = (value: string) => value.trim().toLowerCase();
+const OTHER_ACCOUNT = ["other_account", "confirm_email"]; // the button waits for the email on screen, so a refused one is another account's
+const why = (outcome: Exclude<Outcome<unknown>, { kind: "ok" }>) =>
+  outcome.kind === "error" && OTHER_ACCOUNT.includes(outcome.code) ? t("other_account") : failureText(outcome);
 
 export function Account() {
   const { person, accountDeleted } = useSession();
   const { pending, send } = useWrite();
   const [counts, setCounts] = useState<Counts | null>(null);
+  const maybeGone = useRef(false); // a delete got no answer, and neither did asking: the next 401 means it went through
   const result = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     if (counts) result.current?.focus(); // the form it came from is gone
   }, [counts]);
 
   async function reset(confirm: string): Promise<Failed> {
-    const outcome = await send<Counts>("POST", "/api/account/reset", { confirm });
+    const outcome = await send<Counts>("POST", "/api/account/reset", { confirm, email: person.email });
     if (outcome === null) return null;
-    if (outcome.kind !== "ok") return failureText(outcome);
+    if (outcome.kind !== "ok") return unclear(outcome) ? t("no_answer") : why(outcome);
     forgetMarks();
     setCounts(outcome.data);
     return null;
@@ -37,10 +42,16 @@ export function Account() {
   async function remove(confirm: string): Promise<Failed> {
     const outcome = await send("DELETE", "/api/account", { confirm });
     if (outcome === null) return null;
-    if (outcome.kind !== "ok") return failureText(outcome);
-    forgetMarks();
-    accountDeleted();
-    return null;
+    // The delete may have gone through and only its reply been lost: ask whether the account is still there.
+    const now = unclear(outcome) ? await send("GET", "/api/me") : outcome;
+    if (now === null) return null;
+    if (outcome.kind === "ok" || (now.kind === "signed_out" && (unclear(outcome) || maybeGone.current))) {
+      forgetMarks();
+      accountDeleted();
+      return null;
+    }
+    maybeGone.current = unclear(now);
+    return unclear(now) ? t("no_answer") : why(outcome);
   }
 
   return (
@@ -51,7 +62,9 @@ export function Account() {
           <h2 id="reset-title">{t("reset_account")}</h2>
           {counts ? (
             <>
-              <p className="notice" role="status" tabIndex={-1} ref={result}>{t("reset_done", { ...counts })}</p>
+              <p className="notice" role="status" tabIndex={-1} ref={result}>
+                {counts.purchases + counts.checks + counts.foods === 0 ? t("reset_empty") : t("reset_done", { ...counts })}
+              </p>
               <Link className="button button--secondary" to="/">{t("go_home")}</Link>
             </>
           ) : (

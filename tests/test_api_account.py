@@ -33,8 +33,9 @@ def replaying(store, client):
     return copy
 
 
-def reset(client, word="reset", headers=WRITE, **extra):
-    return client.post("/api/account/reset", json={"confirm": word, **extra}, headers=headers)
+def reset(client, word="reset", headers=WRITE, email=ANA, **extra):
+    """`email` is the account on the person's screen; the session decides whose kitchen it is."""
+    return client.post("/api/account/reset", json={"confirm": word, "email": email, **extra}, headers=headers)
 
 
 def delete(client, word, headers=WRITE, **extra):
@@ -78,6 +79,16 @@ def test_reset_without_the_typed_word_is_a_400_and_deletes_nothing(people, word)
     response = reset(ana, word)
     assert response.status_code == 400 and response.json() == {"detail": "confirm_reset"}
     assert kitchen(ana) == before
+
+
+def test_reset_from_a_page_still_open_for_ana_does_not_touch_bens_kitchen(people):
+    # Ana's page in one tab, then Ben signs in from another: the browser now sends Ben's cookie with Ana's page
+    _, _, ben = people
+    bens = kitchen(ben)
+    response = reset(ben, email=ANA)
+    assert response.status_code == 409 and response.json() == {"detail": "other_account"}
+    assert kitchen(ben) == bens
+    assert reset(ben, email=BEN).status_code == 200
 
 
 def test_delete_removes_ana_ends_every_session_of_hers_and_leaves_ben_alone(people):

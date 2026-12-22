@@ -662,6 +662,18 @@ STRINGS: dict[str, dict[str, str]] = {
     "reset_done": {"en": "Deleted: purchases {purchases}, pantry checks {checks}, foods {foods}.",
                    "hi": "मिटाया गया: खरीदारी {purchases}, रसोई जाँचें {checks}, चीज़ें {foods}।",
                    "ta": "நீக்கப்பட்டவை: வாங்குதல்கள் {purchases}, சரிபார்ப்புகள் {checks}, பொருட்கள் {foods}."},
+    "reset_empty": {"en": "Your kitchen is empty. Nothing is left to delete.",
+                    "hi": "आपकी रसोई खाली है। मिटाने के लिए कुछ नहीं बचा।",
+                    "ta": "உங்கள் சமையலறை காலியாக உள்ளது. நீக்க எதுவும் மீதம் இல்லை."},
+    "no_answer": {"en": "No answer came back, so this may already be done. Try again in a minute.",
+                  "hi": "कोई जवाब नहीं आया, इसलिए हो सकता है कि यह हो चुका हो। एक मिनट बाद फिर कोशिश करें।",
+                  "ta": "பதில் வரவில்லை, எனவே இது ஏற்கனவே முடிந்திருக்கலாம். ஒரு நிமிடம் கழித்து மீண்டும் முயலவும்."},
+    "other_account": {
+        "en": "This browser is now signed in to another account, so nothing was deleted. Reload the page to see which one.",
+        "hi": "यह ब्राउज़र अब किसी दूसरे खाते से साइन इन है, इसलिए कुछ नहीं मिटाया गया। कौन सा खाता है, यह देखने के लिए पेज "
+              "दोबारा लोड करें।",
+        "ta": "இந்த உலாவி இப்போது வேறொரு கணக்கில் உள்நுழைந்துள்ளது, எனவே எதுவும் நீக்கப்படவில்லை. எந்தக் கணக்கு என்று "
+              "பார்க்கப் பக்கத்தை மீண்டும் ஏற்றவும்."},
     "delete_account_what": {
         "en": "This deletes every purchase, pantry check and food you have logged, and your sign-in and settings. It "
               "cannot be undone.",

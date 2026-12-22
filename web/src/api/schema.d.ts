@@ -569,6 +569,13 @@ export interface components {
             /** Confirm */
             confirm: string;
         };
+        /** ConfirmReset */
+        ConfirmReset: {
+            /** Confirm */
+            confirm: string;
+            /** Email */
+            email: string;
+        };
         /** FoodChange */
         FoodChange: {
             /** Category */
@@ -985,7 +992,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Confirm"];
+                "application/json": components["schemas"]["ConfirmReset"];
             };
         };
         responses: {

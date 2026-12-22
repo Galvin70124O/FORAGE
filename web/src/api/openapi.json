@@ -225,6 +225,27 @@
         "title": "Confirm",
         "type": "object"
       },
+      "ConfirmReset": {
+        "additionalProperties": false,
+        "properties": {
+          "confirm": {
+            "maxLength": 320,
+            "title": "Confirm",
+            "type": "string"
+          },
+          "email": {
+            "maxLength": 320,
+            "title": "Email",
+            "type": "string"
+          }
+        },
+        "required": [
+          "confirm",
+          "email"
+        ],
+        "title": "ConfirmReset",
+        "type": "object"
+      },
       "FoodChange": {
         "additionalProperties": false,
         "properties": {
@@ -1466,7 +1487,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Confirm"
+                "$ref": "#/components/schemas/ConfirmReset"
               }
             }
           },
