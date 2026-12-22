@@ -9,6 +9,7 @@ import io
 import json
 import logging
 import os
+import random
 import shutil
 import tempfile
 from pathlib import Path
@@ -276,7 +277,9 @@ def test_the_reader_is_free_again_after_a_reading_fails(ana, monkeypatch):
 
 @needs_tesseract
 def test_nothing_is_written_to_disk_and_nothing_reaches_the_logs(ana, monkeypatch, caplog):
-    photo = Image.effect_noise((2000, 2700), 60).convert("RGB")
+    # the same light grain every run: on heavy random grain Tesseract's orientation check is a guess (3 of 24 upside down)
+    grain = random.Random(0).randbytes(2000 * 2700).translate(bytes(100 + level * 60 // 255 for level in range(256)))
+    photo = Image.frombytes("L", (2000, 2700), grain).convert("RGB")
     photo.paste(Image.open(PLAIN).convert("RGB").resize((1440, 1616)), (280, 500))
     data = encoded(photo, "JPEG", quality=95)
     assert len(data) > 2**20  # over the size Starlette would spool a form upload to a temp file
