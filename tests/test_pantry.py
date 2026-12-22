@@ -8,6 +8,8 @@ Hand-worked example (Milk, shelf life 5 days):
   daily rate = (2 + 1) / 8 = 0.375 L/day; price per unit = median(60, 65) = ₹62.5
 """
 
+import time
+
 import pandas as pd
 import pytest
 
@@ -214,6 +216,20 @@ def test_parse_bill_reads_quantity_rate_amount_columns(line, food, quantity, uni
     rows, skipped = parse_bill(line)
     assert rows.to_dict("records") == [{"food": food, "quantity": quantity, "unit": unit, "total_price": price}]
     assert skipped == []
+
+
+@pytest.mark.parametrize("line", ["a 1" + " " * 800 + "1" + " " * 800 + "x", "1" * 10_000 + "x"], ids=["spaces", "digits"])
+def test_parse_bill_skips_a_hostile_line_at_once(line):
+    # the patterns take time with the cube of a run of spaces: 10,000 letters would have held the whole API for half an hour
+    started = time.perf_counter()
+    rows, skipped = parse_bill(f"Milk 2 L 120\n{line}")
+    assert time.perf_counter() - started < 1
+    assert rows["food"].tolist() == ["Milk"] and skipped == [line]
+
+
+def test_parse_bill_reads_a_line_with_wide_gaps_and_tabs():
+    rows, _ = parse_bill("TOOR DAL 1KG" + " " * 300 + "1\t\t165.00" + " " * 300 + "165.00")
+    assert rows.to_dict("records") == [{"food": "Toor Dal", "quantity": 1.0, "unit": "kg", "total_price": 165.0}]
 
 
 def test_parse_bill_does_not_read_three_numbers_that_do_not_multiply_as_columns():

@@ -2,7 +2,7 @@
 
 import pandas as pd
 import streamlit as st
-from PIL import Image, ImageOps, UnidentifiedImageError
+from PIL import Image, ImageOps
 
 from kitchen import (
     CATEGORIES,
@@ -16,7 +16,7 @@ from kitchen import (
     preset_for,
     presets,
 )
-from ocr import MAX_BYTES, MAX_SIDE, read_bill_image
+from ocr import ALLOWED_FORMATS, MAX_BYTES, read_bill_image, too_many_pixels
 from ocr import available as ocr_available
 from pantry import parse_bill
 from services.personal import foods as cached_foods
@@ -168,13 +168,13 @@ def paste_tab() -> None:
 def preview(photo) -> bool:
     """A small preview of the photo; False (with the reason shown) when it is not a picture we can read."""
     try:
-        image = Image.open(photo)
-        if max(image.size) > MAX_SIDE:
+        image = Image.open(photo, formats=ALLOWED_FORMATS)  # by its bytes: the uploader only checks the file name
+        if too_many_pixels(image):
             st.error(t("image_too_large"))
             return False
         image = ImageOps.exif_transpose(image)
         image.thumbnail((480, 480))
-    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
+    except Exception:  # a broken photo makes Pillow raise many types: SyntaxError among them
         st.error(t("image_unreadable"))
         return False
     st.image(image, width=240)
@@ -195,7 +195,7 @@ def scan_tab() -> None:
         with st.spinner(t("reading_bill")):
             result = read_bill_image(photo.getvalue())  # in memory only: never saved or logged
         st.session_state["ocr_warnings"] = result.warnings
-        if any(w in result.warnings for w in ("image_too_large", "image_unreadable", "ocr_unavailable")):
+        if any(w in result.warnings for w in ("image_too_large", "image_unreadable", "ocr_too_slow", "ocr_unavailable")):
             st.session_state.pop("ocr_text", None)
         else:
             st.session_state["ocr_text"] = result.text

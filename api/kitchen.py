@@ -7,20 +7,22 @@ the Store filters every query by it, so another person's id gives 404. No route 
 from __future__ import annotations
 
 import datetime as dt
+import threading
 from typing import Annotated
 
 import pandas as pd
-from fastapi import APIRouter, Depends, HTTPException, Path, Response
+from fastapi import APIRouter, Depends, HTTPException, Path, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from api.auth import CurrentUser, current_user
 from api.db import get_store
-from store import Store
+from store import NotFound, Store
 
 MAX_ROW_ID = 2_147_483_647  # Postgres integer: a larger id cannot exist, and would make the query fail
 MAX_AMOUNT = 100_000  # kg, L or pieces in one row
 MAX_PRICE = 10_000_000  # rupees in one row
 MAX_SHELF_LIFE_DAYS = 3650
+MAX_ROW_NAMES = 1000  # named rows remembered, everyone's together: a repeat comes minutes after the first, not days
 TODAY_SLACK_DAYS = 2  # the phone's date may differ from the server's (India is ahead of UTC) but not by more
 FUTURE_SLACK_DAYS = 1  # a purchase may be dated up to tomorrow: India is up to a day ahead of the server's UTC date
 
@@ -51,6 +53,7 @@ class NewPurchase(Strict):
     total_price: Price | None = None
     category: Label | None = None
     shelf_life_days: ShelfLife | None = None
+    key: Annotated[str, StringConstraints(min_length=1, max_length=36)] | None = None  # the sender's own name for the row
 
 
 # In the Change models a field left out stays as it is; one typed without "| None" refuses an explicit null.
@@ -124,12 +127,41 @@ def list_purchases(user: User, store: Db) -> list[dict]:
     return records(store.purchases(user.user_id))
 
 
+class NamedRows:
+    """Which purchase each named row became, so a row sent again after a lost reply is saved once.
+
+    shortcut: held in memory, so a restart between the two sends saves the row twice; a unique column in purchases
+    would not, once the schema may change. One lock for everyone: fine while a save takes milliseconds.
+    """
+
+    def __init__(self) -> None:
+        self.lock = threading.Lock()
+        self.ids: dict[tuple[int, str], int] = {}
+
+    def save(self, store: Store, user_id: int, key: str, row: dict, extra: dict) -> int:
+        with self.lock:  # a second send waits for the first, then finds its row
+            saved = self.ids.get((user_id, key))
+            if saved is not None:
+                try:
+                    store.update_purchase(user_id, saved, **row)  # it may have been corrected before it was sent again
+                    return saved
+                except NotFound:
+                    pass  # deleted since: the person is saving it again
+            self.ids[user_id, key] = new = store.add_purchase(user_id, **row, **extra)
+            while len(self.ids) > MAX_ROW_NAMES:
+                del self.ids[next(iter(self.ids))]
+            return new
+
+
 @router.post("/purchases", status_code=201)
-def add_purchase(body: NewPurchase, user: User, store: Db) -> dict:
+def add_purchase(body: NewPurchase, user: User, store: Db, request: Request) -> dict:
     if body.date > server_today() + dt.timedelta(days=FUTURE_SLACK_DAYS):
         raise HTTPException(status_code=422, detail="future_date")
-    return {"id": store.add_purchase(user.user_id, body.date, body.food, body.quantity, body.unit, body.total_price,
-                                     category=body.category, shelf_life_days=body.shelf_life_days)}
+    row = body.model_dump(include={"date", "food", "quantity", "unit", "total_price"})
+    extra = body.model_dump(include={"category", "shelf_life_days"})
+    if body.key is None:
+        return {"id": store.add_purchase(user.user_id, **row, **extra)}
+    return {"id": request.app.state.named_rows.save(store, user.user_id, body.key, row, extra)}
 
 
 @router.patch("/purchases/{row_id}", status_code=204)

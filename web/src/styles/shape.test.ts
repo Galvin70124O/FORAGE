@@ -1,4 +1,4 @@
-// DESIGN.md section 5: buttons are 10px, inputs are square, cards are 2px. Read from the CSS itself so a stray rule fails.
+// DESIGN.md section 5: softly rounded corners, all from three tokens. Read from the CSS itself so a stray rule fails.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
@@ -13,14 +13,28 @@ function rule(selector: string): string {
 }
 
 describe("shape tokens", () => {
-  it("rounds buttons to 10px, keeps inputs square and cards at 2px", () => {
-    expect(tokens).toMatch(/--radius-button:\s*10px/);
-    expect(tokens).toMatch(/--radius-control:\s*0\s*;/);
-    expect(tokens).toMatch(/--radius-card:\s*2px/);
+  it("rounds what you tap or type in to 10px, cards to 12px and badges to 6px", () => {
+    expect(tokens).toMatch(/--radius-control:\s*10px/);
+    expect(tokens).toMatch(/--radius-card:\s*12px/);
+    expect(tokens).toMatch(/--radius-small:\s*6px/);
   });
 
-  it.each([".button", ".icon-button", ".nav__item", ".lang__choice, .choice"])("%s uses the button radius", (selector) => {
-    expect(rule(selector)).toContain("border-radius: var(--radius-button)");
+  it("takes every corner from a token", () => {
+    const corners = [...app.matchAll(/border-radius:\s*([^;}]+)/g)].map((match) => match[1].trim());
+    expect(corners.filter((corner) => !/^(var\(--radius-(control|card|small)\)|0| )+$/.test(corner))).toEqual([]);
+  });
+
+  it.each([".button", ".icon-button", ".nav__item", ".lang__choice, .choice", ".field input, .field select, .field textarea",
+           ".notice", ".error"])("%s uses the control radius", (selector) => {
+    expect(rule(selector)).toContain("border-radius: var(--radius-control)");
+  });
+
+  it.each([".card", ".state", ".bill__row", ".sheet", ".undo"])("%s uses the card radius", (selector) => {
+    expect(rule(selector)).toMatch(/border-radius: var\(--radius-card\)/);
+  });
+
+  it.each([".pill", ".bill__saved", ".skeleton__bar"])("%s uses the small radius", (selector) => {
+    expect(rule(selector)).toContain("border-radius: var(--radius-small)");
   });
 
   it("gives the active tab and rail item a raised block instead of the old top bar", () => {
@@ -28,8 +42,8 @@ describe("shape tokens", () => {
     expect(rule('.nav__item[aria-current="page"]')).toContain("background: var(--raised)");
   });
 
-  it("leaves the text fields square", () => {
-    expect(rule(".field input, .field select")).toContain("border-radius: var(--radius-control)");
+  it("dresses the file picker as a secondary button with the control radius", () => {
+    expect(rule('.field input[type="file"]::file-selector-button')).toContain("border-radius: var(--radius-control)");
   });
 });
 

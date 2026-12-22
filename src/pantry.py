@@ -304,6 +304,7 @@ _TIMES = re.compile(r"(?:\bx\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*x\b)", re.I)
 _PRICE = re.compile(r"(?:₹|rs\.?|inr)?\s*(\d+(?:\.\d{1,2})?)\s*$", re.I)
 _COUNT = re.compile(r"\s(\d+(?:\.\d+)?)$")  # a bare number after the name: 'Bread 1 45'
 MAX_COUNT = 20  # a bare number before the price above this is part of the name ('Eggs 30'), not a count
+MAX_BILL_LINE = 200  # a longer line is no bill item, and a run of 10,000 digits takes the patterns seconds
 _AMOUNT = r"(?:₹|rs\.?|inr)?\s*(\d+(?:\.\d{1,2})?)"
 _COLUMNS = re.compile(r"\s(\d+(?:\.\d+)?)\s+" + _AMOUNT + r"\s+" + _AMOUNT + r"\s*$", re.IGNORECASE)  # Qty Rate Amount
 _WEIGHT = re.compile(r"\d+\.\d{3}")  # shop scales print weight in kg with 3 decimals: 1.250
@@ -369,10 +370,10 @@ def parse_bill(text: str, known: list[str] | tuple = ()) -> tuple[pd.DataFrame, 
     known_names = {_name_key(name) for name in known}
     rows, skipped = [], []
     for raw in str(text).splitlines():
-        line = raw.strip().strip("-•*").strip()
+        line = re.sub(r"\s+", " ", raw).strip().strip("-•*").strip()  # the patterns are slow on long runs of spaces
         if not line:
             continue
-        parsed = _columns(line) or _priced(line, known_names)
+        parsed = None if len(line) > MAX_BILL_LINE else _columns(line) or _priced(line, known_names)
         if not parsed:
             skipped.append(raw)
             continue

@@ -2,7 +2,7 @@
 // The touch rules come from the mobile-native skill: 44 px targets, 16 px fields (no iOS zoom), zoom never disabled.
 import { devices, expect, test, type Page } from "@playwright/test";
 import { ANA, fakeApi, jsonReply } from "./api";
-import { DATA_SCREENS } from "./states";
+import { ACCOUNT, DATA_SCREENS } from "./states";
 
 const PROFILES = { iphone: devices["iPhone 13"], pixel: devices["Pixel 7"] } as const;
 const MIN_TARGET = 44;
@@ -33,7 +33,7 @@ for (const [profile, device] of Object.entries(PROFILES)) {
   test.describe(profile, () => {
     test.use(emulation);
 
-    for (const screen of DATA_SCREENS) {
+    for (const screen of [...DATA_SCREENS, ACCOUNT]) {
       test(`${screen.name}: targets, field size and no sideways scroll`, async ({ page }) => {
         await open(page, screen);
         expect(await smallTargets(page)).toEqual([]);
@@ -47,7 +47,7 @@ for (const [profile, device] of Object.entries(PROFILES)) {
 
 test.describe("320 px", () => {
   test.use({ viewport: { width: 320, height: 640 } });
-  for (const screen of DATA_SCREENS) {
+  for (const screen of [...DATA_SCREENS, ACCOUNT]) {
     test(`${screen.name} does not scroll sideways`, async ({ page }) => {
       await open(page, screen);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);

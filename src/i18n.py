@@ -270,10 +270,38 @@ STRINGS: dict[str, dict[str, str]] = {
     "ocr_unavailable": {"en": "Scanning bills isn't available here, so paste the bill text instead.",
                         "hi": "यहाँ बिल स्कैन करना उपलब्ध नहीं है, इसलिए बिल का टेक्स्ट पेस्ट करें।",
                         "ta": "இங்கே பில்லை ஸ்கேன் செய்ய முடியாது; பில் உரையை ஒட்டவும்."},
-    "image_too_large": {"en": "This photo is too big. Use one under 10 MB and under 6000 pixels on each side.",
-                        "hi": "यह फ़ोटो बहुत बड़ी है। 10 MB से छोटी और हर तरफ़ 6000 पिक्सेल से कम वाली फ़ोटो लें।",
-                        "ta": "இந்தப் புகைப்படம் மிகப் பெரியது. 10 MB-க்குக் குறைவான, ஒவ்வொரு பக்கமும் 6000 பிக்சலுக்குக் "
-                              "குறைவான புகைப்படத்தைப் பயன்படுத்து."},
+    "image_too_large": {"en": "This photo is too big. Use a JPEG under 10 MB and at most 6000 × 4000 pixels.",
+                        "hi": "यह फ़ोटो बहुत बड़ी है। 10 MB से छोटी और ज़्यादा से ज़्यादा 6000 × 4000 पिक्सेल वाली JPEG फ़ोटो लें।",
+                        "ta": "இந்தப் புகைப்படம் மிகப் பெரியது. 10 MB-க்குக் குறைவான, அதிகபட்சம் 6000 × 4000 பிக்சல் "
+                              "உள்ள JPEG புகைப்படத்தைப் பயன்படுத்து."},
+    "ocr_too_slow": {"en": "Reading this bill took too long. Take a closer photo of just the items, or paste the "
+                           "bill text.",
+                     "hi": "इस बिल को पढ़ने में बहुत समय लगा। सिर्फ़ सामान वाले हिस्से की पास से फ़ोटो लें, या बिल का "
+                           "टेक्स्ट पेस्ट करें।",
+                     "ta": "இந்தப் பில்லைப் படிக்க அதிக நேரம் ஆனது. பொருட்கள் உள்ள பகுதியை மட்டும் அருகில் "
+                           "புகைப்படம் எடு, அல்லது பில் உரையை ஒட்டவும்."},
+    "bill_photo_alt": {"en": "The bill photo", "hi": "बिल की फ़ोटो", "ta": "பில் புகைப்படம்"},
+    "reading_bill_wait": {"en": "This can take up to a minute.", "hi": "इसमें एक मिनट तक लग सकता है।",
+                          "ta": "இதற்கு ஒரு நிமிடம் வரை ஆகலாம்."},
+    "bill_busy": {"en": "Another bill is being read. Try again in a minute.",
+                  "hi": "एक और बिल पढ़ा जा रहा है। एक मिनट बाद फिर कोशिश करें।",
+                  "ta": "வேறொரு பில் படிக்கப்படுகிறது. ஒரு நிமிடம் கழித்து மீண்டும் முயலவும்."},
+    "too_many_reads": {"en": "That's 20 bills this hour. Try again later, or paste the bill text.",
+                       "hi": "इस घंटे 20 बिल हो गए। बाद में कोशिश करें, या बिल का टेक्स्ट पेस्ट करें।",
+                       "ta": "இந்த மணி நேரத்தில் 20 பில்கள் ஆகிவிட்டன. பிறகு முயலவும், அல்லது பில் உரையை ஒட்டவும்."},
+    "read_text": {"en": "Read the text", "hi": "टेक्स्ट पढ़ें", "ta": "உரையைப் படி"},
+    "bill_row": {"en": "Row {n}", "hi": "पंक्ति {n}", "ta": "வரிசை {n}"},
+    "check_rows": {"en": "Check each row, then save", "hi": "हर पंक्ति जाँचें, फिर सहेजें",
+                   "ta": "ஒவ்வொரு வரிசையையும் சரிபார்த்து, பிறகு சேமி"},
+    "save_this_row": {"en": "Save this row", "hi": "यह पंक्ति सहेजें", "ta": "இந்த வரிசையைச் சேமி"},
+    "food_label": {"en": "Food", "hi": "खाना", "ta": "உணவு"},
+    "price_label": {"en": "Price (₹)", "hi": "दाम (₹)", "ta": "விலை (₹)"},
+    "bill_row_problem": {"en": "Check row {n}: it needs a food, an amount over 0 and a price of 0 or more.",
+                         "hi": "पंक्ति {n} जाँचें: इसमें खाने का नाम, 0 से ज़्यादा मात्रा और 0 या ज़्यादा दाम होना चाहिए।",
+                         "ta": "வரிசை {n}-ஐச் சரிபார்க்கவும்: உணவு, 0-க்கு மேல் அளவு, 0 அல்லது அதற்கு மேல் விலை தேவை."},
+    "saved_part": {"en": "Saved {done} of {n}. {reason} Tap Save to save the rest.",
+                   "hi": "{n} में से {done} सहेजे गए। {reason} बाकी सहेजने के लिए सहेजें दबाएँ।",
+                   "ta": "{n}-இல் {done} சேமிக்கப்பட்டன. {reason} மீதியைச் சேமிக்க சேமி என்பதைத் தட்டவும்."},
     "image_unreadable": {"en": "This file couldn't be opened as a photo. Use a JPG, PNG or WebP picture "
                                "(on an iPhone, share the photo as JPEG).",
                          "hi": "यह फ़ाइल फ़ोटो के रूप में नहीं खुली। JPG, PNG या WebP तस्वीर लें (iPhone पर फ़ोटो को JPEG के "
@@ -622,6 +650,45 @@ STRINGS: dict[str, dict[str, str]] = {
     "more_sign_out": {"en": "Sign out", "hi": "साइन आउट करें", "ta": "வெளியேறு"},
     "app_signed_in_as": {"en": "Signed in as {email}", "hi": "{email} के रूप में साइन इन हैं",
                          "ta": "{email} ஆக உள்நுழைந்துள்ளீர்கள்"},
+    "title_account": {"en": "Account", "hi": "खाता", "ta": "கணக்கு"},
+    "reset_account": {"en": "Reset my account", "hi": "मेरा खाता रीसेट करें", "ta": "என் கணக்கை மீட்டமை"},
+    "reset_what": {
+        "en": "This deletes, for good, every purchase, pantry check and food you have logged. You stay signed in, and "
+              "your settings stay.",
+        "hi": "इससे आपकी लिखी हर खरीदारी, रसोई जाँच और चीज़ हमेशा के लिए मिट जाएगी। आप साइन इन रहेंगे और आपकी सेटिंग्स "
+              "बनी रहेंगी।",
+        "ta": "நீங்கள் பதிவு செய்த எல்லா வாங்குதல்களும் சரிபார்ப்புகளும் பொருட்களும் நிரந்தரமாக நீக்கப்படும். நீங்கள் "
+              "உள்நுழைந்தே இருப்பீர்கள்; உங்கள் அமைப்புகளும் அப்படியே இருக்கும்."},
+    "reset_done": {"en": "Deleted: purchases {purchases}, pantry checks {checks}, foods {foods}.",
+                   "hi": "मिटाया गया: खरीदारी {purchases}, रसोई जाँचें {checks}, चीज़ें {foods}।",
+                   "ta": "நீக்கப்பட்டவை: வாங்குதல்கள் {purchases}, சரிபார்ப்புகள் {checks}, பொருட்கள் {foods}."},
+    "reset_empty": {"en": "Your kitchen is empty. Nothing is left to delete.",
+                    "hi": "आपकी रसोई खाली है। मिटाने के लिए कुछ नहीं बचा।",
+                    "ta": "உங்கள் சமையலறை காலியாக உள்ளது. நீக்க எதுவும் மீதம் இல்லை."},
+    "no_answer": {"en": "No answer came back, so this may already be done. Try again in a minute.",
+                  "hi": "कोई जवाब नहीं आया, इसलिए हो सकता है कि यह हो चुका हो। एक मिनट बाद फिर कोशिश करें।",
+                  "ta": "பதில் வரவில்லை, எனவே இது ஏற்கனவே முடிந்திருக்கலாம். ஒரு நிமிடம் கழித்து மீண்டும் முயலவும்."},
+    "other_account": {
+        "en": "This browser is now signed in to another account, so nothing was deleted. Reload the page to see which one.",
+        "hi": "यह ब्राउज़र अब किसी दूसरे खाते से साइन इन है, इसलिए कुछ नहीं मिटाया गया। कौन सा खाता है, यह देखने के लिए पेज "
+              "दोबारा लोड करें।",
+        "ta": "இந்த உலாவி இப்போது வேறொரு கணக்கில் உள்நுழைந்துள்ளது, எனவே எதுவும் நீக்கப்படவில்லை. எந்தக் கணக்கு என்று "
+              "பார்க்கப் பக்கத்தை மீண்டும் ஏற்றவும்."},
+    "delete_account_what": {
+        "en": "This deletes every purchase, pantry check and food you have logged, and your sign-in and settings. It "
+              "cannot be undone.",
+        "hi": "इससे आपकी लिखी हर खरीदारी, रसोई जाँच और चीज़, और आपका साइन-इन और सेटिंग्स मिट जाएँगी। इन्हें वापस नहीं लाया "
+              "जा सकता।",
+        "ta": "நீங்கள் பதிவு செய்த எல்லா வாங்குதல்களும் சரிபார்ப்புகளும் பொருட்களும், உங்கள் உள்நுழைவும் அமைப்புகளும் "
+              "நீக்கப்படும். இதைத் திரும்பப் பெற முடியாது."},
+    "goodbye_title": {"en": "Your account is deleted", "hi": "आपका खाता मिटा दिया गया", "ta": "உங்கள் கணக்கு நீக்கப்பட்டது"},
+    "goodbye_body": {
+        "en": "Your purchases, pantry checks, foods and settings went with it. Signing in again starts a new, empty "
+              "account.",
+        "hi": "आपकी खरीदारी, रसोई जाँचें, चीज़ें और सेटिंग्स भी मिट गईं। फिर साइन इन करने पर नया, खाली खाता बनेगा।",
+        "ta": "உங்கள் வாங்குதல்கள், சரிபார்ப்புகள், பொருட்கள், அமைப்புகளும் நீக்கப்பட்டன. மீண்டும் உள்நுழைந்தால் "
+              "புதிய, காலியான கணக்கு தொடங்கும்."},
+    "back_to_sign_in": {"en": "Back to sign in", "hi": "साइन इन पर वापस जाएँ", "ta": "உள்நுழைவுக்குத் திரும்பு"},
     "not_found_title": {"en": "Page not found", "hi": "पेज नहीं मिला", "ta": "பக்கம் கிடைக்கவில்லை"},
     "not_found_body": {"en": "There is nothing at this address.", "hi": "इस पते पर कुछ नहीं है।",
                        "ta": "இந்த முகவரியில் எதுவும் இல்லை."},

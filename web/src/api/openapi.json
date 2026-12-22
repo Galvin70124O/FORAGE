@@ -1,6 +1,110 @@
 {
   "components": {
     "schemas": {
+      "BillReading": {
+        "properties": {
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/BillRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "skipped": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Skipped",
+            "type": "array"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rows",
+          "skipped",
+          "text",
+          "warnings"
+        ],
+        "title": "BillReading",
+        "type": "object"
+      },
+      "BillRow": {
+        "properties": {
+          "food": {
+            "title": "Food",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "number"
+          },
+          "total_price": {
+            "title": "Total Price",
+            "type": "number"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "food",
+          "quantity",
+          "unit",
+          "total_price"
+        ],
+        "title": "BillRow",
+        "type": "object"
+      },
+      "BillRows": {
+        "properties": {
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/BillRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "skipped": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Skipped",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rows",
+          "skipped"
+        ],
+        "title": "BillRows",
+        "type": "object"
+      },
+      "BillText": {
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "maxLength": 10000,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "BillText",
+        "type": "object"
+      },
       "BoughtScreen": {
         "properties": {
           "names": {
@@ -104,6 +208,42 @@
           }
         },
         "title": "CheckChange",
+        "type": "object"
+      },
+      "Confirm": {
+        "additionalProperties": false,
+        "properties": {
+          "confirm": {
+            "maxLength": 320,
+            "title": "Confirm",
+            "type": "string"
+          }
+        },
+        "required": [
+          "confirm"
+        ],
+        "title": "Confirm",
+        "type": "object"
+      },
+      "ConfirmReset": {
+        "additionalProperties": false,
+        "properties": {
+          "confirm": {
+            "maxLength": 320,
+            "title": "Confirm",
+            "type": "string"
+          },
+          "email": {
+            "maxLength": 320,
+            "title": "Email",
+            "type": "string"
+          }
+        },
+        "required": [
+          "confirm",
+          "email"
+        ],
+        "title": "ConfirmReset",
         "type": "object"
       },
       "FoodChange": {
@@ -538,6 +678,19 @@
             "title": "Food",
             "type": "string"
           },
+          "key": {
+            "anyOf": [
+              {
+                "maxLength": 36,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key"
+          },
           "quantity": {
             "exclusiveMinimum": 0.0,
             "maximum": 100000.0,
@@ -949,6 +1102,29 @@
         "title": "Repeatable",
         "type": "object"
       },
+      "ResetCounts": {
+        "properties": {
+          "checks": {
+            "title": "Checks",
+            "type": "integer"
+          },
+          "foods": {
+            "title": "Foods",
+            "type": "integer"
+          },
+          "purchases": {
+            "title": "Purchases",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "purchases",
+          "checks",
+          "foods"
+        ],
+        "title": "ResetCounts",
+        "type": "object"
+      },
       "RestoreBody": {
         "additionalProperties": false,
         "properties": {
@@ -1283,6 +1459,81 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/account": {
+      "delete": {
+        "operationId": "delete_account_api_account_delete",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Confirm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Account",
+        "tags": [
+          "account"
+        ]
+      }
+    },
+    "/api/account/reset": {
+      "post": {
+        "operationId": "reset_account_api_account_reset_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmReset"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResetCounts"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reset Account",
+        "tags": [
+          "account"
+        ]
+      }
+    },
     "/api/auth/callback": {
       "get": {
         "description": "Google sends the browser here. Authlib checks state, nonce, issuer, audience and expiry of the ID token.",
@@ -1325,6 +1576,62 @@
           }
         },
         "summary": "Logout"
+      }
+    },
+    "/api/bills/parse": {
+      "post": {
+        "operationId": "parse_api_bills_parse_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillText"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillRows"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Parse"
+      }
+    },
+    "/api/bills/read": {
+      "post": {
+        "operationId": "read_bill_api_bills_read_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillReading"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Read Bill"
       }
     },
     "/api/bought": {

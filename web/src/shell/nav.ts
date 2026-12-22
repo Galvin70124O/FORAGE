@@ -10,4 +10,4 @@ export const DESTINATIONS: Destination[] = [
   { path: "/pantry", label: "tab_pantry", icon: ClipboardCheck },
   { path: "/shopping", label: "tab_shopping", icon: ListChecks },
 ];
-export const MORE_PATHS = ["/data"]; // routes that live under More
+export const MORE_PATHS = ["/data", "/account"]; // routes that live under More

@@ -28,6 +28,10 @@ export async function classify<T>(response: Response): Promise<Outcome<T>> {
   return { kind: "error", status: response.status, code: typeof detail === "string" ? detail : "invalid" };
 }
 
+/** No clear answer: the server may have done what was asked, and only the reply was lost. */
+export const unclear = (outcome: Outcome<unknown>): boolean =>
+  outcome.kind === "waking" || outcome.kind === "offline" || (outcome.kind === "error" && outcome.code === "timeout");
+
 /** Send one request. Never throws: a failed connection is "offline" when the browser knows it has none, else "waking"
  *  (the API is asleep or down). */
 export async function call<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<Outcome<T>> {

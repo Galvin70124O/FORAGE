@@ -57,6 +57,7 @@ users = Table(
     Column("email", String(320), nullable=False, unique=True),
     Column("name", String(200)),
     Column("created_at", DateTime(timezone=True), default=_now),
+    sqlite_autoincrement=True,  # never reuse a deleted account's id, as Postgres never does: session cookies hold it
 )
 foods = Table(
     "foods", metadata,
@@ -420,6 +421,16 @@ class Store:
         query = delete(table).where(table.c.user_id == user_id, table.c.id.in_(ids)).returning(table.c.id)
         with self.engine.begin() as conn:
             return sorted(row[0] for row in conn.execute(query))
+
+    @with_retry
+    def reset_user(self, user_id: int) -> dict[str, int]:
+        """Reset my account: delete this user's pantry checks, purchases and foods in one transaction; the login row
+        and settings stay (decision 16). Returns how many of each went."""
+        counts = {}
+        with self.engine.begin() as conn:
+            for name, table in (("checks", pantry_checks), ("purchases", purchases), ("foods", foods)):
+                counts[name] = conn.execute(delete(table).where(table.c.user_id == user_id)).rowcount
+        return {"purchases": counts["purchases"], "checks": counts["checks"], "foods": counts["foods"]}
 
     @with_retry
     def delete_user(self, user_id: int) -> None:

@@ -9,7 +9,7 @@ if lang() != "en":
     st.caption(t("legal_english_only"))
 
 st.markdown("""
-_Last updated 4 December 2026._
+_Last updated 22 December 2026._
 
 ### What is stored, and why
 
@@ -44,6 +44,8 @@ unless you ask us to help with your data.
 - **Google**: sign-in (Google tells FORAGE your email and name), and the fonts the page loads.
 - **Neon**: hosts the PostgreSQL database where your records are kept.
 - **Streamlit Community Cloud**: runs the app. Its server logs record technical events such as errors.
+- **Vercel** and **Render**: run the new web app. What you send and see there passes through them, and their server
+  logs record technical events such as errors.
 - **GitHub**: holds the app's source code only. None of your records are stored there.
 
 ### Your rights: access, correction, deletion
@@ -53,8 +55,11 @@ In line with India's Digital Personal Data Protection Act, 2023:
 - **Access**: *My data → Download and upload* gives you everything you have logged as files.
 - **Correction**: change any entry in *My data*.
 - **Deletion**: delete any entry in *My data*. To delete your whole account, open *My data → Delete data →
-  Delete my account and data*: it removes your email and name, purchases, pantry checks, foods and settings at
-  once. If you cannot sign in any more, email the address below and it will be done within 30 days.
+  Delete my account and data* (in the new web app, *More → Account*): it removes your email and name, purchases,
+  pantry checks, foods and settings at once. If you cannot sign in any more, email the address below and it will be
+  done within 30 days.
+- **Starting again**: in the new web app, *More → Account → Reset my account* removes your purchases, pantry checks
+  and foods, and keeps your sign-in and settings.
 
 ### Contact
 

@@ -84,7 +84,7 @@ Rules: failing test first, then the code, then the whole suite, a secret scan an
 | 5.2 phone feel | 58c91d6 | `e2e/phone.spec.ts`: iPhone 13 and Pixel 7 profiles x 5 screens (every control 44 px, fields 16 px, no sideways scroll), 320 px x 5 screens, pinch zoom kept. Found and fixed: skip link 40 px, "Files" tab 43 px |
 | 5.3 accessibility | 04d2ec6 | axe (wcag2a/aa, 2.1, 2.2 AA, best-practice): 0 violations on 164 scenes (every screen and state, light and dark, 390 and 1440); a probe proved axe fails a nameless button and low contrast. Keyboard-only spec: skip link, every control reachable with a 2px ring and a name, More sheet traps focus and returns it. Found and fixed: My data tabs had no arrow/Home/End keys and no labelled panel. `npm run a11y` runs the sweep (1.2 min) |
 | 5.4 reviewers, merged list | 39a1bc1 | see below |
-| oddities | a375b97, c54d5f0 | scrollTo cause found (decision 48); Vitest flake not reproduced (decision 49); one Undo-timer test made tolerant after it flaked once under load |
+| oddities | a375b97, c54d5f0 | scrollTo cause found (decision 48); Vitest flake not reproduced (decision 49); one Undo-timer test made tolerant after it flaked once under load. That explanation was wrong: the test moved the clock before the delete had answered. Fixed in 34bbc55 (22 Dec) |
 
 **5.4 merged findings (Impeccable detect + emil-design-eng), P0/P1 fixed**
 - P1 [Impeccable side-tab] `.notice` had a 3px coloured left stripe: now a sage tint with sage ink. Fixed.
@@ -99,6 +99,70 @@ Rules: failing test first, then the code, then the whole suite, a secret scan an
 
 **reality-checker (17 Dec): NEEDS WORK, B-.** Evidence: the built app in real Chrome (iPhone 13 profile) against the real API on a throwaway store: signed-out screen, sign-in, Home, log Rice, Pantry check Milk Half, Shopping, My data delete then Undo (still right after a reload), the same CSV uploaded twice (second adds nothing), light theme kept across a reload, Hindi saved on the server and applied after clearing the device's copy, sign out. The only console error was the expected 401 from the signed-out `/api/me` probe; no other 4xx or 5xx.
 Not verified: a real phone with VoiceOver or TalkBack (axe and a keyboard run are not a screen reader), real Google sign-in, the Vercel deploy of this branch, page-load timing (no Lighthouse run), Hindi and Tamil by a speaker, real PWA icons (placeholders), and the motion on a device.
+
+# Phases 3 and 4: bill reader, account reset and delete (branch feature/forage-bill-reader, cut from feature/forage-polish 4d8b22e on 17 Dec). Nothing pushed.
+
+| Step | Commit | Evidence |
+|---|---|---|
+| 3.1a reader hardening (`src/ocr.py`): JPEG, PNG or WebP by the bytes; 10 MB, 6000 px a side, 24 MP; scaled to 3000 px before the work; one 90 s deadline for all three Tesseract runs | 771f62f | `tests/test_ocr.py` red then green; pytest 666 passed; web 242 passed; build |
+| 3.1b `POST /api/bills/read` and `/api/bills/parse` (`api/bills.py`): base64 in JSON (decision 38), read after sign-in with a byte cap, one reading at a time, 20 an hour per person, nothing written to disk or logged | 793ba09 | `tests/test_api_bills.py` 39 tests red then green, including a planted temp-file write that the no-disk test caught; pytest 705 passed |
+| 3.2 and 3.3 bill screen in I bought: photo shrunk to 1800 px JPEG in the browser, preview, Read the bill, wait message; paste text; rows to check and correct; only kept rows saved, once each | 7db6a6c | `e2e/bill.spec.ts` 8 tests (1350 x 1800 JPEG sent for a 3000 x 4000 photo; double tap saves once; half-failed save resends only the missing rows; 4 refusals shown on screen; wait message on screen; 320 px worst case); `billPhoto.test.ts` 3; axe on the photo and review steps, light and dark, 390 and 1440 (172 passed in all); pytest 705, web 246, browser 383 passed; build |
+| Merge of feature/forage-polish (the Undo timer fix) | d19cba0 | clean merge |
+| Memory of a hostile photo bounded: no WebP at the API, 8 MP for a PNG, one upload per person at a time (decisions 43, 44) | 797e582 | tests red then green in `test_ocr.py` and `test_api_bills.py`; worst-case photos added to `scripts/measure_api.py` |
+| A bill can't be read again over rows already saved (decision 45) | a3ce551 | `e2e/bill.spec.ts`, 4 tests red then green |
+| 4.1 `Store.reset_user`: purchases, checks and foods of one person, one transaction | 7230768 | SQLite and Postgres (test branch): a failure half way rolls everything back, another person's rows are untouched |
+| 4.2 `POST /api/account/reset`, `DELETE /api/account`, typed confirmation checked on the server | 6d25af5 | `tests/test_api_account.py` red then green |
+| A session names its account, so an old cookie can't open a later account with the same email (`api/auth.py`, decision 46) | 6d787a4 | failing test first; everyone signs in once after this deploys |
+| 4.3 Account screen (More > Account), goodbye screen | 2cc4e0c | `e2e/account.spec.ts` 6 tests; phone, keyboard and axe scenes added |
+| 4.4 privacy page covers the web app: Reset, Delete, Vercel and Render | 25815a7 | the owner should read the wording |
+| Sign out stays in view in the More sheet at 320 x 568 | 54f9df0 | the shell test that failed after 4.3 passes |
+| A deleted account's id is never reused on SQLite (Postgres never did) | 3919b3d | found by running the real app; store and API tests red then green |
+
+**Review of the upload and account code (22 Dec; one Opus sub-agent, xhigh, read-only).** 11 defects, none of which let one person read another's data. All are fixed, each with a test that failed first:
+
+| Defect | Fixed in |
+|---|---|
+| A signed-out caller could fill the memory with one large body (602 MB) | 3f99bf1 |
+| A photo padded with empty segments or scans cost 490 MB or minutes; a damaged one gave a 500; a stalled upload never gave up (4 findings) | 3ab1f15 |
+| One crafted line of bill text kept the parser busy for minutes | 5e8c674 |
+| Reset from a page left open could clear the kitchen of whoever signed in since; a lost reply hid that an account was gone; a reset of an empty kitchen said nothing useful (3 findings) | 1af1e69 |
+| A lost reply saved a bill row twice; a review could disappear half-saved (2 findings) | 04b66db |
+
+Also on 22 Dec: `a0e7c1d` made the no-disk test deterministic (it failed 3 runs in 24), and `9373b63` rounded the corners (decision 51).
+
+**Peak memory (Windows job object, this PC, `python scripts/measure_api.py bills [--route]`), measured again on 22 Dec.** The API process with the reader loaded holds about 128 MB. What one reading adds, through the route:
+
+| Photo | Adds |
+|---|---|
+| 1800 px JPEG, what the web app sends | 63 MB |
+| 12 MP phone JPEG | 96 MB |
+| largest plain JPEG (24 MP, 8.4 MB) | 103 MB |
+| largest PNG with transparency (8 MP) | 113 MB |
+| progressive four-colour JPEG, 24 MP | 211 MB |
+| the 8 MP PNG padded to 10 MB | 248 MB |
+| worst accepted: the four-colour JPEG padded to 10 MB | 255 MB |
+| 24 MP PNG | refused (413), 6 MB |
+| JPEG made of empty segments | refused (422), 69 MB |
+
+So the worst case is about 383 MB of Render's 512 MB. The "about 230 MB" written here on 17 Dec was wrong: it covered plain JPEGs only. Before 797e582, a 24 MP WebP added 439 MB and a 200-byte WebP took 1.1 GB just to open.
+
+**3.2 and 3.3 UI pass (break-ui, mobile-native, screenshots `bill-*` in `docs/ui-shots/`, light and dark, 390 and 1440)**: found and fixed: a refusal and the wait message were below the photo or under the tab bar on a phone; the rows started off screen after a reading; the raw "Choose File / No file chosen" control (also on My data's Files tab). Held up: a 79-character food name, 10,000 pieces and Rs 99,99,999 at 320 px; an empty food and an empty price; a 200-character unbroken skipped line.
+
+**Final gate on 04b66db (22 Dec)**: `pytest -m "not postgres"` 780 passed; web unit 257; browser 139; axe 192 scenes, 0 violations; build clean; `npm audit` 0. `pip-audit -r requirements-api.txt` 1: Pillow 13.0.0, CVE-2026-137940 (ImageMath on TIFF), no fix released; the API opens JPEG and PNG only. The Streamlit `requirements.txt` stays on Pillow 12.3.0 with 12 known advisories (Streamlit needs Pillow below 13; not audited again after the review fixes). ai-code-auditor over the review fixes: nothing found. The Postgres tests (7, Neon test branch) ran on 3919b3d, and `src/store.py` has not changed since.
+
+**reality-checker (22 Dec): NEEDS WORK, B.** The code is ready to push and review; the deployed app is unproven. Evidence: the built app in real Chrome against the real API on a throwaway store, 15 of 15 checks. A bill photo read, corrected and saved; a row whose reply was dropped sent again and found once in the database; reset; delete; the cookie from before the delete refused; a second person's rows the same before and after. Bill and account screenshots at 390 and 1280 px, light and dark.
+
+Not verified:
+- After the deploy, check first: does Vercel forward a DELETE body? Send one with a wrong email: 400 `confirm_email` is right, 422 means the body was lost. Then upload a large photo through Vercel, and read the peak memory on Render.
+- A real phone and a screen reader; real Google sign-in; Hindi and Tamil by a speaker; the privacy page wording by the owner.
+
+Known limits:
+- A row can still be saved twice after a lost reply: from the single-food form; from a bill if the API restarts between the two sends (decision 49), or if the person cancels and reads the bill again; and when the database saves a row but its answer to the API is lost, because the store then tries again.
+- The memory figures are for one photo at a time. Uploads arriving from other people at the same moment add to them.
+- `crypto.randomUUID` needs HTTPS or localhost, so the bill rows can't be tested on a phone over `http://<this PC's address>`.
+- A grainy photo can be read upside down; the person sees the rows before saving.
+- Someone still signed in to the Streamlit app after deleting their account on the web gets a new, empty account there.
+- No rate limit on the account routes.
 
 ## Evidence (RED then GREEN per step)
 

@@ -1,4 +1,5 @@
 import type { ComponentType } from "react";
+import { Account } from "./screens/Account";
 import { Bought } from "./screens/Bought";
 import { Home } from "./screens/Home";
 import { MyData } from "./screens/MyData";
@@ -11,7 +12,7 @@ import { SessionProvider } from "./session";
 import { Shell } from "./shell/Shell";
 
 const SCREENS: Record<string, ComponentType> = {
-  "/": Home, "/bought": Bought, "/pantry": Pantry, "/shopping": Shopping, "/data": MyData,
+  "/": Home, "/bought": Bought, "/pantry": Pantry, "/shopping": Shopping, "/data": MyData, "/account": Account,
 };
 
 function Screens() {

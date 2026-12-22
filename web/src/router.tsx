@@ -1,7 +1,7 @@
-// Five flat routes need no router library: the path is state, links use the History API, back and forward work.
+// Six flat routes need no router library: the path is state, links use the History API, back and forward work.
 import { useEffect, useState, type AnchorHTMLAttributes, type MouseEvent } from "react";
 
-export const ROUTES = ["/", "/bought", "/pantry", "/shopping", "/data"] as const;
+export const ROUTES = ["/", "/bought", "/pantry", "/shopping", "/data", "/account"] as const;
 
 function currentPath(): string {
   const path = window.location.pathname.replace(/\/+$/, "");

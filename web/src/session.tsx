@@ -3,12 +3,13 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { call } from "./api/outcome";
 import { useResource } from "./api/resource";
 import { Fullscreen, FullscreenWaiting } from "./components/Fullscreen";
+import { Goodbye } from "./screens/Goodbye";
 import { NotAllowed, SIGN_IN_PROBLEMS, type SignInProblem } from "./screens/NotAllowed";
 import { hasChosenLang, setLang, type Lang } from "./i18n";
 import { SignIn } from "./screens/SignIn";
 
 export interface Person { email: string; name: string | null }
-interface SessionValue { person: Person; signOut: () => Promise<void>; expire: () => void }
+interface SessionValue { person: Person; signOut: () => Promise<void>; expire: () => void; accountDeleted: () => void }
 
 const SessionContext = createContext<SessionValue | null>(null);
 
@@ -36,11 +37,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const me = useResource<Person>("/api/me");
   const [expired, setExpired] = useState(false);
   const expire = useCallback(() => setExpired(true), []);
+  const [gone, setGone] = useState(false);
+  const accountDeleted = useCallback(() => setGone(true), []);
   const signOut = useCallback(async () => {
     await call("POST", "/api/auth/logout");
     setExpired(true);
   }, []);
 
+  if (gone) return <Goodbye />;
   const status = me.status;
   if (status.state === "signed_out" || expired) {
     const problem = problemFromUrl();
@@ -48,7 +52,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }
   if (status.state === "ok") {
     return (
-      <SessionContext.Provider value={{ person: status.data, signOut, expire }}>
+      <SessionContext.Provider value={{ person: status.data, signOut, expire, accountDeleted }}>
         {!hasChosenLang() && <AdoptSavedLanguage />}
         {children}
       </SessionContext.Provider>

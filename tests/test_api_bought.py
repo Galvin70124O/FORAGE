@@ -3,6 +3,8 @@ GET /api/bought/food (unit, everyday amounts and last price for one food), POST 
 rule that a purchase cannot be dated after tomorrow. Every person sees and repeats only their own rows."""
 
 import datetime as dt
+import time
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 from api_support import WRITE, api_client, memory_store, sign_in
@@ -165,6 +167,69 @@ def test_repeat_needs_the_write_header_a_known_choice_and_a_close_day(ana_and_be
     assert repeat(ana, "everything").status_code == 422
     assert repeat(ana, "last", "2027-02-01").status_code == 422
     assert len(ana.get("/api/purchases").json()) == 1
+
+
+# --- a row sent again after a lost reply (the bill reader names each row it sends) ---------
+
+def send_row(client, key=None, **changes):
+    row = {"date": "2026-12-15", "food": "Milk", "quantity": 2, "unit": "L", "total_price": 120, **changes}
+    response = client.post("/api/purchases", json=row if key is None else {**row, "key": key}, headers=WRITE)
+    assert response.status_code == 201
+    return response.json()["id"]
+
+
+def rows(client):
+    return [(row["food"], row["quantity"], row["total_price"]) for row in client.get("/api/purchases").json()]
+
+
+def test_a_row_sent_twice_under_one_name_is_saved_once_with_what_was_sent_last(ana_and_ben):
+    _, ana, _ = ana_and_ben
+    first = send_row(ana, "row-1")
+    assert send_row(ana, "row-1") == first
+    assert send_row(ana, "row-1", quantity=3, food="Curd") == first  # corrected before Save was tapped again
+    assert rows(ana) == [("Curd", 3, 120)]
+
+
+def test_rows_with_other_names_or_none_are_all_saved(ana_and_ben):
+    _, ana, _ = ana_and_ben
+    for key in ("row-1", "row-2", None, None):  # two packets of the same milk are two purchases
+        send_row(ana, key)
+    assert len(rows(ana)) == 4
+
+
+def test_a_row_name_is_the_persons_own(ana_and_ben):
+    _, ana, ben = ana_and_ben
+    send_row(ana, "row-1")
+    send_row(ben, "row-1", food="Rice")
+    assert rows(ana) == [("Milk", 2, 120)] and rows(ben) == [("Rice", 2, 120)]
+
+
+def test_a_named_row_deleted_since_is_saved_again(ana_and_ben):
+    _, ana, _ = ana_and_ben
+    assert ana.delete(f"/api/purchases/{send_row(ana, 'row-1')}", headers=WRITE).status_code == 204
+    send_row(ana, "row-1")
+    assert rows(ana) == [("Milk", 2, 120)]
+
+
+def test_a_row_sent_again_while_the_first_is_still_being_saved_is_saved_once(ana_and_ben, monkeypatch):
+    store, ana, _ = ana_and_ben
+    save = store.add_purchase
+
+    def slowly(*args, **kwargs):
+        time.sleep(0.3)
+        return save(*args, **kwargs)
+    monkeypatch.setattr(store, "add_purchase", slowly)
+    with ThreadPoolExecutor(2) as pool:
+        ids = list(pool.map(lambda _: send_row(ana, "row-1"), range(2)))
+    assert ids[0] == ids[1] and len(rows(ana)) == 1
+
+
+def test_only_the_latest_row_names_are_remembered(ana_and_ben, monkeypatch):
+    monkeypatch.setattr("api.kitchen.MAX_ROW_NAMES", 2)
+    _, ana, _ = ana_and_ben
+    for key in ("a", "b", "c"):
+        send_row(ana, key)
+    assert [key for _, key in ana.app.state.named_rows.ids] == ["b", "c"]
 
 
 def test_a_purchase_cannot_be_dated_after_tomorrow(ana_and_ben):

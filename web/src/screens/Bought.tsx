@@ -10,6 +10,7 @@ import { PageHeader } from "../components/PageHeader";
 import { isoDate, rupees, shortDate } from "../format";
 import { t, useLang } from "../i18n";
 import { Link } from "../router";
+import { BillReader } from "./BoughtBill";
 import { FoodForm } from "./BoughtForm";
 
 type Data = components["schemas"]["BoughtScreen"];
@@ -18,24 +19,30 @@ export function Bought() {
   const lang = useLang();
   const data = useResource<Data>(`/api/bought?today=${isoDate(new Date())}&lang=${lang}`);
   const [food, setFood] = useState<string | null>(null);
+  const [bill, setBill] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  useEffect(() => { window.scrollTo(0, 0); }, [food]); // the form opens at the top of the page, not where the tile was
+  useEffect(() => { window.scrollTo(0, 0); }, [food, bill]); // the form opens at the top of the page, not where the tile was
   const choose = (name: string | null) => { setFood(name); setNotice(null); };
-  const done = (message: string) => { setNotice(message); setFood(null); data.refresh(); };
+  const done = (message: string) => { setNotice(message); setFood(null); setBill(false); data.refresh(); };
+  const openBill = () => { setBill(true); setNotice(null); };
+  const closeBill = () => { setBill(false); data.refresh(); }; // some of its rows may be saved
   return (
     <>
       <PageHeader title={t("title_bought")} lead={t("bought_purpose")} />
       {notice && <p className="notice" role="status">{notice}</p>}
-      <Async resource={data} skeleton={<Skeleton rows={6} />}>
-        {(screen) => food === null
-          ? <Picker data={screen} onFood={choose} onDone={done} />
-          : <FoodForm key={food} food={food} onDone={done} onChange={() => choose(null)} />}
-      </Async>
+      {/* The bill stands outside Async: this screen loading again (a change of language) must not throw away its rows. */}
+      {bill ? <BillReader onDone={done} onClose={closeBill} /> : (
+        <Async resource={data} skeleton={<Skeleton rows={6} />}>
+          {(screen) => food === null
+            ? <Picker data={screen} onFood={choose} onDone={done} onBill={openBill} />
+            : <FoodForm key={food} food={food} onDone={done} onChange={() => choose(null)} />}
+        </Async>
+      )}
     </>
   );
 }
 
-function Picker({ data, onFood, onDone }: { data: Data; onFood: (food: string) => void; onDone: (message: string) => void }) {
+function Picker({ data, onFood, onDone, onBill }: { data: Data; onFood: (food: string) => void; onDone: (message: string) => void; onBill: () => void }) {
   const [typed, setTyped] = useState("");
   const [asking, setAsking] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -92,6 +99,7 @@ function Picker({ data, onFood, onDone }: { data: Data; onFood: (food: string) =
         <datalist id="food-names">{data.names.map((name) => <option key={name} value={name} />)}</datalist>
         <button className="button button--secondary" type="submit" disabled={typed.trim() === ""}>{t("use_food")}</button>
       </form>
+      <button className="button button--secondary" type="button" onClick={onBill}>{t("bill_area")}</button>
       <Recent rows={data.recent} />
     </div>
   );
