@@ -1,7 +1,7 @@
 // BUILD_PLAN 3.2 and 3.3: a bill photo is shrunk to 1800 px in the browser and read; the person corrects the rows,
 // and the chosen rows are saved once each, even after a double tap or a save that failed half way.
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { ANA, fakeApi, jsonReply, type Handler } from "./api";
+import { ANA, down, fakeApi, jsonReply, type Handler } from "./api";
 import { BOUGHT, DATA_CHECKS } from "./fixtures";
 
 const READING = {
@@ -147,6 +147,94 @@ for (const mode of ["photo", "text"] as const) {
     expect(posted).toEqual(["Milk", "Eggs", "Bread"]);
   });
 }
+
+test("a row whose reply was lost is sent again under the same name, and until then the bill can't be read again", async ({ page }) => {
+  const stored = new Map<string, string>(); // the API saves a name once (tests/test_api_bought.py)
+  let lost = false;
+  await signedIn(page, {
+    "POST /api/bills/parse": jsonReply({ rows: READING.rows, skipped: [] }),
+    "POST /api/purchases": (route) => {
+      const { key, food } = route.request().postDataJSON() as { key: string; food: string };
+      stored.set(key, food);
+      if (!lost) { lost = true; return down(route); } // saved, and then the phone lost the connection
+      return jsonReply({ id: stored.size }, 201)(route);
+    },
+  });
+  await page.getByRole("button", { name: "Paste text" }).click();
+  await page.getByLabel("Paste a shopping bill").fill(READING.text);
+  await page.getByRole("button", { name: "Read the text" }).click();
+  await page.getByRole("button", { name: "Save 3 purchases" }).click();
+  await expect(page.getByRole("alert")).toContainText("Saved 0 of 3");
+  await expect(page.getByRole("button", { name: "Read the text" })).toBeDisabled(); // new rows would get new names
+  await page.getByRole("button", { name: "Save 3 purchases" }).click();
+  await expect(page.getByText("Saved 3 purchases.")).toBeVisible();
+  expect([...stored.values()]).toEqual(["Milk", "Eggs", "Bread"]);
+});
+
+test("the bill can't be closed in the middle of a save, and closing it after half a save shows what was saved", async ({ page }) => {
+  let loads = 0;
+  let answerFirst: () => void = () => {};
+  const first = new Promise<void>((done) => { answerFirst = done; });
+  await signedIn(page, {
+    "GET /api/bought": (route) => { loads += 1; return jsonReply(BOUGHT)(route); },
+    "POST /api/bills/parse": jsonReply({ rows: READING.rows, skipped: [] }),
+    "POST /api/purchases": async (route) => {
+      if (route.request().postDataJSON().food === "Eggs") return jsonReply({ detail: "server_error" }, 500)(route);
+      await first;
+      return jsonReply({ id: 1 }, 201)(route);
+    },
+  });
+  await page.getByRole("button", { name: "Paste text" }).click();
+  await page.getByLabel("Paste a shopping bill").fill(READING.text);
+  await page.getByRole("button", { name: "Read the text" }).click();
+  await page.getByRole("button", { name: "Save 3 purchases" }).click();
+  const cancel = page.getByRole("button", { name: "Cancel" });
+  await expect(cancel).toBeDisabled();
+  answerFirst();
+  await expect(page.getByRole("alert")).toContainText("Saved 1 of 3");
+  const before = loads;
+  await cancel.click();
+  await expect(page.getByRole("button", { name: "Add from a shopping bill" })).toBeVisible();
+  await expect.poll(() => loads).toBe(before + 1);
+});
+
+test("a change of language keeps the rows, the corrections and the lock on a half-saved bill", async ({ page }) => {
+  await signedIn(page, {
+    "PUT /api/settings/lang": (route) => route.fulfill({ status: 204 }),
+    "POST /api/bills/parse": jsonReply({ rows: READING.rows, skipped: [] }),
+    "POST /api/purchases": (route) => (route.request().postDataJSON().food === "Eggs"
+      ? jsonReply({ detail: "server_error" }, 500)(route) : jsonReply({ id: 1 }, 201)(route)),
+  });
+  await page.getByRole("button", { name: "Paste text" }).click();
+  await page.getByLabel("Paste a shopping bill").fill(READING.text);
+  await page.getByRole("button", { name: "Read the text" }).click();
+  await rowGroup(page, 3).getByLabel("Amount").fill("4");
+  await page.getByRole("button", { name: "Save 3 purchases" }).click();
+  await expect(page.getByRole("alert")).toContainText("Saved 1 of 3");
+
+  await page.getByRole("button", { name: "More" }).click();
+  await page.getByRole("button", { name: "हिन्दी" }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "hi");
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".bill__row")).toHaveCount(3);
+  await expect(page.locator(".bill__row").nth(0).getByRole("checkbox")).toBeDisabled(); // saved, so it is not sent again
+  await expect(page.locator(".bill__row").nth(2).locator("input[type=number]").first()).toHaveValue("4");
+  await expect(page.locator(".bill__source textarea")).toBeDisabled();
+});
+
+test("rows can't be saved while the photo is being prepared for a second reading", async ({ page }) => {
+  await page.addInitScript(() => { // the second time the photo is turned into text for the request, it never finishes
+    const read = FileReader.prototype.readAsDataURL;
+    let times = 0;
+    FileReader.prototype.readAsDataURL = function (blob) { if (times++ === 0) read.call(this, blob); };
+  });
+  await signedIn(page, { "POST /api/bills/read": jsonReply(READING) });
+  await page.getByLabel("Upload a photo of the bill").setInputFiles("../tests/fixtures/bills/plain.jpg");
+  await page.getByRole("button", { name: "Read the bill" }).click();
+  await expect(page.getByRole("button", { name: "Save 3 purchases" })).toBeEnabled();
+  await page.getByRole("button", { name: "Read the bill" }).click();
+  await expect(page.getByRole("button", { name: "Save 3 purchases" })).toBeDisabled();
+});
 
 test("a save that saved nothing leaves the bill free to be read again", async ({ page }) => {
   await signedIn(page, { "POST /api/bills/parse": jsonReply({ rows: READING.rows, skipped: [] }),

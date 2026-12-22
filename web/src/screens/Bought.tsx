@@ -25,16 +25,19 @@ export function Bought() {
   const choose = (name: string | null) => { setFood(name); setNotice(null); };
   const done = (message: string) => { setNotice(message); setFood(null); setBill(false); data.refresh(); };
   const openBill = () => { setBill(true); setNotice(null); };
+  const closeBill = () => { setBill(false); data.refresh(); }; // some of its rows may be saved
   return (
     <>
       <PageHeader title={t("title_bought")} lead={t("bought_purpose")} />
       {notice && <p className="notice" role="status">{notice}</p>}
-      <Async resource={data} skeleton={<Skeleton rows={6} />}>
-        {(screen) => bill ? <BillReader onDone={done} onClose={() => setBill(false)} />
-          : food === null
+      {/* The bill stands outside Async: this screen loading again (a change of language) must not throw away its rows. */}
+      {bill ? <BillReader onDone={done} onClose={closeBill} /> : (
+        <Async resource={data} skeleton={<Skeleton rows={6} />}>
+          {(screen) => food === null
             ? <Picker data={screen} onFood={choose} onDone={done} onBill={openBill} />
             : <FoodForm key={food} food={food} onDone={done} onChange={() => choose(null)} />}
-      </Async>
+        </Async>
+      )}
     </>
   );
 }

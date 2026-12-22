@@ -717,6 +717,8 @@ export interface components {
             date: string;
             /** Food */
             food: string;
+            /** Key */
+            key?: string | null;
             /** Quantity */
             quantity: number;
             /** Shelf Life Days */

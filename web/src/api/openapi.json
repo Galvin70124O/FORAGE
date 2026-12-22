@@ -678,6 +678,19 @@
             "title": "Food",
             "type": "string"
           },
+          "key": {
+            "anyOf": [
+              {
+                "maxLength": 36,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key"
+          },
           "quantity": {
             "exclusiveMinimum": 0.0,
             "maximum": 100000.0,

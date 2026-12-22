@@ -17,6 +17,7 @@ def create_app(settings: Settings | None = None, store: Store | None = None) -> 
     app = FastAPI(title="FORAGE API", docs_url=None, redoc_url=None, openapi_url=None)
     app.state.settings = settings
     app.state.store = store or store_for(settings.database_url)
+    app.state.named_rows = kitchen.NamedRows()
 
     @app.get("/api/health")
     def health() -> dict:

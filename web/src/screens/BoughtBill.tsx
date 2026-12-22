@@ -1,9 +1,10 @@
 // Add from a shopping bill (BUILD_PLAN 3.2 and 3.3). A photo is shrunk to 1800 px here and read by POST /api/bills/read;
 // pasted text is read by /api/bills/parse. The person checks and corrects every row, and only the rows they keep are
 // saved, one POST /api/purchases each. A row that saved is never sent again: a double tap, or Save after a save that
-// failed half way, sends only the rows still missing.
+// failed half way, sends only the rows still missing. A row whose reply was lost is sent again under the same key, and
+// the API saves a key once.
 import { useEffect, useRef, useState } from "react";
-import { call } from "../api/outcome";
+import { call, unclear } from "../api/outcome";
 import { failureText, useWrite } from "../api/useWrite";
 import type { components } from "../api/schema";
 import { isoDate } from "../format";
@@ -15,6 +16,8 @@ import { UNITS } from "./BoughtForm";
 type Reading = components["schemas"]["BillReading"];
 type Rows = components["schemas"]["BillRows"];
 interface Row { food: string; quantity: string; unit: string; price: string; keep: boolean }
+/** "saving" while rows are sent; "kept" for good once one is, or may be, saved: a new reading would forget which. */
+type Lock = "none" | "saving" | "kept";
 type Failure = Exclude<Awaited<ReturnType<typeof call>>, { kind: "ok" }>;
 
 const MAX_AMOUNT = 100_000; // the API's limits, so a typo is caught before the request
@@ -43,9 +46,10 @@ export function BillReader({ onDone, onClose }: { onDone: (message: string) => v
   const [reading, setReading] = useState<{ rows: Row[]; skipped: string[]; warnings: string[] } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [opening, setOpening] = useState(false);
-  const [locked, setLocked] = useState(false); // while rows are saved, and for good once one is: a new reading forgets which
+  const [lock, setLock] = useState<Lock>("none");
   const { pending, send } = useWrite();
   const working = pending || opening; // new rows are on their way, so the rows on screen can't be saved
+  const closed = working || lock !== "none";
   const alert = useRef<HTMLParagraphElement>(null);
   const status = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -77,7 +81,11 @@ export function BillReader({ onDone, onClose }: { onDone: (message: string) => v
   async function readPhoto() {
     if (!photo) return;
     setProblem(null);
-    const outcome = await send<Reading>("POST", "/api/bills/read", { image: await base64Of(photo.blob) });
+    setOpening(true); // from the tap, not from the request: a save started in between would be lost
+    const image = await base64Of(photo.blob).catch(() => null);
+    setOpening(false);
+    if (image === null) return setProblem(t("image_unreadable"));
+    const outcome = await send<Reading>("POST", "/api/bills/read", { image });
     if (outcome === null) return;
     if (outcome.kind !== "ok") return setProblem(why(outcome));
     setText(outcome.data.text);
@@ -100,14 +108,14 @@ export function BillReader({ onDone, onClose }: { onDone: (message: string) => v
     <section className="stack bill" aria-labelledby="bill-title">
       <div className="form__head">
         <h2 id="bill-title">{t("bill_area")}</h2>
-        <button className="button button--tertiary" type="button" onClick={onClose}>{t("cancel")}</button>
+        <button className="button button--tertiary" type="button" disabled={lock === "saving"} onClick={onClose}>{t("cancel")}</button>
       </div>
       <div className="pills" role="group" aria-label={t("bill_area")}>
         <button className="choice" type="button" aria-pressed={mode === "photo"} onClick={() => pick("photo")}>{t("scan_bill")}</button>
         <button className="choice" type="button" aria-pressed={mode === "text"} onClick={() => pick("text")}>{t("paste_text")}</button>
       </div>
       {mode === "photo" ? (
-        <fieldset className="form bill__source" disabled={working || locked}>
+        <fieldset className="form bill__source" disabled={closed}>
           <label className="field">{t("upload_photo")}
             <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { void choose(event.target.files?.[0]); event.target.value = ""; }} />
           </label>
@@ -123,7 +131,7 @@ export function BillReader({ onDone, onClose }: { onDone: (message: string) => v
           )}
         </fieldset>
       ) : (
-        <fieldset className="form bill__source" disabled={working || locked}>
+        <fieldset className="form bill__source" disabled={closed}>
           <label className="field">{t("paste_bill")}
             <textarea rows={6} value={text} maxLength={10_000} placeholder={"Milk 2 L 120\nEggs x12 84"} aria-describedby="bill-help"
                       onChange={(event) => setText(event.target.value)} />
@@ -134,8 +142,8 @@ export function BillReader({ onDone, onClose }: { onDone: (message: string) => v
       )}
       {problem && <p className="error" role="alert" ref={alert}>{problem}</p>}
       {reading && (
-        <Review key={JSON.stringify(reading.rows)} reading={reading} working={working} onLock={setLocked} onDone={onDone}
-                text={mode === "photo" ? { value: text, set: setText, reread: () => void readText() } : null} />
+        <Review key={JSON.stringify(reading.rows)} reading={reading} working={working} onLock={setLock} onDone={onDone}
+                text={mode === "photo" && lock !== "kept" ? { value: text, set: setText, reread: () => void readText() } : null} />
       )}
     </section>
   );
@@ -145,15 +153,17 @@ interface ReviewProps {
   reading: { rows: Row[]; skipped: string[]; warnings: string[] };
   text: { value: string; set: (text: string) => void; reread: () => void } | null;
   working: boolean; // the bill is being read again
-  onLock: (locked: boolean) => void;
+  onLock: (lock: Lock) => void;
   onDone: (message: string) => void;
 }
 
 function Review({ reading, text, working, onLock, onDone }: ReviewProps) {
   const { expire } = useSession();
   const [rows, setRows] = useState(reading.rows);
+  const [keys] = useState(() => reading.rows.map(() => crypto.randomUUID()));
   const [saved, setSaved] = useState<number[]>([]);
   const [saving, setSaving] = useState(false);
+  const maybeSaved = useRef(false);
   const [problem, setProblem] = useState<string | null>(null);
   const busy = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -171,7 +181,7 @@ function Review({ reading, text, working, onLock, onDone }: ReviewProps) {
     if (wrong !== undefined) return setProblem(t("bill_row_problem", { n: wrong + 1 }));
     busy.current = true;
     setSaving(true);
-    onLock(true);
+    onLock("saving");
     setProblem(null);
     const done = [...saved];
     const total = saved.length + waiting.length;
@@ -180,12 +190,14 @@ function Review({ reading, text, working, onLock, onDone }: ReviewProps) {
       const price = Number(row.price);
       const outcome = await call("POST", "/api/purchases", {
         date: isoDate(new Date()), food: row.food.trim(), quantity: Number(row.quantity), unit: row.unit, total_price: price > 0 ? price : null,
+        key: keys[i],
       });
       if (outcome.kind !== "ok") {
         if (outcome.kind === "signed_out") expire();
         busy.current = false;
         setSaving(false);
-        onLock(done.length > 0);
+        maybeSaved.current ||= done.length > 0 || unclear(outcome);
+        onLock(maybeSaved.current ? "kept" : "none");
         return setProblem(t("saved_part", { done: done.length, n: total, reason: failureText(outcome) }));
       }
       done.push(i);
