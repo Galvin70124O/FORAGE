@@ -127,7 +127,7 @@ Google  ─302 /api/auth/callback?code─▶ (through the Vercel rewrite) API ex
   session cookie is first-party. A front end on `vercel.app` calling `onrender.com` directly would rely
   on third-party cookies, which Safari blocks. Calls made straight to `onrender.com` carry no cookie and
   get 401.
-- **Session content:** email and name, signed with `SESSION_SECRET` (Starlette `SessionMiddleware`,
+- **Session content:** account id, email and name, signed with `SESSION_SECRET` (Starlette `SessionMiddleware`,
   itsdangerous, which adds the signing time and enforces the 30 days). This is stateless, so no new table is needed and Neon stays as it is.
 - **user_id is never taken from the client.** Every protected route depends on `current_user()`. It reads
   the signed cookie, checks `ALLOWED_EMAILS` on every request (so removing someone takes effect at once),
@@ -148,6 +148,8 @@ Google  ─302 /api/auth/callback?code─▶ (through the Vercel rewrite) API ex
   login itself.
 - **Delete-account ends the session:** the cookie is cleared, and `current_user` refuses an email whose
   user row no longer exists. It does not silently recreate the account (today's `ACCOUNT_DELETED` rule).
+  The id in the cookie must also match the account's, so a copy from before the delete stays dead after
+  the person signs up again.
 - **Local development:** with no Google variables set, the API runs as the existing local single user
   (`identity` already does this) on SQLite, so the screens can be built without Google.
 - **Rate limits:** a small in-process limit per user on `bills/read` and the account routes. Starlette

@@ -1,7 +1,7 @@
 """Google sign-in and the session (docs/ARCHITECTURE.md §5).
 
-The session is a cookie signed with SESSION_SECRET (Starlette SessionMiddleware): it holds the email and name,
-readable by its owner but not changeable without the secret. ALLOWED_EMAILS is checked on every request, so
+The session is a cookie signed with SESSION_SECRET (Starlette SessionMiddleware): it holds the account id, email and
+name, readable by its owner but not changeable without the secret. ALLOWED_EMAILS is checked on every request, so
 removing an email ends that person's access at once.
 """
 
@@ -77,7 +77,9 @@ def current_user(request: Request) -> CurrentUser:
     lookup; no route takes a user id from the client."""
     person = current_identity(request)
     user_id = request.app.state.store.find_user_id(person.email)
-    if user_id is None:  # the account was deleted: never recreate it from an old cookie
+    # None: the account was deleted, and an old cookie never recreates it. Another id: deleted and signed up again, and
+    # a cookie from before the delete must not open the new account.
+    if user_id is None or user_id != request.session.get("user_id"):
         request.session.clear()
         raise HTTPException(status_code=401, detail="sign_in")
     return CurrentUser(user_id=user_id, email=person.email, name=person.name)
@@ -116,13 +118,13 @@ async def callback(request: Request) -> Response:
         request.session.clear()
         return back_to_app(request, "not_allowed")
     try:  # the only place a user row may be created: first sign-in of an allowlisted email
-        await run_in_threadpool(request.app.state.store.user_id_for, person.email, person.name)
+        user_id = await run_in_threadpool(request.app.state.store.user_id_for, person.email, person.name)
     except Exception:
         log.exception("Sign-in could not reach the database")
         request.session.clear()
         return back_to_app(request, "failed")
     request.session.clear()
-    request.session.update({"email": person.email, "name": person.name})
+    request.session.update({"user_id": user_id, "email": person.email, "name": person.name})
     return back_to_app(request)
 
 

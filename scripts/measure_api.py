@@ -187,10 +187,10 @@ def heavy() -> None:
     print(json.dumps(result))
 
 
-def session_cookie(secret: str) -> str:
+def session_cookie(secret: str, user_id: int) -> str:
     """A session cookie exactly as Starlette's SessionMiddleware signs one, for the made-up user."""
     import itsdangerous
-    data = base64.b64encode(json.dumps({"email": EMAIL, "name": "Measure"}).encode())
+    data = base64.b64encode(json.dumps({"user_id": user_id, "email": EMAIL, "name": "Measure"}).encode())
     return itsdangerous.TimestampSigner(secret).sign(data).decode()
 
 
@@ -232,7 +232,7 @@ def measure_api(cpu: float | None, folder: Path) -> dict:
     url = f"sqlite:///{(folder / 'forage.db').as_posix()}"
     store = Store(create_engine(url))
     store.create_tables()
-    store.user_id_for(EMAIL, "Measure")
+    user_id = store.user_id_for(EMAIL, "Measure")
     store.engine.dispose()
     port, secret = free_port(), secrets.token_hex(32)
     env = {**os.environ, "DATABASE_URL": url, "GOOGLE_CLIENT_ID": "measure.apps.googleusercontent.com",
@@ -252,7 +252,7 @@ def measure_api(cpu: float | None, folder: Path) -> dict:
                     raise SystemExit("The API did not start.") from None
                 time.sleep(0.1)
         result = {"health_ready_s": round(time.perf_counter() - started, 1)}
-        cookie = session_cookie(secret)
+        cookie = session_cookie(secret, user_id)
         result["first_me_s"] = call(base + "/api/me", cookie)
         result["add_purchase_s"] = call(base + "/api/purchases", cookie,
                                         {"date": "2026-12-15", "food": "Milk", "quantity": 1, "unit": "L"})

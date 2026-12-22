@@ -165,12 +165,10 @@ def test_a_missing_or_broken_body_is_refused(people, send):
     assert kitchen(ana) == before and store.find_user_id(ANA) is not None
 
 
-@pytest.mark.xfail(strict=True, reason="security finding: the session holds only the email, so a cookie from before a "
-                                        "delete works again once the person signs in again; fixing it needs api/auth.py "
-                                        "(owner's OK). strict: this fails the suite the day it is fixed, to remove the mark")
 def test_a_cookie_from_before_a_delete_stays_dead_after_signing_in_again(people):
     store, ana, _ = people
     replay = replaying(store, ana)
     assert delete(ana, ANA).status_code == 204
     sign_in(ana, ANA, "Ana")
     assert replay.get("/api/me").status_code == 401
+    assert ana.get("/api/me").status_code == 200  # the new sign-in works

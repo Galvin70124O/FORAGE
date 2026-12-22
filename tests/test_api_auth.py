@@ -4,6 +4,7 @@ import base64
 import json
 from urllib.parse import parse_qs, urlsplit
 
+import itsdangerous
 import pytest
 from api_support import ENV, ORIGIN, WRITE, api_client, memory_store, settings, sign_in
 from sqlalchemy import func, select
@@ -86,6 +87,16 @@ def test_a_cookie_signed_with_another_secret_is_401():
     here = api_client(settings(), store)
     use_cookie(here, elsewhere.cookies["forage_session"])
     assert here.get("/api/me").status_code == 401
+
+
+@pytest.mark.parametrize("claim", [{}, {"user_id": None}, {"user_id": 999}])
+def test_a_signed_cookie_that_does_not_name_this_account_is_401(client, claim):
+    sign_in(client, "ana@example.invalid")
+    session = {"email": "ana@example.invalid", "name": "Ana", **claim}  # {}: every cookie from before ids were kept
+    signer = itsdangerous.TimestampSigner(ENV["SESSION_SECRET"])
+    use_cookie(client, signer.sign(base64.b64encode(json.dumps(session).encode())).decode())
+    response = client.get("/api/me")
+    assert response.status_code == 401 and response.json() == {"detail": "sign_in"}
 
 
 def test_removing_an_email_from_the_allowlist_ends_its_session_on_the_next_request():

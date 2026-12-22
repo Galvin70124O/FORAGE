@@ -4,8 +4,8 @@ Both act only on the signed-in person: the session decides who, and nothing in t
 need a typed confirmation, checked here and not only in the browser: the word "reset" to reset, the person's own
 email to delete. Reset clears the kitchen (purchases, pantry checks, foods) and keeps the login and settings, so the
 person stays signed in. Delete removes the person and everything they own in one transaction, then ends the session;
-a cookie kept on another device gets 401 afterwards, because current_user finds no account for its email and never
-creates one.
+a cookie kept on another device gets 401 afterwards, even once the person signs up again: it names the old account id,
+and current_user never creates an account.
 """
 
 from __future__ import annotations
