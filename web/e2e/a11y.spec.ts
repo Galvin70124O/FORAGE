@@ -33,6 +33,15 @@ const SCENES: Scene[] = [
       await page.getByRole("button", { name: "Read the text" }).click();
       await page.getByRole("group", { name: "Row 2" }).waitFor();
     } },
+  { name: "account", url: "/account", api: SIGNED_IN },
+  { name: "account ready to confirm", url: "/account", api: SIGNED_IN,
+    open: async (page) => { await page.getByLabel(/Type reset/).fill("reset"); await page.getByLabel(/Type your email/).fill(ANA.email); } },
+  { name: "account after reset", url: "/account", api: { ...SIGNED_IN, "POST /api/account/reset": jsonReply({ purchases: 12, checks: 3, foods: 7 }) },
+    open: async (page) => { await page.getByLabel(/Type reset/).fill("reset"); await page.getByRole("button", { name: "Reset my account" }).click(); await page.getByRole("link", { name: "Go to Home" }).waitFor(); } },
+  { name: "account delete failed", url: "/account", api: { ...SIGNED_IN, "DELETE /api/account": jsonReply({ detail: "server_error" }, 500) },
+    open: async (page) => { await page.getByLabel(/Type your email/).fill(ANA.email); await page.getByRole("button", { name: "Delete my account and data" }).click(); await page.getByRole("alert").waitFor(); } },
+  { name: "goodbye", url: "/account", api: { ...SIGNED_IN, "DELETE /api/account": (route) => route.fulfill({ status: 204 }) },
+    open: async (page) => { await page.getByLabel(/Type your email/).fill(ANA.email); await page.getByRole("button", { name: "Delete my account and data" }).click(); await page.getByRole("link", { name: "Back to sign in" }).waitFor(); } },
   { name: "my data files tab", url: "/data", api: { ...SIGNED_IN, "GET /api/purchases": jsonReply(DATA_PURCHASES), "GET /api/checks": jsonReply(DATA_CHECKS) }, open: async (page) => { await page.getByRole("tab", { name: "Files" }).click(); } },
   ...DATA_SCREENS.map((screen) => ({ name: `${screen.name} filled`, url: screen.url, api: { ...SIGNED_IN, ...Object.fromEntries(Object.entries(screen.ok).map(([key, body]) => [key, jsonReply(body)])) } })),
   ...DATA_SCREENS.flatMap((screen) => STATES.map((state) => ({ name: `${screen.name} ${state.name}`, url: screen.url, api: apiFor(screen, state), before: state.before, open: state.after }))),

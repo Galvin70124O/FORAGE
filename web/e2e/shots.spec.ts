@@ -8,7 +8,8 @@ import { ANA, fakeApi, htmlReply, jsonReply, type Handler } from "./api";
 import { DATA_CHECKS, DATA_PURCHASES, DATA_WORST, BOUGHT, BOUGHT_NEW, BOUGHT_WORST, HOME, HOME_EMPTY, HOME_WORST, LONG_CHOICE, MILK_CHOICE, NEW_CHOICE, PANTRY, PANTRY_WORST, SHOP, SHOP_EMPTY, SHOP_NOT_YET, SHOP_WORST } from "./fixtures";
 
 const OUT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../docs/ui-shots");
-const SIZES = { "390": { width: 390, height: 844 }, "1440": { width: 1440, height: 900 } };
+const DESKTOP = Number(process.env.SHOT_WIDTH ?? 1440); // SHOT_WIDTH=1280 for a smaller laptop
+const SIZES = { "390": { width: 390, height: 844 }, [DESKTOP]: { width: DESKTOP, height: 900 } };
 
 interface Screen { name: string; url: string; api: Record<string, Handler>; before?: (page: import("@playwright/test").Page) => Promise<void>; open?: (page: import("@playwright/test").Page) => Promise<void>; wait?: number; lang?: string }
 
@@ -30,6 +31,7 @@ async function pasteBill(page: Page) {
   await page.getByLabel("Paste a shopping bill").fill("MILK 2L 120.00"); await page.getByRole("button", { name: "Read the text" }).click();
   await page.getByRole("group", { name: "Row 1" }).waitFor();
 }
+async function deleteAccount(page: Page) { await page.getByLabel(/Type your email/).fill(ANA.email); await page.getByRole("button", { name: "Delete my account and data" }).click(); }
 export const SCREENS: Screen[] = [
   { name: "signin", url: "/", api: { "GET /api/me": jsonReply({ detail: "not_signed_in" }, 401) } },
   { name: "not-allowed", url: "/?signin=not_allowed", api: { "GET /api/me": jsonReply({ detail: "not_signed_in" }, 401) } },
@@ -87,6 +89,17 @@ export const SCREENS: Screen[] = [
     "POST /api/purchases": (route) => route.request().postDataJSON().food === "Eggs" ? jsonReply({ detail: "server_error" }, 500)(route) : jsonReply({ id: 1 }, 201)(route) },
     open: async (page) => { await pasteBill(page); await page.getByRole("button", { name: "Save 3 purchases" }).click(); await page.getByRole("alert").waitFor(); } },
   { name: "bill-worst", url: "/bought", api: { ...SIGNED_IN, "GET /api/bought": jsonReply(BOUGHT), "POST /api/bills/parse": jsonReply(BILL_WORST) }, open: pasteBill },
+  { name: "account", url: "/account", api: SIGNED_IN },
+  { name: "account-confirm", url: "/account", api: SIGNED_IN,
+    open: async (page) => { await page.getByLabel(/Type reset/).fill("reset"); await page.getByLabel(/Type your email/).fill(ANA.email); } },
+  { name: "account-reset", url: "/account", api: { ...SIGNED_IN, "POST /api/account/reset": jsonReply({ purchases: 12, checks: 3, foods: 7 }) },
+    open: async (page) => { await page.getByLabel(/Type reset/).fill("reset"); await page.getByRole("button", { name: "Reset my account" }).click(); await page.getByRole("link", { name: "Go to Home" }).waitFor(); } },
+  { name: "account-failed", url: "/account", api: { ...SIGNED_IN, "DELETE /api/account": jsonReply({ detail: "server_error" }, 500) }, open: async (page) => { await deleteAccount(page); await page.getByRole("alert").waitFor(); } },
+  { name: "account-goodbye", url: "/account", api: { ...SIGNED_IN, "DELETE /api/account": (route) => route.fulfill({ status: 204 }) },
+    open: async (page) => { await deleteAccount(page); await page.getByRole("link", { name: "Back to sign in" }).waitFor(); } },
+  { name: "account-worst", url: "/account", api: { "GET /api/me": jsonReply({ email: "bartholomew.fitzgerald@northwind-industries-holdings.example.com", name: "Bartholomew" }) } },
+  { name: "account-tamil", url: "/account", api: SIGNED_IN, lang: "ta" },
+  { name: "account-hindi", url: "/account", api: SIGNED_IN, lang: "hi" },
   { name: "more", url: "/", api: SIGNED_IN, open: async (page) => { await page.getByRole("button", { name: "More" }).click(); } },
   { name: "home-hindi", url: "/", api: { ...SIGNED_IN, "GET /api/home": jsonReply(HOME) }, lang: "hi" },
   { name: "more-tamil", url: "/", api: SIGNED_IN, lang: "ta", open: async (page) => { await page.getByRole("button", { name: "மேலும்" }).click(); } },

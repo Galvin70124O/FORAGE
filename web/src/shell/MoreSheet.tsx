@@ -1,5 +1,5 @@
 // The More sheet (DESIGN.md §6): the only floating surface besides menus and dialogs.
-import { Database, ExternalLink, LogOut, Moon, Smartphone, Sun, X } from "lucide-react";
+import { Database, ExternalLink, LogOut, Moon, Smartphone, Sun, UserRound, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { t } from "../i18n";
 import { Link } from "../router";
@@ -45,6 +45,7 @@ export function MoreSheet({ onClose }: { onClose: () => void }) {
         </div>
         <ul className="sheet__list">
           <li><Link className="sheet__row" to="/data" onClick={onClose}><Database size={20} strokeWidth={1.5} />{t("more_my_data")}</Link></li>
+          <li><Link className="sheet__row" to="/account" onClick={onClose}><UserRound size={20} strokeWidth={1.5} />{t("title_account")}</Link></li>
           <li>
             <button className="sheet__row" type="button" onClick={toggleTheme}>
               {theme === "dark" ? <Sun size={20} strokeWidth={1.5} /> : <Moon size={20} strokeWidth={1.5} />}

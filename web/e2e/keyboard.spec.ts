@@ -2,7 +2,7 @@
 // name; the skip link works; the More sheet keeps focus inside and gives it back.
 import { expect, test, type Page } from "@playwright/test";
 import { ANA, fakeApi, jsonReply } from "./api";
-import { DATA_SCREENS } from "./states";
+import { ACCOUNT, DATA_SCREENS } from "./states";
 import { HOME } from "./fixtures";
 
 const MAX_TABS = 150;
@@ -39,7 +39,7 @@ async function tabThrough(page: Page) {
 const interactiveCount = (page: Page) => page.evaluate(() => [...document.querySelectorAll<HTMLElement>("a[href], button, input, select, textarea, summary")]
   .filter((el) => el.checkVisibility() && !(el as HTMLButtonElement).disabled && el.tabIndex >= 0 && getComputedStyle(el).visibility !== "hidden").length);
 
-for (const screen of DATA_SCREENS) {
+for (const screen of [...DATA_SCREENS, ACCOUNT]) {
   test(`keyboard: ${screen.name} is fully reachable, ringed and named`, async ({ page }) => {
     await open(page, screen.url, screen.ok);
     const stops = await tabThrough(page);

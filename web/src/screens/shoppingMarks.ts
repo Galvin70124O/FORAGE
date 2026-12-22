@@ -4,7 +4,15 @@ import { useCallback, useState } from "react";
 
 export interface Marks { ticked: string[]; cleared: string[] }
 const EMPTY: Marks = { ticked: [], cleared: [] };
-const key = (day: string) => `forage-shop-${day}`;
+const PREFIX = "forage-shop-";
+const key = (day: string) => PREFIX + day;
+
+/** Every day's ticks on this device: they name foods, so they go when the kitchen or the account does. */
+export function forgetMarks(): void {
+  try {
+    Object.keys(window.localStorage).filter((name) => name.startsWith(PREFIX)).forEach((name) => window.localStorage.removeItem(name));
+  } catch { /* storage blocked: nothing was kept */ }
+}
 
 function load(day: string): Marks {
   try {

@@ -650,6 +650,33 @@ STRINGS: dict[str, dict[str, str]] = {
     "more_sign_out": {"en": "Sign out", "hi": "साइन आउट करें", "ta": "வெளியேறு"},
     "app_signed_in_as": {"en": "Signed in as {email}", "hi": "{email} के रूप में साइन इन हैं",
                          "ta": "{email} ஆக உள்நுழைந்துள்ளீர்கள்"},
+    "title_account": {"en": "Account", "hi": "खाता", "ta": "கணக்கு"},
+    "reset_account": {"en": "Reset my account", "hi": "मेरा खाता रीसेट करें", "ta": "என் கணக்கை மீட்டமை"},
+    "reset_what": {
+        "en": "This deletes, for good, every purchase, pantry check and food you have logged. You stay signed in, and "
+              "your settings stay.",
+        "hi": "इससे आपकी लिखी हर खरीदारी, रसोई जाँच और चीज़ हमेशा के लिए मिट जाएगी। आप साइन इन रहेंगे और आपकी सेटिंग्स "
+              "बनी रहेंगी।",
+        "ta": "நீங்கள் பதிவு செய்த எல்லா வாங்குதல்களும் சரிபார்ப்புகளும் பொருட்களும் நிரந்தரமாக நீக்கப்படும். நீங்கள் "
+              "உள்நுழைந்தே இருப்பீர்கள்; உங்கள் அமைப்புகளும் அப்படியே இருக்கும்."},
+    "reset_done": {"en": "Deleted: purchases {purchases}, pantry checks {checks}, foods {foods}.",
+                   "hi": "मिटाया गया: खरीदारी {purchases}, रसोई जाँचें {checks}, चीज़ें {foods}।",
+                   "ta": "நீக்கப்பட்டவை: வாங்குதல்கள் {purchases}, சரிபார்ப்புகள் {checks}, பொருட்கள் {foods}."},
+    "delete_account_what": {
+        "en": "This deletes every purchase, pantry check and food you have logged, and your sign-in and settings. It "
+              "cannot be undone.",
+        "hi": "इससे आपकी लिखी हर खरीदारी, रसोई जाँच और चीज़, और आपका साइन-इन और सेटिंग्स मिट जाएँगी। इन्हें वापस नहीं लाया "
+              "जा सकता।",
+        "ta": "நீங்கள் பதிவு செய்த எல்லா வாங்குதல்களும் சரிபார்ப்புகளும் பொருட்களும், உங்கள் உள்நுழைவும் அமைப்புகளும் "
+              "நீக்கப்படும். இதைத் திரும்பப் பெற முடியாது."},
+    "goodbye_title": {"en": "Your account is deleted", "hi": "आपका खाता मिटा दिया गया", "ta": "உங்கள் கணக்கு நீக்கப்பட்டது"},
+    "goodbye_body": {
+        "en": "Your purchases, pantry checks, foods and settings went with it. Signing in again starts a new, empty "
+              "account.",
+        "hi": "आपकी खरीदारी, रसोई जाँचें, चीज़ें और सेटिंग्स भी मिट गईं। फिर साइन इन करने पर नया, खाली खाता बनेगा।",
+        "ta": "உங்கள் வாங்குதல்கள், சரிபார்ப்புகள், பொருட்கள், அமைப்புகளும் நீக்கப்பட்டன. மீண்டும் உள்நுழைந்தால் "
+              "புதிய, காலியான கணக்கு தொடங்கும்."},
+    "back_to_sign_in": {"en": "Back to sign in", "hi": "साइन इन पर वापस जाएँ", "ta": "உள்நுழைவுக்குத் திரும்பு"},
     "not_found_title": {"en": "Page not found", "hi": "पेज नहीं मिला", "ta": "பக்கம் கிடைக்கவில்லை"},
     "not_found_body": {"en": "There is nothing at this address.", "hi": "इस पते पर कुछ नहीं है।",
                        "ta": "இந்த முகவரியில் எதுவும் இல்லை."},

@@ -250,6 +250,10 @@
 }
 .shell--wide .undo { bottom: var(--space-5); left: calc(240px + var(--space-6)); right: auto; width: 480px; margin: 0; } /* 240px is the rail */
 
+/* ---- Account: reset and delete ------------------------------------------------------------------------------- */
+.account { max-width: 600px; } /* the form's own 560px and the card's padding */
+.account .field { overflow-wrap: anywhere; } /* the label holds the person's email */
+
 /* Add from a shopping bill (BUILD_PLAN 3.2-3.3): the photo, then one card per row to check before saving */
 .field textarea { min-height: 120px; padding: var(--space-3); resize: vertical; }
 .bill__source { margin: 0; min-width: 0; padding: 0; border: 0; }
