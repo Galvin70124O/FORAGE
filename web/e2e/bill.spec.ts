@@ -114,6 +114,63 @@ test("a save that fails half way saves only the rows still missing when tried ag
   expect(posted).toEqual(["Milk", "Eggs", "Bread"]);
 });
 
+for (const mode of ["photo", "text"] as const) {
+  test(`once a row is saved, the bill can't be read again over it (${mode}), so nothing is saved twice`, async ({ page }) => {
+    const posted: string[] = [];
+    let failed = false;
+    await signedIn(page, {
+      "POST /api/bills/read": jsonReply(READING),
+      "POST /api/bills/parse": jsonReply({ rows: READING.rows, skipped: [] }),
+      "POST /api/purchases": (route) => {
+        const food = route.request().postDataJSON().food as string;
+        if (food === "Eggs" && !failed) { failed = true; return jsonReply({ detail: "server_error" }, 500)(route); }
+        posted.push(food);
+        return jsonReply({ id: posted.length }, 201)(route);
+      },
+    });
+    if (mode === "text") {
+      await page.getByRole("button", { name: "Paste text" }).click();
+      await page.getByLabel("Paste a shopping bill").fill(READING.text);
+    } else {
+      await page.getByLabel("Upload a photo of the bill").setInputFiles("../tests/fixtures/bills/plain.jpg");
+    }
+    const read = page.getByRole("button", { name: mode === "text" ? "Read the text" : "Read the bill", exact: true });
+    await read.click();
+    await page.getByRole("button", { name: "Save 3 purchases" }).click();
+    await expect(page.getByRole("alert")).toContainText("Saved 1 of 3");
+
+    await expect(read).toBeDisabled();
+    if (mode === "photo") await expect(page.getByLabel("Upload a photo of the bill")).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Read the text again", includeHidden: true })).toHaveCount(0);
+    await page.getByRole("button", { name: "Save 2 purchases" }).click();
+    await expect(page.getByText("Saved 3 purchases.")).toBeVisible();
+    expect(posted).toEqual(["Milk", "Eggs", "Bread"]);
+  });
+}
+
+test("a save that saved nothing leaves the bill free to be read again", async ({ page }) => {
+  await signedIn(page, { "POST /api/bills/parse": jsonReply({ rows: READING.rows, skipped: [] }),
+                         "POST /api/purchases": jsonReply({ detail: "server_error" }, 500) });
+  await page.getByRole("button", { name: "Paste text" }).click();
+  await page.getByLabel("Paste a shopping bill").fill(READING.text);
+  await page.getByRole("button", { name: "Read the text" }).click();
+  await page.getByRole("button", { name: "Save 3 purchases" }).click();
+  await expect(page.getByRole("alert")).toContainText("Saved 0 of 3");
+  await expect(page.getByRole("button", { name: "Read the text" })).toBeEnabled();
+});
+
+test("rows can't be saved while the bill is being read again: the new rows would replace them half way", async ({ page }) => {
+  let reads = 0;
+  await signedIn(page, { "POST /api/bills/read": (route) => (reads++ === 0 ? jsonReply(READING)(route) : new Promise<void>(() => {})) });
+  await page.getByLabel("Upload a photo of the bill").setInputFiles("../tests/fixtures/bills/plain.jpg");
+  await page.getByRole("button", { name: "Read the bill" }).click();
+  await expect(page.getByRole("button", { name: "Save 3 purchases" })).toBeEnabled();
+  await page.getByRole("button", { name: "Read the bill" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Reading the bill" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save 3 purchases" })).toBeDisabled();
+  await expect(page.getByLabel("Upload a photo of the bill")).toBeDisabled();
+});
+
 for (const [status, detail, words] of [[429, "busy", "Another bill is being read"], [415, "unsupported_image", "couldn't be opened as a photo"],
                                        [422, "ocr_too_slow", "took too long"], [429, "too_many_reads", "20 bills"]] as const) {
   test(`a refused reading (${detail}) says why and keeps the photo`, async ({ page }) => {

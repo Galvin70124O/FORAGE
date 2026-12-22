@@ -42,7 +42,10 @@ export function BillReader({ onDone, onClose }: { onDone: (message: string) => v
   const [text, setText] = useState("");
   const [reading, setReading] = useState<{ rows: Row[]; skipped: string[]; warnings: string[] } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [opening, setOpening] = useState(false);
+  const [locked, setLocked] = useState(false); // while rows are saved, and for good once one is: a new reading forgets which
   const { pending, send } = useWrite();
+  const working = pending || opening; // new rows are on their way, so the rows on screen can't be saved
   const alert = useRef<HTMLParagraphElement>(null);
   const status = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -60,6 +63,7 @@ export function BillReader({ onDone, onClose }: { onDone: (message: string) => v
   async function choose(file: File | undefined) {
     setProblem(null);
     if (!file) return;
+    setOpening(true);
     try {
       const blob = await shrink(file);
       setPhoto({ blob, url: URL.createObjectURL(blob) });
@@ -67,6 +71,7 @@ export function BillReader({ onDone, onClose }: { onDone: (message: string) => v
     } catch {
       setProblem(t("image_unreadable"));
     }
+    setOpening(false);
   }
 
   async function readPhoto() {
@@ -102,12 +107,12 @@ export function BillReader({ onDone, onClose }: { onDone: (message: string) => v
         <button className="choice" type="button" aria-pressed={mode === "text"} onClick={() => pick("text")}>{t("paste_text")}</button>
       </div>
       {mode === "photo" ? (
-        <div className="form">
+        <fieldset className="form bill__source" disabled={working || locked}>
           <label className="field">{t("upload_photo")}
             <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { void choose(event.target.files?.[0]); event.target.value = ""; }} />
           </label>
           {photo && <img className="bill__photo" src={photo.url} alt={t("bill_photo_alt")} />}
-          {photo && <button className={`button ${reading ? "button--secondary" : "button--primary"}`} type="button" disabled={pending}
+          {photo && <button className={`button ${reading ? "button--secondary" : "button--primary"}`} type="button"
                             onClick={() => void readPhoto()}>{t("read_bill_image")}</button>}
           {pending && (
             <div className="state" role="status" ref={status}>
@@ -116,29 +121,35 @@ export function BillReader({ onDone, onClose }: { onDone: (message: string) => v
               <p className="state__meta">{t("reading_bill_wait")}</p>
             </div>
           )}
-        </div>
+        </fieldset>
       ) : (
-        <div className="form">
+        <fieldset className="form bill__source" disabled={working || locked}>
           <label className="field">{t("paste_bill")}
             <textarea rows={6} value={text} maxLength={10_000} placeholder={"Milk 2 L 120\nEggs x12 84"} aria-describedby="bill-help"
                       onChange={(event) => setText(event.target.value)} />
             <span className="hint" id="bill-help">{t("bill_help")}</span>
           </label>
-          <button className="button button--secondary" type="button" disabled={pending} onClick={() => void readText()}>{t("read_text")}</button>
-        </div>
+          <button className="button button--secondary" type="button" onClick={() => void readText()}>{t("read_text")}</button>
+        </fieldset>
       )}
       {problem && <p className="error" role="alert" ref={alert}>{problem}</p>}
       {reading && (
-        <Review key={JSON.stringify(reading.rows)} reading={reading} onDone={onDone}
-                text={mode === "photo" ? { value: text, set: setText, reread: () => void readText(), pending } : null} />
+        <Review key={JSON.stringify(reading.rows)} reading={reading} working={working} onLock={setLocked} onDone={onDone}
+                text={mode === "photo" ? { value: text, set: setText, reread: () => void readText() } : null} />
       )}
     </section>
   );
 }
 
-interface TextEdit { value: string; set: (text: string) => void; reread: () => void; pending: boolean }
+interface ReviewProps {
+  reading: { rows: Row[]; skipped: string[]; warnings: string[] };
+  text: { value: string; set: (text: string) => void; reread: () => void } | null;
+  working: boolean; // the bill is being read again
+  onLock: (locked: boolean) => void;
+  onDone: (message: string) => void;
+}
 
-function Review({ reading, text, onDone }: { reading: { rows: Row[]; skipped: string[]; warnings: string[] }; text: TextEdit | null; onDone: (message: string) => void }) {
+function Review({ reading, text, working, onLock, onDone }: ReviewProps) {
   const { expire } = useSession();
   const [rows, setRows] = useState(reading.rows);
   const [saved, setSaved] = useState<number[]>([]);
@@ -160,6 +171,7 @@ function Review({ reading, text, onDone }: { reading: { rows: Row[]; skipped: st
     if (wrong !== undefined) return setProblem(t("bill_row_problem", { n: wrong + 1 }));
     busy.current = true;
     setSaving(true);
+    onLock(true);
     setProblem(null);
     const done = [...saved];
     const total = saved.length + waiting.length;
@@ -173,6 +185,7 @@ function Review({ reading, text, onDone }: { reading: { rows: Row[]; skipped: st
         if (outcome.kind === "signed_out") expire();
         busy.current = false;
         setSaving(false);
+        onLock(done.length > 0);
         return setProblem(t("saved_part", { done: done.length, n: total, reason: failureText(outcome) }));
       }
       done.push(i);
@@ -227,18 +240,18 @@ function Review({ reading, text, onDone }: { reading: { rows: Row[]; skipped: st
       )}
       {problem && <p className="error" role="alert">{problem}</p>}
       {rows.length > 0 && (
-        <button className="button button--primary" type="button" disabled={saving || waiting.length === 0} onClick={() => void save()}>
+        <button className="button button--primary" type="button" disabled={saving || working || waiting.length === 0} onClick={() => void save()}>
           {t("save_n", { n: waiting.length })}
         </button>
       )}
-      {text && (
+      {text && saved.length === 0 && (
         <details className="more">
           <summary>{t("check_text")}</summary>
           <div className="form">
             <label className="field">{t("check_text")}
               <textarea rows={8} value={text.value} maxLength={10_000} onChange={(event) => text.set(event.target.value)} />
             </label>
-            <button className="button button--secondary" type="button" disabled={text.pending || saving} onClick={text.reread}>{t("update_rows")}</button>
+            <button className="button button--secondary" type="button" disabled={working || saving} onClick={text.reread}>{t("update_rows")}</button>
           </div>
         </details>
       )}

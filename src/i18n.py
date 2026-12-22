@@ -296,7 +296,6 @@ STRINGS: dict[str, dict[str, str]] = {
     "save_this_row": {"en": "Save this row", "hi": "यह पंक्ति सहेजें", "ta": "இந்த வரிசையைச் சேமி"},
     "food_label": {"en": "Food", "hi": "खाना", "ta": "உணவு"},
     "price_label": {"en": "Price (₹)", "hi": "दाम (₹)", "ta": "விலை (₹)"},
-    "row_saved": {"en": "Saved", "hi": "सहेजा गया", "ta": "சேமிக்கப்பட்டது"},
     "bill_row_problem": {"en": "Check row {n}: it needs a food, an amount over 0 and a price of 0 or more.",
                          "hi": "पंक्ति {n} जाँचें: इसमें खाने का नाम, 0 से ज़्यादा मात्रा और 0 या ज़्यादा दाम होना चाहिए।",
                          "ta": "வரிசை {n}-ஐச் சரிபார்க்கவும்: உணவு, 0-க்கு மேல் அளவு, 0 அல்லது அதற்கு மேல் விலை தேவை."},
