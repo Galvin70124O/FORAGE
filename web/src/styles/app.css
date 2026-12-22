@@ -100,6 +100,7 @@
 .sheet__details summary::-webkit-details-marker { display: none; }
 .sheet__details p { margin: 0 0 var(--space-2); padding-left: var(--space-1); font-size: 14px; line-height: 20px; color: var(--muted); }
 .sheet__foot { display: grid; gap: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--border); }
+@media (max-height: 600px) { .sheet { max-height: 92dvh; } .sheet__row { min-height: 44px; } } /* Sign out stays in view on a small phone */
 
 /* ---- screens that exist before the app ---------------------------------------------------------------------- */
 .fullscreen { min-height: 100dvh; display: grid; place-items: center; padding: var(--space-4); }
