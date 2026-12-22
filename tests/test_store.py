@@ -1,6 +1,7 @@
 """The data-access module: per-user isolation, idempotent setup, retries, imports; and identity rules."""
 
 import uuid
+from contextlib import contextmanager
 
 import pandas as pd
 import pytest
@@ -294,3 +295,56 @@ def test_delete_rows_returns_only_what_it_deleted_and_never_touches_another_user
     assert store.purchases(bob)["id"].tolist() == [theirs]
     check = int(store.checks(alice)["id"].iloc[0])
     assert store.delete_rows(alice, "checks", [check]) == [check] and store.checks(alice).empty
+
+
+# Phase 4.1: Reset my account clears kitchen data only; the login row and settings stay (decision 16).
+def user_exists(store, user_id: int) -> bool:
+    from sqlalchemy import select
+
+    from store import users
+    with store.engine.connect() as conn:
+        return conn.execute(select(users.c.id).where(users.c.id == user_id)).scalar() is not None
+
+
+@BOTH_BACKENDS
+def test_reset_removes_only_this_users_kitchen_rows_and_keeps_the_login_and_settings(store, two_users):
+    alice, bob = two_users
+    store.set_setting(alice, "lang", "hi")
+    store.set_setting(bob, "lang", "ta")
+    store.add_check(bob, "2026-03-04", "Rice", remaining=2)
+    counts = store.reset_user(alice)
+    assert counts == {"purchases": 1, "checks": 1, "foods": 1}
+    assert store.purchases(alice).empty and store.checks(alice).empty and store.foods(alice).empty
+    assert user_exists(store, alice) and store.get_setting(alice, "lang") == "hi"
+    assert store.purchases(bob)["food"].tolist() == ["Rice"] and store.checks(bob)["remaining"].tolist() == [2.0]
+    assert store.foods(bob)["name"].tolist() == ["Rice"] and store.get_setting(bob, "lang") == "ta"
+    assert store.reset_user(alice) == {"purchases": 0, "checks": 0, "foods": 0}  # a second reset finds nothing
+
+
+@contextmanager
+def deletes_refused_on(store, table: str):
+    """SQLite refuses any delete from this table while inside: the last step of the transaction fails."""
+    with store.engine.begin() as conn:
+        conn.exec_driver_sql("PRAGMA foreign_keys=ON")
+        conn.exec_driver_sql(f"CREATE TRIGGER stop_{table} BEFORE DELETE ON {table} BEGIN SELECT RAISE(ABORT, 'stopped'); END")
+    try:
+        yield
+    finally:
+        with store.engine.begin() as conn:
+            conn.exec_driver_sql(f"DROP TRIGGER stop_{table}")
+
+
+def test_a_reset_that_fails_at_the_last_step_deletes_nothing(store, two_users):
+    alice, _ = two_users
+    with deletes_refused_on(store, "foods"), pytest.raises(Exception, match="stopped"):
+        store.reset_user(alice)
+    assert len(store.purchases(alice)) == 1 and len(store.checks(alice)) == 1 and len(store.foods(alice)) == 1
+
+
+def test_a_delete_that_fails_at_the_last_step_deletes_nothing(store, two_users):
+    alice, _ = two_users
+    store.set_setting(alice, "lang", "hi")
+    with deletes_refused_on(store, "users"), pytest.raises(Exception, match="stopped"):
+        store.delete_user(alice)
+    assert len(store.purchases(alice)) == 1 and len(store.checks(alice)) == 1 and len(store.foods(alice)) == 1
+    assert user_exists(store, alice) and store.get_setting(alice, "lang") == "hi"

@@ -422,6 +422,16 @@ class Store:
             return sorted(row[0] for row in conn.execute(query))
 
     @with_retry
+    def reset_user(self, user_id: int) -> dict[str, int]:
+        """Reset my account: delete this user's pantry checks, purchases and foods in one transaction; the login row
+        and settings stay (decision 16). Returns how many of each went."""
+        counts = {}
+        with self.engine.begin() as conn:
+            for name, table in (("checks", pantry_checks), ("purchases", purchases), ("foods", foods)):
+                counts[name] = conn.execute(delete(table).where(table.c.user_id == user_id)).rowcount
+        return {"purchases": counts["purchases"], "checks": counts["checks"], "foods": counts["foods"]}
+
+    @with_retry
     def delete_user(self, user_id: int) -> None:
         """Remove a user and every row they own (explicit deletes, so it works on SQLite and Postgres)."""
         with self.engine.begin() as conn:
