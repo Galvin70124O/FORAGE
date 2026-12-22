@@ -4,6 +4,8 @@ Nothing is saved here: the person corrects the rows and saves them through POST 
 Every upload is treated as hostile. The photo comes as base64 in a JSON body that the route reads itself, after
 sign-in and the person's hourly budget are checked, with a byte cap that also stops a body sent without a length.
 Its type comes from its bytes, src/ocr.py refuses too many pixels before decoding, and one reading runs at a time.
+Each person has one upload in memory at a time. No WebP: Pillow sets aside its whole canvas just to open one, so
+200 bytes could take 1 GB; the web app turns every photo into a small JPEG first.
 The photo lives in memory only: Tesseract gets it on stdin, and neither it nor the text is written or logged.
 """
 
@@ -29,6 +31,7 @@ MAX_BODY_BYTES = (MAX_PHOTO_BYTES + 2) // 3 * 4 + 1024  # the largest photo in b
 MAX_TEXT_CHARS = 10_000  # a long bill is about 4000; parse_bill takes 10 000 hostile characters in a few ms
 READS_PER_HOUR = 20  # per person, refused attempts included: each reading is up to 90 s of Render's 0.1 CPU
 HOUR_S = 3600
+PHOTO_TYPES = ("JPEG", "PNG")
 FAILED = {"image_too_large": 413, "image_unreadable": 422, "ocr_too_slow": 422, "ocr_unavailable": 503}
 
 router = APIRouter(prefix="/api/bills")
@@ -61,9 +64,11 @@ class BillReading(BillRows):
 
 @dataclass
 class BillReader:
-    """One per app (the API runs one worker): who has read how many bills lately, and whether a reading is running."""
+    """One per app (the API runs one worker): who has read how many bills lately, who is uploading, and whether a
+    reading is running."""
     busy: threading.Lock = field(default_factory=threading.Lock)
     attempts: dict[int, deque] = field(default_factory=dict)
+    uploading: set[int] = field(default_factory=set)
 
     def allow(self, user_id: int) -> bool:
         now = time.monotonic()
@@ -108,7 +113,7 @@ async def uploaded_photo(request: Request) -> bytes:
         raise refuse(422, "bad_image") from None
     if len(data) > MAX_PHOTO_BYTES:
         raise refuse(413, "image_too_large")
-    if image_format(data) is None:
+    if image_format(data) not in PHOTO_TYPES:
         raise refuse(415, "unsupported_image")
     return data
 
@@ -123,14 +128,20 @@ async def read_bill(request: Request, user: User, store: Db) -> BillReading:
     reader = bill_reader(request.app)
     if not reader.allow(user.user_id):
         raise refuse(429, "too_many_reads")
-    photo = await uploaded_photo(request)
-    if not reader.busy.acquire(blocking=False):  # two readings at once would double the memory on a 512 MB server
+    if user.user_id in reader.uploading:  # each body waiting in memory is up to 14 MB
         raise refuse(429, "busy")
-    try:  # the thread is never abandoned: the lock is held until Tesseract has really finished
-        result = await run_in_threadpool(read_bill_image, photo)
+    reader.uploading.add(user.user_id)
+    try:
+        photo = await uploaded_photo(request)
+        if not reader.busy.acquire(blocking=False):  # two readings at once would double the memory on a 512 MB server
+            raise refuse(429, "busy")
+        try:  # the thread is never abandoned: the lock is held until Tesseract has really finished
+            result = await run_in_threadpool(read_bill_image, photo)
+        finally:
+            reader.busy.release()
+        del photo
     finally:
-        reader.busy.release()
-    del photo
+        reader.uploading.discard(user.user_id)
     failed = next((warning for warning in result.warnings if warning in FAILED), None)
     if failed:
         raise refuse(FAILED[failed], failed)

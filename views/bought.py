@@ -16,7 +16,7 @@ from kitchen import (
     preset_for,
     presets,
 )
-from ocr import ALLOWED_FORMATS, MAX_BYTES, MAX_PIXELS, MAX_SIDE, read_bill_image
+from ocr import ALLOWED_FORMATS, MAX_BYTES, read_bill_image, too_many_pixels
 from ocr import available as ocr_available
 from pantry import parse_bill
 from services.personal import foods as cached_foods
@@ -169,7 +169,7 @@ def preview(photo) -> bool:
     """A small preview of the photo; False (with the reason shown) when it is not a picture we can read."""
     try:
         image = Image.open(photo, formats=ALLOWED_FORMATS)  # by its bytes: the uploader only checks the file name
-        if max(image.size) > MAX_SIDE or image.width * image.height > MAX_PIXELS:
+        if too_many_pixels(image):
             st.error(t("image_too_large"))
             return False
         image = ImageOps.exif_transpose(image)

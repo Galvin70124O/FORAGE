@@ -11,8 +11,8 @@ import pytest
 from PIL import Image, ImageDraw, ImageFont
 
 import ocr
-from ocr import (MAX_BYTES, MAX_PIXELS, MAX_SIDE, MAX_WORK_SIDE, READ_TIMEOUT_S, TARGET_SIDE, clean_ocr_text,
-                 image_format, read_bill_image)
+from ocr import (MAX_BYTES, MAX_PIXELS, MAX_PIXELS_UNSCALED, MAX_SIDE, MAX_WORK_SIDE, READ_TIMEOUT_S, TARGET_SIDE,
+                 clean_ocr_text, image_format, read_bill_image)
 from pantry import parse_bill
 
 # --- clean_ocr_text --------------------------------------------------------------
@@ -130,10 +130,13 @@ def test_other_picture_types_are_never_decoded(kind, monkeypatch):
     assert result.text == "" and result.warnings == ["image_unreadable"]
 
 
-def test_more_pixels_than_the_limit_are_refused_even_under_the_side_limit():
-    side = int(MAX_PIXELS ** 0.5) + 1  # a square just over the pixel limit, each side under MAX_SIDE
+@pytest.mark.parametrize("kind, limit", [("JPEG", MAX_PIXELS), ("PNG", MAX_PIXELS_UNSCALED), ("WEBP", MAX_PIXELS_UNSCALED)])
+def test_more_pixels_than_the_limit_are_refused_before_decoding(kind, limit, monkeypatch):
+    # only a JPEG can be decoded at a reduced size: a 97 KB WebP of 24 MP took 439 MB, and Render has 512
+    monkeypatch.setattr(ocr, "_prepare", lambda image: pytest.fail("decoded a photo over the limit"))
+    side = int(limit ** 0.5) + 1  # a square just over the pixel limit, each side under MAX_SIDE
     assert side <= MAX_SIDE
-    result = read_bill_image(png(Image.new("1", (side, side))))
+    result = read_bill_image(encoded(Image.new("L", (side, side), 255), kind))
     assert result.text == "" and result.warnings == ["image_too_large"]
 
 
@@ -148,11 +151,11 @@ def tesseract_sees(monkeypatch) -> list[tuple[int, int]]:
     return sizes
 
 
-@pytest.mark.parametrize("kind", ["JPEG", "PNG"])
-def test_a_large_photo_is_scaled_down_before_anything_else(kind, monkeypatch):
+@pytest.mark.parametrize("kind, size", [("JPEG", (4000, 6000)), ("PNG", (2400, 3300))])  # about the most each may have
+def test_a_large_photo_is_scaled_down_before_anything_else(kind, size, monkeypatch):
     # Render has 512 MB: a full-size 24 MP photo through every filter and three Tesseract runs needed 338 MB more
     sizes = tesseract_sees(monkeypatch)
-    photo = Image.new("L", (4000, 6000), 255)
+    photo = Image.new("L", size, 255)
     photo.paste(receipt(), (1000, 1000))
     read_bill_image(encoded(photo, kind))
     assert sizes and all(max(size) <= MAX_WORK_SIDE for size in sizes)
@@ -273,7 +276,7 @@ def test_first_reading_redraws_so_read_the_bill_is_secondary_at_once():
 
 def test_the_preview_opens_the_same_three_types_under_the_same_pixel_limit():
     preview = VIEW[VIEW.index("def preview"):VIEW.index("def scan_tab")]
-    assert "formats=ALLOWED_FORMATS" in preview and "MAX_PIXELS" in preview
+    assert "formats=ALLOWED_FORMATS" in preview and "if too_many_pixels(image):" in preview
 
 
 def test_a_reading_that_was_too_slow_leaves_no_half_reading_behind():

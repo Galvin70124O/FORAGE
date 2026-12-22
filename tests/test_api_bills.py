@@ -2,17 +2,20 @@
 comes from the bytes, the size and pixels are capped, one read runs at a time, each person has a budget, and nothing
 is written to disk or to the logs. Nothing is saved here: the person reviews the rows first."""
 
+import asyncio
 import base64
 import builtins
 import io
+import json
 import logging
 import os
 import shutil
 import tempfile
 from pathlib import Path
 
+import httpx
 import pytest
-from api_support import WRITE, api_client, memory_store, sign_in
+from api_support import ORIGIN, WRITE, api_client, memory_store, sign_in
 from PIL import Image
 
 import api.bills as bills
@@ -91,9 +94,20 @@ def test_a_streamed_body_with_no_length_is_cut_off_at_the_cap(ana, stub_reader):
     assert response.status_code == 413 and response.json() == {"detail": "image_too_large"}
 
 
-@pytest.mark.parametrize("kind", ["GIF", "BMP", "TIFF"])
+@pytest.mark.parametrize("kind", ["GIF", "BMP", "TIFF", "WEBP"])
 def test_another_picture_type_is_415_whatever_it_claims_to_be(ana, stub_reader, kind):
     response = ana.post("/api/bills/read", json=photo_body(encoded(Image.new("RGB", (60, 80)), kind)), headers=WRITE)
+    assert response.status_code == 415 and response.json() == {"detail": "unsupported_image"}
+
+
+def test_a_webp_is_refused_before_pillow_opens_it(ana, monkeypatch):
+    # 200 bytes that claim a 12000 x 12000 canvas: opening it alone set aside 1.1 GB, before its size could be checked
+    small = [Image.new("RGB", (64, 64), colour) for colour in ("white", "red")]
+    data = bytearray(encoded(small[0], "WEBP", save_all=True, append_images=small[1:]))
+    assert data[12:16] == b"VP8X"
+    data[24:30] = (12000 - 1).to_bytes(3, "little") * 2  # the canvas width and height in the header
+    monkeypatch.setattr(Image, "open", lambda *args, **kwargs: pytest.fail("Pillow opened a WebP"))
+    response = ana.post("/api/bills/read", json=photo_body(bytes(data)), headers=WRITE)
     assert response.status_code == 415 and response.json() == {"detail": "unsupported_image"}
 
 
@@ -216,6 +230,38 @@ def test_while_one_bill_is_being_read_another_is_turned_away_at_once(ana, stub_r
     finally:
         reader.busy.release()
     assert ana.post("/api/bills/read", json=photo_body(TINY_JPEG), headers=WRITE).status_code == 200
+
+
+def test_a_person_uploads_one_photo_at_a_time_and_blocks_nobody_else(stub_reader):
+    # a body waits in memory (14 MB) until it has all arrived: twenty slow uploads side by side would fill the server
+    store = memory_store()
+    ana, ben = api_client(store=store), api_client(store=store)
+    sign_in(ana, "ana@example.invalid", "Ana")
+    sign_in(ben, "ben@example.invalid", "Ben")
+    body = json.dumps(photo_body(TINY_JPEG)).encode()
+    headers = {**WRITE, "Content-Type": "application/json"}
+
+    async def race() -> tuple[int, dict, int, int]:
+        half_sent, rest = asyncio.Event(), asyncio.Event()
+
+        async def slowly():
+            yield body[:20]
+            half_sent.set()
+            await rest.wait()
+            yield body[20:]
+
+        async def read(person, content) -> httpx.Response:
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=ana.app), base_url=ORIGIN) as client:
+                client.cookies.set("forage_session", person.cookies.get("forage_session"))
+                return await client.post("/api/bills/read", content=content, headers=headers)
+        first = asyncio.create_task(read(ana, slowly()))
+        await half_sent.wait()
+        second, bens = await read(ana, body), await read(ben, body)
+        rest.set()
+        return second.status_code, second.json(), bens.status_code, (await first).status_code
+    assert asyncio.run(race()) == (429, {"detail": "busy"}, 200, 200)
+    assert ana.post("/api/bills/read", json=photo_body(b"no photo"), headers=WRITE).status_code == 415
+    assert ana.post("/api/bills/read", json=photo_body(TINY_JPEG), headers=WRITE).status_code == 200  # free after a refusal
 
 
 def test_the_reader_is_free_again_after_a_reading_fails(ana, monkeypatch):

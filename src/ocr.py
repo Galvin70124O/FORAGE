@@ -23,6 +23,7 @@ from pantry import UNIT_ALIASES, parse_bill
 MAX_BYTES = 10 * 1024 * 1024
 MAX_SIDE = 6000
 MAX_PIXELS = 6000 * 4000  # checked from the header, before a pixel is decoded
+MAX_PIXELS_UNSCALED = 8_000_000  # PNG and WebP: no decoding at a reduced size, and up to 18 bytes a pixel while decoding
 ALLOWED_FORMATS = ("JPEG", "PNG", "WEBP")  # Pillow tries no other decoder (EPS, for one, hands the file to Ghostscript)
 TARGET_SIDE = 1800  # small photos are upscaled to about this on the long side
 MAX_WORK_SIDE = 3000  # larger photos are scaled down first: Tesseract's time and memory grow with the pixels
@@ -123,6 +124,12 @@ def _otsu(image: Image.Image) -> Image.Image:
     return image.point(lambda p: 255 if p > threshold else 0)
 
 
+def too_many_pixels(image: Image.Image) -> bool:
+    """From the header alone: is this picture bigger than the reader has memory for?"""
+    limit = MAX_PIXELS_UNSCALED if image.format in ("PNG", "WEBP") else MAX_PIXELS  # an iPhone JPEG can open as "MPO"
+    return max(image.size) > MAX_SIDE or image.width * image.height > limit
+
+
 def _prepare(image: Image.Image) -> Image.Image:
     scale = min(1.0, MAX_WORK_SIDE / max(image.size))
     image.draft("L", (round(image.width * scale), round(image.height * scale)))  # JPEG: grey only, at 1/2 to 1/8 size
@@ -175,7 +182,9 @@ def _read(png: bytes, psm: str, deadline: float) -> tuple[str, float]:
 
 
 def read_bill_image(image_bytes: bytes) -> OcrResult:
-    """A bill photo (JPG/PNG/WebP, at most 10 MB, 6000 px a side and 24 MP) -> cleaned bill text, never an exception.
+    """A bill photo -> cleaned bill text, never an exception.
+
+    At most 10 MB and 6000 px a side; 24 MP for a JPG, 8 MP for a PNG or WebP, which can't be decoded smaller.
 
     Runs Tesseract with --psm 6 (one block) and --psm 4 (one column) and keeps the reading with more lines
     parse_bill accepts. Warnings: image_too_large, image_unreadable, ocr_too_slow, ocr_unavailable,
@@ -186,7 +195,7 @@ def read_bill_image(image_bytes: bytes) -> OcrResult:
     deadline = time.monotonic() + READ_TIMEOUT_S
     try:
         image = Image.open(io.BytesIO(image_bytes), formats=ALLOWED_FORMATS)  # reads the header only
-        if max(image.size) > MAX_SIDE or image.width * image.height > MAX_PIXELS:
+        if too_many_pixels(image):
             return OcrResult("", warnings=["image_too_large"])
         image = _upright(_prepare(image), deadline)
     except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):

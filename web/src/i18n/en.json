@@ -116,7 +116,7 @@
  "how_it_works_body": "You never type how much you ate: FORAGE works it out from what you bought and what is left. The more regularly you check, the better your shopping list.",
  "how_much": "How much?",
  "how_much_left": "How much is left?",
- "image_too_large": "This photo is too big. Use one under 10 MB and at most 6000 × 4000 pixels.",
+ "image_too_large": "This photo is too big. Use a JPEG under 10 MB and at most 6000 × 4000 pixels.",
  "image_unreadable": "This file couldn't be opened as a photo. Use a JPG, PNG or WebP picture (on an iPhone, share the photo as JPEG).",
  "import_done": "Added {added}; skipped {skipped} already there.",
  "import_dropped": "Left out: {dup} repeated in the file, {missing} missing a date or food, {bad} with impossible numbers.",

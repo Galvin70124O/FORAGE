@@ -270,10 +270,10 @@ STRINGS: dict[str, dict[str, str]] = {
     "ocr_unavailable": {"en": "Scanning bills isn't available here, so paste the bill text instead.",
                         "hi": "यहाँ बिल स्कैन करना उपलब्ध नहीं है, इसलिए बिल का टेक्स्ट पेस्ट करें।",
                         "ta": "இங்கே பில்லை ஸ்கேன் செய்ய முடியாது; பில் உரையை ஒட்டவும்."},
-    "image_too_large": {"en": "This photo is too big. Use one under 10 MB and at most 6000 × 4000 pixels.",
-                        "hi": "यह फ़ोटो बहुत बड़ी है। 10 MB से छोटी और ज़्यादा से ज़्यादा 6000 × 4000 पिक्सेल वाली फ़ोटो लें।",
+    "image_too_large": {"en": "This photo is too big. Use a JPEG under 10 MB and at most 6000 × 4000 pixels.",
+                        "hi": "यह फ़ोटो बहुत बड़ी है। 10 MB से छोटी और ज़्यादा से ज़्यादा 6000 × 4000 पिक्सेल वाली JPEG फ़ोटो लें।",
                         "ta": "இந்தப் புகைப்படம் மிகப் பெரியது. 10 MB-க்குக் குறைவான, அதிகபட்சம் 6000 × 4000 பிக்சல் "
-                              "உள்ள புகைப்படத்தைப் பயன்படுத்து."},
+                              "உள்ள JPEG புகைப்படத்தைப் பயன்படுத்து."},
     "ocr_too_slow": {"en": "Reading this bill took too long. Take a closer photo of just the items, or paste the "
                            "bill text.",
                      "hi": "इस बिल को पढ़ने में बहुत समय लगा। सिर्फ़ सामान वाले हिस्से की पास से फ़ोटो लें, या बिल का "

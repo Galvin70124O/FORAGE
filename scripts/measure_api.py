@@ -86,9 +86,9 @@ def peak_job_mb(job) -> int:
 
 
 def bill_photos(folder: Path) -> dict[str, Path]:
-    """Made-up bill photos (the plain fixture on a grainy table): the size the web app sends, a phone photo, and the
-    largest the reader takes. Noise makes the JPEGs as big as real photos; the PNG is white, so small on disk but
-    every pixel still has to be decoded."""
+    """Made-up bill photos (the plain fixture on a grainy table): the size the web app sends, a phone photo, the
+    largest the reader takes, and the two kinds that cost the most memory for their size: a progressive four-colour
+    JPEG (every pixel of every colour is held until the last pass) and a PNG with transparency."""
     from PIL import Image
 
     sys.path.insert(0, str(ROOT / "src"))
@@ -111,11 +111,13 @@ def bill_photos(folder: Path) -> dict[str, Path]:
             if paths[name].stat().st_size <= ocr.MAX_BYTES:
                 break
             quality -= 5
-    for name, size in {"largest_24mp.png": (4000, 6000), "too_many_pixels_36mp.png": (6000, 6000)}.items():
+    for name, size, mode, options in (
+            ("worst_24mp.jpg", (4000, 6000), "CMYK", {"progressive": True, "subsampling": 0, "quality": 90}),
+            ("worst_8mp.png", (2300, 3400), "RGBA", {}), ("too_many_pixels_24mp.png", (4000, 6000), "RGBA", {})):
         paths[name] = folder / name
         canvas = Image.new("L", size, 255)
         canvas.paste(receipt.resize((size[0] * 2 // 5, size[0] * 2 // 5 * receipt.height // receipt.width)), (400, 400))
-        canvas.save(paths[name], "PNG")
+        canvas.convert("RGB").convert(mode).save(paths[name], **options)
     return paths
 
 
