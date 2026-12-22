@@ -148,7 +148,7 @@ So the worst case is about 383 MB of Render's 512 MB. The "about 230 MB" written
 
 **3.2 and 3.3 UI pass (break-ui, mobile-native, screenshots `bill-*` in `docs/ui-shots/`, light and dark, 390 and 1440)**: found and fixed: a refusal and the wait message were below the photo or under the tab bar on a phone; the rows started off screen after a reading; the raw "Choose File / No file chosen" control (also on My data's Files tab). Held up: a 79-character food name, 10,000 pieces and Rs 99,99,999 at 320 px; an empty food and an empty price; a 200-character unbroken skipped line.
 
-**Final gate on 04b66db (22 Dec)**: `pytest -m "not postgres"` 780 passed; web unit 257; browser 139; axe 192 scenes, 0 violations; build clean; `npm audit` 0. `pip-audit -r requirements-api.txt` 1: Pillow 13.0.0, CVE-2026-137940 (ImageMath on TIFF), no fix released; the API opens JPEG and PNG only. The Postgres tests (7, Neon test branch) ran on 3919b3d, and `src/store.py` has not changed since.
+**Final gate on 04b66db (22 Dec)**: `pytest -m "not postgres"` 780 passed; web unit 257; browser 139; axe 192 scenes, 0 violations; build clean; `npm audit` 0. `pip-audit -r requirements-api.txt` 1: Pillow 13.0.0, CVE-2026-137940 (ImageMath on TIFF), no fix released; the API opens JPEG and PNG only. The Streamlit `requirements.txt` stays on Pillow 12.3.0 with 12 known advisories (Streamlit needs Pillow below 13; not audited again after the review fixes). ai-code-auditor over the review fixes: nothing found. The Postgres tests (7, Neon test branch) ran on 3919b3d, and `src/store.py` has not changed since.
 
 **reality-checker (22 Dec): NEEDS WORK, B.** The code is ready to push and review; the deployed app is unproven. Evidence: the built app in real Chrome against the real API on a throwaway store, 15 of 15 checks. A bill photo read, corrected and saved; a row whose reply was dropped sent again and found once in the database; reset; delete; the cookie from before the delete refused; a second person's rows the same before and after. Bill and account screenshots at 390 and 1280 px, light and dark.
 
@@ -157,7 +157,9 @@ Not verified:
 - A real phone and a screen reader; real Google sign-in; Hindi and Tamil by a speaker; the privacy page wording by the owner.
 
 Known limits:
-- The single-food form can still save a row twice after a lost reply, and so can a bill if the API restarts between the two sends (decision 49).
+- A row can still be saved twice after a lost reply: from the single-food form; from a bill if the API restarts between the two sends (decision 49), or if the person cancels and reads the bill again; and when the database saves a row but its answer to the API is lost, because the store then tries again.
+- The memory figures are for one photo at a time. Uploads arriving from other people at the same moment add to them.
+- `crypto.randomUUID` needs HTTPS or localhost, so the bill rows can't be tested on a phone over `http://<this PC's address>`.
 - A grainy photo can be read upside down; the person sees the rows before saving.
 - Someone still signed in to the Streamlit app after deleting their account on the web gets a new, empty account there.
 - No rate limit on the account routes.
