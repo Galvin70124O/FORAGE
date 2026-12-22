@@ -152,8 +152,9 @@ Google  ─302 /api/auth/callback?code─▶ (through the Vercel rewrite) API ex
   the person signs up again.
 - **Local development:** with no Google variables set, the API runs as the existing local single user
   (`identity` already does this) on SQLite, so the screens can be built without Google.
-- **Rate limits:** a small in-process limit per user on `bills/read` and the account routes. Starlette
-  middleware, no new service.
+- **Limits:** `bills/read` allows 20 readings an hour per person, counted in memory (`api/bills.py`). The
+  account routes have no rate limit: they need a typed confirmation and only touch the person's own rows.
+  Every request body has a size cap (`api/limits.py`, DECISIONS 48).
 
 ## 6. Caching (replaces the 25 `st.cache_*` wrappers and the 60 s read cache)
 
