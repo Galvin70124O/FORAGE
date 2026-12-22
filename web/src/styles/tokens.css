@@ -37,7 +37,8 @@
   --space-7: 48px;
   --space-8: 64px;
   --radius-card: 2px;
-  --radius-control: 0;
+  --radius-control: 0; /* text fields stay square */
+  --radius-button: 10px;
   --font-display: "Fraunces Variable", "Noto Sans Devanagari Variable", "Noto Sans Tamil Variable", Georgia, serif;
   --font-body: "Manrope Variable", "Noto Sans Devanagari Variable", "Noto Sans Tamil Variable", system-ui, sans-serif;
 }

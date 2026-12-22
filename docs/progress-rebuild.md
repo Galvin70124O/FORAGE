@@ -44,7 +44,7 @@ Rules: failing test first, then the code, then the whole suite. Nothing committe
 - [x] 1.5 find_user_id, current_user, CSRF, no-store (plus a 10 s database connect timeout and 503 on outage)
 - [x] 1.6 data routes + isolation suite
 - [x] 1.7 deployed (16 Dec): API on Render, test page on Vercel, `/api` rewrite working (PR #2 and #3 merged into main). Local numbers below; the Render numbers (cold start, memory) are the owner's, measured by hand and still blank
-- [x] 1.8 sign-in works end to end from a desktop browser (`/api/me` returned the owner's email). The phone and installed-iPhone test is the owner's, by hand, still open: [ ] phone, [ ] installed iPhone
+- [x] 1.8 sign-in works end to end from a desktop browser (`/api/me` returned the owner's email), and on a real iPhone: sign-in and Add to Home Screen both work (owner, 17 Dec, PR #4 merged as 14dc600).
 
 ## Live addresses (no secrets)
 
@@ -57,7 +57,7 @@ Rules: failing test first, then the code, then the whole suite. Nothing committe
 Render cold start (measured by the owner on the deployed free instance after about 24 idle minutes): 22,455 ms (about 22.5 s). Warm calls about 290 ms (health: 294 ms and 286 ms). Cold start is under the 90 s plan threshold, no keep-alive pinger needed for now. (Which path was timed, direct, via Vercel or signed in, was not recorded.)
 Peak memory on Render: ___ MB.
 
-# Phase 2 (branch feature/forage-frontend, cut from main on 16 Dec)
+# Phase 2: DONE (17 Dec; PR #4 merged into main as 14dc600). Branch feature/forage-frontend, cut from main on 16 Dec
 
 Rules: failing test first, then the code, then the whole suite, a secret scan and the `.gitignore` check before every commit. Never pushed from here. 2.1 was committed after the owner's OK; from 2.2 on the owner authorised local commits during an unattended run (16 to 17 Dec). Decisions taken in that run: `docs/decisions-unattended.md`. Anything blocked: `docs/BLOCKED.md`.
 
@@ -74,6 +74,31 @@ Rules: failing test first, then the code, then the whole suite, a secret scan an
 | 2.9 My data: purchases and pantry checks newest first, Change (quantity and price, or left and thrown away), Delete with a 10-second Undo, CSV download and upload with a preview (`GET /api/data/purchases.csv`, `GET /api/data/checks.csv`, `POST /api/data/import`, `POST /api/data/restore`) | 400f1cd | pytest 641 passed, 5 deselected; web 230 passed; e2e 32 passed (a delete comes back with Undo; the same file imported twice adds nothing the second time; worst-case rows at 320 and 390 px: no side scroll, no spill, 44 px targets, the Undo bar on screen); build clean; shots viewed (data, checks, change, undo, files, first run, worst; dark and light; 390 and 1440). Also fixed: `Store.import_purchases` crashed on a CSV with no shelf_life_days column (NaN passed to `int()`); the Streamlit page had the same crash. Skipped: editing foods, blank CSV templates, editing a row's date or unit (see decisions 35 to 38). |
 | 5.1 States for every screen that loads data: loading (flat bars), waking up, still asleep, no connection, error (Retry), plus the first-run empty states already built. `e2e/states.ts` is one table that feeds the assertions and the screenshots; the temporary `stub_body` string is gone | 59d6f7f | pytest 641 passed, 5 deselected; web 230 passed; e2e 83 passed (5 screens x 5 states x 320 and 390 px: the heading and navigation stay, the block says what is happening, no side scroll, Retry targets 44 px; Retry on an error loads the screen); 100 state shots viewed in part (home asleep, data offline, pantry loading, bought error, shopping waking; dark and light; 390 and 1440). Not done: "when the data was last good" shows only after a refresh that failed, not on a first load (nothing was ever good); no per-block errors, the screens load one resource each (decisions 43 to 45). |
 | Audit fix (ai-code-auditor): CSV download no longer hands a spreadsheet a formula (a food named `=HYPERLINK(...)` is written with a leading quote); found by running it, regression test `test_an_export_never_hands_a_spreadsheet_a_formula` | 04ad377 | pytest 642 passed, 5 deselected |
+
+# Phase 5: design polish (branch feature/forage-polish, cut from main 14dc600 on 17 Dec). Nothing pushed.
+
+| Step | Commit | Evidence |
+|---|---|---|
+| 1.8 and Phase 2 marked done | 45fcad9 | docs only |
+| 2b buttons 10px (DESIGN.md first, then `--radius-button`; inputs stay square, cards 2px) | 156dacc | `shape.test.ts` red then green; contrast test re-run (saffron-text on raised passes in both themes); light/dark 390/1440 shots read |
+| 5.2 phone feel | 58c91d6 | `e2e/phone.spec.ts`: iPhone 13 and Pixel 7 profiles x 5 screens (every control 44 px, fields 16 px, no sideways scroll), 320 px x 5 screens, pinch zoom kept. Found and fixed: skip link 40 px, "Files" tab 43 px |
+| 5.3 accessibility | 04d2ec6 | axe (wcag2a/aa, 2.1, 2.2 AA, best-practice): 0 violations on 164 scenes (every screen and state, light and dark, 390 and 1440); a probe proved axe fails a nameless button and low contrast. Keyboard-only spec: skip link, every control reachable with a 2px ring and a name, More sheet traps focus and returns it. Found and fixed: My data tabs had no arrow/Home/End keys and no labelled panel. `npm run a11y` runs the sweep (1.2 min) |
+| 5.4 reviewers, merged list | 39a1bc1 | see below |
+| oddities | a375b97, c54d5f0 | scrollTo cause found (decision 48); Vitest flake not reproduced (decision 49); one Undo-timer test made tolerant after it flaked once under load |
+
+**5.4 merged findings (Impeccable detect + emil-design-eng), P0/P1 fixed**
+- P1 [Impeccable side-tab] `.notice` had a 3px coloured left stripe: now a sage tint with sage ink. Fixed.
+- P1 [Impeccable side-tab] `.undo` bar had a 3px saffron stripe: now a bordered floating bar. Fixed.
+- P1 [Emil: pressable must respond] tab-bar and rail items had no `:active` state: added. Fixed.
+- P2 [Emil] the More sheet has no exit animation and its backdrop does not fade (it enters in 200ms ease-out and is removed at once). Not changed: occasional use, DESIGN.md asks for quiet motion.
+- P2 [Impeccable] the detector ran in regex-only mode on source; the rules that need a rendered page (tiny text, low contrast) were covered by axe instead.
+
+**Worst case (break-ui)**: long names, a 1.27 crore figure, 1,284 items, 60-row lists and empty states were already fixtures (`HOME_WORST`, `BOUGHT_WORST`, `PANTRY_WORST`, `SHOP_WORST`, `DATA_WORST`, empty first-run states); all 240 screenshots re-taken (light/dark, 390/1440, plus Hindi and Tamil) in `docs/ui-shots/` (git-ignored) and the worst-case, normal and state sets read as contact sheets. Nothing broke.
+
+**Final gate on this branch**: `pytest -m "not postgres"` 645 passed; web unit 242 passed; browser tests 107 passed; axe sweep 164 passed; build clean; `npm audit` 0 vulnerabilities.
+
+**reality-checker (17 Dec): NEEDS WORK, B-.** Evidence: the built app in real Chrome (iPhone 13 profile) against the real API on a throwaway store: signed-out screen, sign-in, Home, log Rice, Pantry check Milk Half, Shopping, My data delete then Undo (still right after a reload), the same CSV uploaded twice (second adds nothing), light theme kept across a reload, Hindi saved on the server and applied after clearing the device's copy, sign out. The only console error was the expected 401 from the signed-out `/api/me` probe; no other 4xx or 5xx.
+Not verified: a real phone with VoiceOver or TalkBack (axe and a keyboard run are not a screen reader), real Google sign-in, the Vercel deploy of this branch, page-load timing (no Lighthouse run), Hindi and Tamil by a speaker, real PWA icons (placeholders), and the motion on a device.
 
 ## Evidence (RED then GREEN per step)
 

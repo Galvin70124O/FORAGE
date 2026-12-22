@@ -12,7 +12,7 @@ if (typeof window !== "undefined") {
     window.history.replaceState({}, "", "/");
     delete document.documentElement.dataset.theme;
   });
-  window.scrollTo = () => {}; // jsdom does not implement it
+  window.scrollTo = () => Promise.resolve(); // jsdom does not implement it; Chrome returns a Promise (see effects.test.tsx)
   setMedia(false);
 }
 

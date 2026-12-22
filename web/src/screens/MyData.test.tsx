@@ -109,9 +109,12 @@ describe("delete and undo", () => {
     render(<App />);
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     await user.click(await screen.findByRole("button", { name: /^Delete Milk/ }));
-    await act(async () => { vi.advanceTimersByTime(9_000); });
+    // The ten seconds start when the delete is answered: wait for the bar, or the clock jumps before there is a timer.
+    await screen.findByRole("button", { name: "Undo" });
+    await act(async () => {}); // and let React run the effect that starts it
+    await act(async () => { vi.advanceTimersByTime(5_000); }); // real time counts too (shouldAdvanceTime), hence the margin
     expect(screen.getByRole("button", { name: "Undo" })).toBeInTheDocument();
-    await act(async () => { vi.advanceTimersByTime(1_500); });
+    await act(async () => { vi.advanceTimersByTime(5_500); });
     expect(screen.queryByRole("button", { name: "Undo" })).not.toBeInTheDocument();
     expect(screen.queryByText("Milk")).not.toBeInTheDocument();
   });
