@@ -1,4 +1,4 @@
-"""Reset my account and Delete my account (BUILD_PLAN 4.2, decisions 16 and 43).
+"""Reset my account and Delete my account (BUILD_PLAN 4.2, decisions 16, 46 and 47).
 
 Reset clears the person's kitchen (purchases, pantry checks, foods) and keeps the login and settings, so they stay
 signed in. Delete removes the person and everything they own, and ends their session: the cookie of any device they
@@ -172,3 +172,11 @@ def test_a_cookie_from_before_a_delete_stays_dead_after_signing_in_again(people)
     sign_in(ana, ANA, "Ana")
     assert replay.get("/api/me").status_code == 401
     assert ana.get("/api/me").status_code == 200  # the new sign-in works
+
+
+def test_an_old_cookie_stays_dead_for_the_newest_account_too(people):
+    store, _, ben = people  # Ben signed up last: SQLite would hand his id to the next account
+    replay = replaying(store, ben)
+    assert delete(ben, BEN).status_code == 204
+    sign_in(ben, BEN, "Ben")
+    assert replay.get("/api/me").status_code == 401

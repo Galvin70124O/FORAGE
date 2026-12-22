@@ -57,6 +57,7 @@ users = Table(
     Column("email", String(320), nullable=False, unique=True),
     Column("name", String(200)),
     Column("created_at", DateTime(timezone=True), default=_now),
+    sqlite_autoincrement=True,  # never reuse a deleted account's id, as Postgres never does: session cookies hold it
 )
 foods = Table(
     "foods", metadata,

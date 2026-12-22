@@ -321,6 +321,16 @@ def test_reset_removes_only_this_users_kitchen_rows_and_keeps_the_login_and_sett
     assert store.reset_user(alice) == {"purchases": 0, "checks": 0, "foods": 0}  # a second reset finds nothing
 
 
+@BOTH_BACKENDS
+def test_a_deleted_accounts_id_is_never_given_to_another_account(store):
+    email = f"{uuid.uuid4().hex}@test.invalid"  # the session cookie names the account by its id (api/auth.py)
+    old = store.user_id_for(email)
+    store.delete_user(old)
+    new = store.user_id_for(email)
+    store.delete_user(new)
+    assert new != old
+
+
 @contextmanager
 def deletes_refused_on(store, table: str):
     """SQLite refuses any delete from this table while inside: the last step of the transaction fails."""

@@ -1,4 +1,4 @@
-"""Reset my account and Delete my account (BUILD_PLAN 4.2, decisions 16 and 43).
+"""Reset my account and Delete my account (BUILD_PLAN 4.2, decisions 16, 46 and 47).
 
 Both act only on the signed-in person: the session decides who, and nothing in the body can name anyone else. Both
 need a typed confirmation, checked here and not only in the browser: the word "reset" to reset, the person's own
