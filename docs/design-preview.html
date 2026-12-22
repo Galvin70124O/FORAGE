@@ -36,7 +36,7 @@
   }
   :root {
     --serif:"Fraunces", Georgia, serif; --sans:"Manrope", system-ui, sans-serif;
-    --r-card:2px; --r-ctl:0;
+    --r-card:12px; --r-ctl:10px; --r-small:6px;
     --m:32px; --gap:16px; --pad:20px;
   }
   * { box-sizing:border-box; }
@@ -104,7 +104,7 @@
   .seg button[aria-pressed="true"] { background:var(--raised); color:var(--saffron-text); box-shadow:inset 0 -2px 0 var(--saffron); }
 
   /* Pills */
-  .pill { display:inline-flex; align-items:center; height:24px; padding:0 8px; border-radius:var(--r-card); font:600 12px/1 var(--sans); white-space:nowrap; flex:none; }
+  .pill { display:inline-flex; align-items:center; height:24px; padding:0 8px; border-radius:var(--r-small); font:600 12px/1 var(--sans); white-space:nowrap; flex:none; }
   .pill-alert { background:var(--chili-tint); color:var(--chili-ink); }
   .pill-ok { background:var(--sage-tint); color:var(--sage-ink); }
   .pill-neutral { background:var(--raised); color:var(--muted); }
@@ -205,7 +205,7 @@
   <div class="intro">
     <div>
       <h1>Spice market design preview</h1>
-      <p class="muted" style="margin-top:8px">Tokens, type and components for the new phone-first FORAGE. Dark first; light is a choice. Square buttons and inputs, 2px corners on cards and badges, icons only.</p>
+      <p class="muted" style="margin-top:8px">Tokens, type and components for the new phone-first FORAGE. Dark first; light is a choice. Softly rounded: 10px on buttons and inputs, 12px on cards, 6px on badges. Icons only.</p>
     </div>
     <p class="meta">DESIGN.md · 14 Dec 2026</p>
   </div>
@@ -271,7 +271,7 @@
     </section>
 
     <section class="card" aria-labelledby="btns">
-      <div class="card-head"><h2 id="btns">Buttons</h2><span class="meta">square, 48 px</span></div>
+      <div class="card-head"><h2 id="btns">Buttons</h2><span class="meta">10px corners, 48 px</span></div>
       <div style="display:grid;gap:16px">
         <div class="btn-row"><button class="btn btn-primary" type="button">Save purchase</button><button class="btn btn-secondary" type="button">Repeat last week</button></div>
         <div class="btn-row"><button class="btn btn-tertiary" type="button">View all</button><button class="btn btn-danger" type="button">Delete my account</button></div>

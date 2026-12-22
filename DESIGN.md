@@ -82,10 +82,15 @@ Two faces, each with one job.
 
 ## 5. Shape
 
-- **Buttons: 10px radius** (`--radius-button`): filled, secondary and destructive buttons, the choice buttons (language,
-  amount and level pickers), icon buttons, and the active tab-bar and rail item. Changed on 17 Dec from square.
-- **Inputs: square (0px radius, `--radius-control`).** Only buttons were rounded; fields keep their edge.
-- **Cards, badges, pills, chips: 2px radius.**
+Softly rounded, never pill-shaped. Three tokens in `tokens.css`, and every corner uses one of them (`shape.test.ts`
+checks). Changed on 22 Dec: square inputs and 2px cards are gone.
+
+| Token | Size | For |
+| --- | --- | --- |
+| `--radius-control` | 10px | what you tap or type in (buttons, choice and icon buttons, the active tab-bar and rail item, inputs) and message bars |
+| `--radius-card` | 12px | cards, sheets, photos, the Undo bar: a little more than the controls inside them |
+| `--radius-small` | 6px | badges, pills, chips, loading bars: they are 20 to 24px tall, and 10px would make them pills |
+
 - Avatars are the only round shape. Underlined tabs (My data) and bars in charts keep square ends.
 
 ## 6. Components
@@ -99,13 +104,13 @@ darken the fill 8%. Disabled: `--raised` fill, `--muted` label, plus a line sayi
 a 2px `--focus` outline. Errors: one sentence below in `--chili-text`, tied with `aria-describedby`. Hints, such as
 accepted file types and size, sit below the field, never as placeholder only.
 
-**Cards.** `--surface`, 1px `--border`, 2px radius, no shadow. Head: h2 (Fraunces 20) plus an optional right-aligned
+**Cards.** `--surface`, 1px `--border`, `--radius-card`, no shadow. Head: h2 (Fraunces 20) plus an optional right-aligned
 `--muted` period ("Dec 2026"). Cards in one row end on the same bottom edge.
 
 **Food row / food card.** Name 16/600, amount in `--muted` tabular, one status pill at most: "Use today" (chili
 tint), "2 days" (neutral), "Fresh" (sage tint). The category is a 12px `--muted` word, not a coloured chip.
 
-**Pills and badges.** 24px tall, 2px radius, 12px/600 text, tint ground with dark same-hue ink. Never above a heading.
+**Pills and badges.** 24px tall, `--radius-small`, 12px/600 text, tint ground with dark same-hue ink. Never above a heading.
 
 **Bottom tab bar (phone).** Fixed, `--surface`, 1px top `--border`, height 64px plus `env(safe-area-inset-bottom)`.
 Five items: Home, I bought, Pantry, Shopping, More. Each is a 24px outline icon over a 12px label. Active: icon and
