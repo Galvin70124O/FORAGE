@@ -2,7 +2,7 @@
 
 import pandas as pd
 import streamlit as st
-from PIL import Image, ImageOps, UnidentifiedImageError
+from PIL import Image, ImageOps
 
 from kitchen import (
     CATEGORIES,
@@ -174,7 +174,7 @@ def preview(photo) -> bool:
             return False
         image = ImageOps.exif_transpose(image)
         image.thumbnail((480, 480))
-    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
+    except Exception:  # a broken photo makes Pillow raise many types: SyntaxError among them
         st.error(t("image_unreadable"))
         return False
     st.image(image, width=240)

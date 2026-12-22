@@ -141,6 +141,28 @@ def test_more_pixels_than_the_limit_is_413_before_decoding(ana):
     assert response.status_code == 413 and response.json() == {"detail": "image_too_large"}
 
 
+def progressive_with(scans: int) -> bytes:
+    """A small progressive JPEG whose last scan is repeated until it has this many."""
+    data = encoded(Image.effect_noise((60, 80), 60), "JPEG", progressive=True)
+    last = data[data.rindex(b"\xff\xda"):-2]
+    return data[:-2] + last * (scans - data.count(b"\xff\xda")) + data[-2:]
+
+
+@pytest.mark.parametrize("data", [TINY_JPEG[:2] + b"\xff\xef\x00\x02" * 100_000 + TINY_JPEG[2:], progressive_with(300)],
+                         ids=["100,000 empty segments", "300 scans"])
+def test_a_jpeg_padded_to_cost_memory_or_time_is_422_before_pillow_opens_it(ana, monkeypatch, data):
+    # a 10 MB file of empty segments took 490 MB; a 158 KB one of 400 scans held the only reading for 15 s
+    monkeypatch.setattr(Image, "open", lambda *args, **kwargs: pytest.fail("Pillow opened it"))
+    response = ana.post("/api/bills/read", json=photo_body(data), headers=WRITE)
+    assert response.status_code == 422 and response.json() == {"detail": "image_unreadable"}
+
+
+@pytest.mark.parametrize("options", [{"quality": 95}, {"quality": 92, "progressive": True}])
+def test_a_real_large_jpeg_is_not_taken_for_a_padded_one(ana, stub_reader, options):
+    photo = Image.effect_noise((3000, 2000), 60).convert("CMYK")  # four colours: the most scans an encoder writes
+    assert ana.post("/api/bills/read", json=photo_body(encoded(photo, "JPEG", **options)), headers=WRITE).status_code == 200
+
+
 @pytest.mark.parametrize("warning, status", [("ocr_too_slow", 422), ("ocr_unavailable", 503)])
 def test_a_reading_that_failed_says_why(ana, monkeypatch, warning, status):
     monkeypatch.setattr(bills, "read_bill_image", lambda data: OcrResult("", warnings=[warning]))
@@ -263,6 +285,22 @@ def test_a_person_uploads_one_photo_at_a_time_and_blocks_nobody_else(stub_reader
     assert asyncio.run(race()) == (429, {"detail": "busy"}, 200, 200)
     assert ana.post("/api/bills/read", json=photo_body(b"no photo"), headers=WRITE).status_code == 415
     assert ana.post("/api/bills/read", json=photo_body(TINY_JPEG), headers=WRITE).status_code == 200  # free after a refusal
+
+
+def test_an_upload_that_stops_arriving_is_408_and_frees_the_persons_slot(ana, stub_reader, monkeypatch):
+    monkeypatch.setattr(bills, "UPLOAD_TIMEOUT_S", 0.2)
+
+    async def stalled() -> httpx.Response:
+        async def half():
+            yield b'{"image": "'
+            await asyncio.sleep(30)
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=ana.app), base_url=ORIGIN) as client:
+            client.cookies.set("forage_session", ana.cookies.get("forage_session"))
+            sending = client.post("/api/bills/read", content=half(), headers={**WRITE, "Content-Type": "application/json"})
+            return await asyncio.wait_for(sending, 5)
+    response = asyncio.run(stalled())
+    assert response.status_code == 408 and response.json() == {"detail": "upload_too_slow"}
+    assert ana.post("/api/bills/read", json=photo_body(TINY_JPEG), headers=WRITE).status_code == 200
 
 
 def test_the_reader_is_free_again_after_a_reading_fails(ana, monkeypatch):

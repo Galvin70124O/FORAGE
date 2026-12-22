@@ -11,12 +11,15 @@ The photo lives in memory only: Tesseract gets it on stdin, and neither it nor t
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import binascii
+import re
 import threading
 import time
 from collections import deque
 from dataclasses import dataclass, field
+from itertools import islice
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Request
@@ -31,7 +34,11 @@ MAX_BODY_BYTES = (MAX_PHOTO_BYTES + 2) // 3 * 4 + 1024  # the largest photo in b
 MAX_TEXT_CHARS = 10_000  # a long bill is about 4000; parse_bill takes 10 000 hostile characters in a few ms
 READS_PER_HOUR = 20  # per person, refused attempts included: each reading is up to 90 s of Render's 0.1 CPU
 HOUR_S = 3600
+UPLOAD_TIMEOUT_S = 60  # for the photo to arrive; the web app's is under 1 MB
 PHOTO_TYPES = ("JPEG", "PNG")
+MAX_JPEG_SCANS = 40  # real photos have 1 to 18, and each is worked out over the whole picture
+MAX_JPEG_MARKERS = 2000  # real photos have under 40, and Pillow keeps what every one of them holds
+JPEG_MARKER = re.compile(rb"\xff[\xc0-\xcf\xda-\xfe]")
 FAILED = {"image_too_large": 413, "image_unreadable": 422, "ocr_too_slow": 422, "ocr_unavailable": 503}
 
 router = APIRouter(prefix="/api/bills")
@@ -96,6 +103,15 @@ def refuse(status: int, code: str) -> HTTPException:
     return HTTPException(status_code=status, detail=code)
 
 
+def padded_jpeg(data: bytes) -> bool:
+    """More scans or markers than any real photo has. The size and pixel limits don't see them, yet 10 MB of empty
+    segments took 490 MB to open, and 400 scans in 158 KB held the reader for 15 s."""
+    if not data.startswith(b"\xff\xd8"):
+        return False  # in a PNG these bytes mean nothing
+    markers = sum(1 for _ in islice(JPEG_MARKER.finditer(data), MAX_JPEG_MARKERS + 1))
+    return data.count(b"\xff\xda") > MAX_JPEG_SCANS or markers > MAX_JPEG_MARKERS
+
+
 async def uploaded_photo(request: Request) -> bytes:
     """The photo's bytes, read here rather than by FastAPI so nothing is read before sign-in, and never past the cap."""
     from ocr import image_format
@@ -103,10 +119,14 @@ async def uploaded_photo(request: Request) -> bytes:
     if declared.isdigit() and int(declared) > MAX_BODY_BYTES:
         raise refuse(413, "image_too_large")
     body = bytearray()
-    async for chunk in request.stream():
-        body += chunk
-        if len(body) > MAX_BODY_BYTES:
-            raise refuse(413, "image_too_large")
+    try:
+        async with asyncio.timeout(UPLOAD_TIMEOUT_S):  # a stalled upload would keep the person's one slot
+            async for chunk in request.stream():
+                body += chunk
+                if len(body) > MAX_BODY_BYTES:
+                    raise refuse(413, "image_too_large")
+    except TimeoutError:
+        raise refuse(408, "upload_too_slow") from None
     try:
         data = base64.b64decode(BillImage.model_validate_json(body).image, validate=True)
     except (ValidationError, binascii.Error, ValueError):
@@ -115,6 +135,8 @@ async def uploaded_photo(request: Request) -> bytes:
         raise refuse(413, "image_too_large")
     if image_format(data) not in PHOTO_TYPES:
         raise refuse(415, "unsupported_image")
+    if padded_jpeg(data):
+        raise refuse(422, "image_unreadable")
     return data
 
 

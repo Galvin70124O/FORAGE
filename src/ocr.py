@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 
-from PIL import Image, ImageFilter, ImageOps, UnidentifiedImageError
+from PIL import Image, ImageFilter, ImageOps
 
 from pantry import UNIT_ALIASES, parse_bill
 
@@ -198,7 +198,7 @@ def read_bill_image(image_bytes: bytes) -> OcrResult:
         if too_many_pixels(image):
             return OcrResult("", warnings=["image_too_large"])
         image = _upright(_prepare(image), deadline)
-    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
+    except Exception:  # a broken photo makes Pillow raise many types: SyntaxError and ZeroDivisionError among them
         return OcrResult("", warnings=["image_unreadable"])
     png = _png(image)
     best = ("", 0.0, -1)

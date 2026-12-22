@@ -26,6 +26,7 @@ import sys
 import tempfile
 import time
 import urllib.request
+import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -118,6 +119,17 @@ def bill_photos(folder: Path) -> dict[str, Path]:
         canvas = Image.new("L", size, 255)
         canvas.paste(receipt.resize((size[0] * 2 // 5, size[0] * 2 // 5 * receipt.height // receipt.width)), (400, 400))
         canvas.convert("RGB").convert(mode).save(paths[name], **options)
+
+    # the same two, filled up to the byte limit with what a reader has to keep and no picture shows
+    jpeg, png = paths["worst_24mp.jpg"].read_bytes(), paths["worst_8mp.png"].read_bytes()
+    filler = (ocr.MAX_BYTES - len(jpeg)) // 1900 - 4  # 1900 segments: just under what the API lets through
+    segment = b"\xff\xef" + (filler + 2).to_bytes(2, "big") + b"\0" * filler
+    chunk = b"\0\0\0\0prVt" + zlib.crc32(b"prVt").to_bytes(4, "big")
+    for name, data in {"padded_24mp.jpg": jpeg[:2] + segment * 1900 + jpeg[2:],
+                       "padded_8mp.png": png[:33] + chunk * ((ocr.MAX_BYTES - len(png)) // len(chunk)) + png[33:],
+                       "refused_padding.jpg": jpeg[:2] + b"\xff\xef\0\2" * ((ocr.MAX_BYTES - len(jpeg)) // 4) + jpeg[2:]}.items():
+        paths[name] = folder / name
+        paths[name].write_bytes(data)
     return paths
 
 

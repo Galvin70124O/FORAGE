@@ -5,6 +5,7 @@ import os
 import re
 import shutil
 import subprocess
+import zlib
 from pathlib import Path
 
 import pytest
@@ -120,6 +121,37 @@ def encoded(image: Image.Image, kind: str) -> bytes:
 def test_the_type_comes_from_the_bytes_and_only_jpeg_png_and_webp_pass(kind, expected):
     assert image_format(encoded(Image.new("RGB", (40, 30), "white"), kind)) == expected
     assert image_format(b"") is None and image_format(b"RIFF\0\0\0\0WAVE") is None
+
+
+def broken_photos() -> dict[str, bytes]:
+    """Photos that open, then break in Pillow with something other than an OSError or a ValueError."""
+    def saved(image: Image.Image, kind: str, **options) -> bytes:
+        buffer = io.BytesIO()
+        image.save(buffer, kind, **options)
+        return buffer.getvalue()
+    small, bad_exif = Image.new("RGB", (60, 80), "white"), b"Exif\0\0not a tiff header"
+    chunk = b"zTXtk\0\x05zzz"  # a compression method that does not exist, after the pixels
+    text = (len(chunk) - 4).to_bytes(4, "big") + chunk + zlib.crc32(chunk).to_bytes(4, "big")
+    plain = saved(small, "PNG")
+    return {"JPEG with broken EXIF": saved(small, "JPEG", dpi=(72, 72), exif=bad_exif),
+            "PNG with broken EXIF": saved(small, "PNG", exif=bad_exif),
+            "PNG with a broken text chunk": plain[:-12] + text + plain[-12:],
+            "JPEG one pixel high": saved(Image.new("RGB", (6000, 1)), "JPEG")}
+
+
+@pytest.mark.parametrize("data", broken_photos().values(), ids=broken_photos().keys())
+def test_a_photo_that_breaks_half_way_is_unreadable_not_an_exception(data, monkeypatch):
+    monkeypatch.setattr(ocr, "_tesseract", lambda *args, **kwargs: "")
+    assert read_bill_image(data).warnings == ["image_unreadable"]
+
+
+@pytest.mark.parametrize("data", broken_photos().values(), ids=broken_photos().keys())
+def test_the_streamlit_preview_of_a_broken_photo_says_so_and_does_not_crash(data, monkeypatch):
+    from views import bought
+    said = []
+    monkeypatch.setattr(bought.st, "error", said.append)
+    monkeypatch.setattr(bought.st, "image", lambda *args, **kwargs: None)
+    bought.preview(io.BytesIO(data))  # some still show a picture; none may raise
 
 
 @pytest.mark.parametrize("kind", ["GIF", "BMP", "TIFF"])
