@@ -31,7 +31,7 @@ from pantry import parse_bill
 
 MAX_PHOTO_BYTES = 10 * 1024 * 1024  # ocr.MAX_BYTES: ocr loads Pillow, so it is imported on the first reading only
 MAX_BODY_BYTES = (MAX_PHOTO_BYTES + 2) // 3 * 4 + 1024  # the largest photo in base64, and the JSON around it
-MAX_TEXT_CHARS = 10_000  # a long bill is about 4000; parse_bill takes 10 000 hostile characters in a few ms
+MAX_TEXT_CHARS = 10_000  # a long bill is about 4000; parse_bill skips lines too long to be an item, so no text is slow
 READS_PER_HOUR = 20  # per person, refused attempts included: each reading is up to 90 s of Render's 0.1 CPU
 HOUR_S = 3600
 UPLOAD_TIMEOUT_S = 60  # for the photo to arrive; the web app's is under 1 MB
