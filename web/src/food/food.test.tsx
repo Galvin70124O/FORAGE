@@ -18,6 +18,13 @@ describe("drawingFor", () => {
     expect(drawingFor("Zorbo", " dairy ")).toBe("cat_dairy");
   });
 
+  it("never draws a food as what it is mixed with or made from", () => {
+    expect(drawingFor("Paneer in salt water", "Dairy")).toBe("paneer");
+    expect(drawingFor("Banana chips with rock salt", "Snacks")).toBe("cat_snacks");
+    expect(drawingFor("Mango pickle", "Essentials")).toBe("cat_essentials");
+    expect(drawingFor("Orange juice", null)).toBe("cat_other");
+  });
+
   it.each([["Zorbo", null], ["Zorbo", undefined], ["Zorbo", "Pet food"], ["constructor", "__proto__"], ["cat_dairy", null], ["", ""]])(
     "gives %s (%s) the cloth bag", (food, category) => {
       expect(drawingFor(food, category)).toBe("cat_other");

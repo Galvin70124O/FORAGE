@@ -23,7 +23,7 @@
 .item .plank { position: relative; margin-right: -1px; } /* overlaps the next food's plank: no hairline between them */
 .item:last-child .plank::after { content: ""; position: absolute; inset: 0 auto 0 100%; width: 100vw; background: inherit; } /* the last shelf runs on past its last food */
 .item__text { display: flex; flex-direction: column; align-items: center; padding: 7px 4px 22px; }
-.item__name { font: 600 17px/1.2 var(--heading); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.item__name { font: 600 17px/1.35 var(--heading); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
 .item__amount, .days { color: var(--muted); font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
 .days--soon { color: var(--ink); font-weight: 600; }
 .item__go[aria-current="true"] .item__name { padding: 0 12px; border-radius: var(--radius-control); background: var(--wash-strong); color: var(--green-text); }

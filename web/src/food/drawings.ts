@@ -135,8 +135,11 @@ const ALIAS: Record<string, string> = { egg: "eggs", dahi: "curd", yogurt: "curd
   kela: "banana", seb: "apple", aam: "mango", nimbu: "lemon", grape: "grapes", nariyal: "coconut", toor: "dal", moong: "dal", masoor: "dal", chana: "dal", urad: "dal", chini: "sugar", namak: "salt", chai: "tea", murgh: "chicken", machli: "fish",
   cookie: "biscuit", biscuits: "biscuit", oat: "oats", roti: "atta",
   "பால்": "milk", "தயிர்": "curd", "அரிசி": "rice", "தக்காளி": "tomato", "வெங்காயம்": "onion", "கீரை": "spinach", "दूध": "milk", "दही": "curd", "चावल": "rice", "पालक": "spinach", "प्याज": "onion", "टमाटर": "tomato", "आलू": "potato" };
+const MADE_FROM = /^(chips|pickles?|achar|chutney|ketchup|sauce|jam|juice)$/; // "Mango pickle" is not a mango: its type draws it
 export function drawingFor(food: string, category?: string | null): string {
-  for (const word of food.toLowerCase().split(/[\s,()/-]+/).filter(Boolean).reverse()) {
+  const name = food.toLowerCase().split(/ (?:with|in) /)[0];
+  for (const word of name.split(/[\s,()/-]+/).filter(Boolean).reverse()) {
+    if (MADE_FROM.test(word)) break;
     for (const form of [word, word.replace(/es$/, ""), word.replace(/s$/, "")]) {
       const key = Object.hasOwn(ALIAS, form) ? ALIAS[form] : form; // hasOwn: "constructor" is a word people can type
       if (Object.hasOwn(DRAW, key) && !key.startsWith("cat_")) return key;
