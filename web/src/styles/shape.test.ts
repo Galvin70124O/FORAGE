@@ -16,11 +16,16 @@ function rule(selector: string): string {
 
 describe("corners", () => {
   it("come from the five shared tokens", () => {
-    for (const [name, size] of [["button", 24], ["panel", 24], ["tile", 18], ["control", 16], ["small", 8]]) {
+    for (const [name, size] of [["button", 8], ["panel", 12], ["tile", 12], ["control", 8], ["small", 6]]) {
       expect(tokens).toMatch(new RegExp(`--radius-${name}:\\s*${size}px`));
     }
-    const corners = [...styles.replace(/\.tag \{[^}]*\}/, "").matchAll(/border-radius:\s*([^;}]+)/g)].map((match) => match[1].trim()); // .tag is cut like a price tag
-    expect(corners.filter((corner) => !/^(var\(--radius-(button|panel|tile|control|small)\)|50%|0| )+$/.test(corner))).toEqual([]);
+    const corners = [...styles.matchAll(/border-radius:\s*([^;}]+)/g)].map((match) => match[1].trim());
+    expect(corners.filter((corner) => !/^(var\(--radius-(button|panel|tile|control|small)\)|50%|inherit|0| )+$/.test(corner))).toEqual([]);
+  });
+
+  it("are round on the shopping ticks only", () => {
+    const round = [...styles.matchAll(/([^{}]+)\{[^{}]*border-radius:\s*50%/g)].map(([, selector]) => selector.trim());
+    expect(round).toEqual([".shop__row input"]);
   });
 
   it.each([[".button", "button"], [".choice", "control"], [".notice", "control"], [".tile", "tile"], [".state", "panel"], [".card", "panel"]])(
@@ -29,7 +34,21 @@ describe("corners", () => {
     });
 });
 
+describe("type", () => {
+  it("is one typeface in the two weights that are loaded, on one scale of sizes", () => {
+    expect([...tokens.matchAll(/"([^"]+)", system-ui/g)].map((match) => match[1])).toEqual(["Shelf Text"]);
+    expect(styles).not.toMatch(/font(-weight)?:\s*(500|700|800|bold)/);
+    const sizes = [...styles.matchAll(/font(?:-size)?:\s*(?:\d{3} )?([^;}/]*(?:px|--size-\w+\)))/g)].map((match) => match[1]);
+    expect(sizes.filter((size) => !/^var\(--size-(tab|small|text|large|title|head)\)$/.test(size))).toEqual(["16px"]); // the fields iOS would zoom into
+  });
+});
+
 describe("colour", () => {
+  it("keeps green for main buttons, links, the current page, levels and the name FORAGE", () => {
+    const green = [...styles.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, , body]) => /var\(--green(-text)?\)/.test(body)).map(([, selector]) => selector.trim());
+    expect(green.sort()).toEqual([".brand", ".button--primary", ".button--tertiary", ".level > span", ".more summary", '.nav__item[aria-current="page"]', ".scan", ".skip-link"].sort());
+  });
+
   it("comes from the tokens, never a colour written into a rule", () => {
     expect(styles.match(/#[0-9a-f]{3,8}\b|rgba?\(/gi)).toBeNull();
   });

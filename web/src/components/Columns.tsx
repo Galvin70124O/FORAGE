@@ -8,17 +8,14 @@ interface Props {
   children: ReactNode;
   side: ReactNode;
   label: string;
-  /** The side is the main thing: give it more room. */
-  list?: boolean;
   /** The side holds the food in hand: a phone shows it in place of the page, under this title for screen readers. */
   inHand?: string | false;
 }
 
-export function Columns({ children, side, label, list, inHand }: Props) {
+export function Columns({ children, side, label, inHand }: Props) {
   const wide = useWide();
-  const cols = list ? "cols cols--list" : "cols";
   return (
-    <div className={wide ? cols : undefined}>
+    <div className={wide ? "cols" : undefined}>
       <div className="page" hidden={!wide && Boolean(inHand)}>{children}</div>
       {(wide || inHand) && (
         <div className={wide ? "side" : "page"} role={wide ? "complementary" : undefined} aria-label={wide ? label : undefined}>

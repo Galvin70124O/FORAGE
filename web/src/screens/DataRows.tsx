@@ -107,7 +107,7 @@ export function DataRows({ kind, rows, busy, onDelete, onSaved }: Props) {
               <Details kind={kind} row={row} />
               <span className="datarow__actions">
                 <button className="button button--tertiary" type="button" aria-label={t("change_row_label", name)} onClick={() => setEditing(editing === row.id ? null : row.id)}>{t("change")}</button>
-                <button className="button button--tertiary" type="button" aria-label={t("delete_row_label", name)} disabled={busy} onClick={() => onDelete(row)}>{t("delete")}</button>
+                <button className="button button--tertiary button--delete" type="button" aria-label={t("delete_row_label", name)} disabled={busy} onClick={() => onDelete(row)}>{t("delete")}</button>
               </span>
               {editing === row.id && <EditForm kind={kind} row={row} onCancel={() => setEditing(null)} onSaved={() => { setEditing(null); onSaved(); }} />}
             </li>

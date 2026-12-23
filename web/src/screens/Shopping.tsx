@@ -52,7 +52,7 @@ export function Shopping() {
       {wide ? <Shelves foods={data.enough} heading="h3" item={item} /> : <ul className="shelf" aria-labelledby="skip">{data.enough.map((food) => item(food))}</ul>}
     </section>
   );
-  return <Columns list label={t("title_shopping")} side={buy}>{!wide && buy}{skip}</Columns>;
+  return <Columns label={t("title_shopping")} side={buy}>{!wide && buy}{skip}</Columns>;
 }
 
 function NoListYet({ empty }: { empty: boolean }) {

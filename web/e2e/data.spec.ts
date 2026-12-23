@@ -18,6 +18,22 @@ function purchasesApi(start: typeof DATA_PURCHASES): Record<string, Handler> {
   return handlers;
 }
 
+for (const theme of ["light", "dark"]) test(`Delete beside a row is the red of the other delete buttons and Change stays green, ${theme}`, async ({ page }) => {
+  await page.addInitScript((value) => localStorage.setItem("forage-theme", value), theme);
+  await fakeApi(page, { "GET /api/me": jsonReply(ANA), "GET /api/purchases": jsonReply(DATA_PURCHASES), "GET /api/checks": jsonReply(DATA_CHECKS) });
+  await page.goto("/data");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+  const token = (name: string) => page.evaluate((value) => { // the browser's own way of writing the token's colour
+    const probe = document.body.appendChild(document.createElement("i"));
+    probe.style.color = `var(${value})`;
+    const colour = getComputedStyle(probe).color;
+    probe.remove();
+    return colour;
+  }, name);
+  await expect(page.getByRole("button", { name: /^Delete Milk/ })).toHaveCSS("color", await token("--urgent"));
+  await expect(page.getByRole("button", { name: /^Change Milk/ })).toHaveCSS("color", await token("--green-text"));
+});
+
 test("a deleted purchase comes back with Undo", async ({ page }) => {
   await fakeApi(page, purchasesApi(DATA_PURCHASES));
   await page.goto("/data");

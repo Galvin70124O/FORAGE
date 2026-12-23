@@ -28,8 +28,7 @@ test("two purchases logged in a few taps show up on Home", async ({ page }) => {
   expect(saved.map((row) => [row.food, row.quantity, row.unit, row.total_price])).toEqual([["Milk", 2, "L", 60], ["Bread", 1, "loaf", 45]]);
 
   await page.getByRole("link", { name: "Home" }).first().click();
-  await expect(page.getByRole("region", { name: "Nothing to use up today" })).toContainText("Milk"); // the soonest, large
-  await expect(page.getByRole("list", { name: "On the shelf" })).toContainText("Bread");
+  for (const food of ["Milk", "Bread"]) await expect(page.getByRole("list", { name: "On the shelf" })).toContainText(food);
 });
 
 for (const width of [320, 390]) {

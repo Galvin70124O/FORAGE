@@ -1,4 +1,5 @@
 // A food's drawing, which is also its gauge: a pale copy behind, and the part that is left in full colour in front.
+import type { CSSProperties } from "react";
 import { DRAW, EXTRA, drawingFor } from "./drawings";
 
 /** The fields of an API food that say how full it is. An API older than this app leaves the second one out. */
@@ -31,10 +32,11 @@ interface Props {
 /** Decoration: the amount beside it says the same in words, so it is hidden from screen readers. */
 export function Picture({ food, category, share }: Props) {
   const drawing = drawingFor(food, category);
-  const [, body] = DRAW[drawing];
-  if (share == null) return <span className="pic"><Shapes body={body} /></span>;
+  const [top, body] = DRAW[drawing];
+  const style = { "--top": top } as CSSProperties; // where the food starts on its grid: a row centres it by this
+  if (share == null) return <span className="pic" style={style}><Shapes body={body} /></span>;
   return (
-    <span className="pic">
+    <span className="pic" style={style}>
       <span className="pic__used"><Shapes body={body} /></span>
       <span className="pic__left" style={{ clipPath: clipFor(drawing, share) }}><Shapes body={body} /></span>
     </span>

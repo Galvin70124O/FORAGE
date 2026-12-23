@@ -73,6 +73,14 @@ Home on a PC held to 0.1 CPU, like Render's free plan (indicative, SQLite, no ne
 
 What is left of the time is mostly `stock_batches`, `buy_list` and `likely_wasted`, which still filter a table per food.
 
+## Calmer look (23 Dec, branch `style/calmer-shelf`)
+
+- [x] Home: typeface, corners, colours, level bars, thin line, list on a laptop, one block at the top
+- [x] The same rules on Pantry, I bought, Shopping, My data, Account, the bill, sign-in and the message panels
+- [x] `DESIGN.md` and decisions 67 to 71
+- Tests changed because the look changed: web `shape`, `tokens`, `Home`, `Pantry`, `Shopping`; browser `home`, `bought`,
+  `language`, `shots` (two old button names); new `wide.spec.ts`. No accessibility check was loosened.
+
 ## Left for later
 
 - Shopping on a laptop asks for the list and the pantry (for the levels) at once, so both are worked out twice: 3.6 s with
