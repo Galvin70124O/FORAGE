@@ -57,6 +57,15 @@ Also:
 
 - Amounts such as "bunch", "packet" and "loaf" are in English in the Hindi and Tamil screens (`src/kitchen.py`
   `amount_text`, older than this branch, shared with Streamlit).
-- With 100 foods each answer takes 2 to 3 seconds on a laptop; Home asks for three. Grouping by food once in
-  `src/pantry.py` would give the same figures faster.
+- **Home is slower on a small server than before the redesign**, because it asks for three answers at once instead of
+  one. Measured on a PC held to 0.1 CPU, like Render's free plan (indicative, SQLite, no network):
+
+  | | 24 foods | 100 foods |
+  | --- | --- | --- |
+  | Before: the one request | 7.6 s | 36 s |
+  | Now: first part shown / all three | 19 / 24 s | 90 / 106 s, past the 90 s give-up |
+  | Now, with `periods` and `expected_stock` splitting the rows by food once | 10 / 12 s | 46 / 57 s |
+
+  The last row is a trial outside the repo. It gave identical figures on 750 random kitchens. It is not in the app
+  because it edits the calculation code, which the owner asked to leave alone.
 - A Hindi and a Tamil reader should check the new wording. Not tried on a real phone or with a screen reader.
