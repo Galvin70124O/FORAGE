@@ -1,6 +1,7 @@
 // My data's lists (BUILD_PLAN 2.9): purchases or pantry checks, newest first, each row with Change and Delete.
 import { useState } from "react";
 import { failureText, useWrite } from "../api/useWrite";
+import { Picture } from "../food/Picture";
 import { rupees, shortDate } from "../format";
 import { t, useLang, type Key } from "../i18n";
 
@@ -101,6 +102,7 @@ export function DataRows({ kind, rows, busy, onDelete, onSaved }: Props) {
           const name = { food: row.food, date: shortDate(row.date, lang) };
           return (
             <li className="datarow" key={row.id}>
+              <Picture food={row.food} category={row.category} />
               <span className="datarow__food">{row.food}</span>
               <Details kind={kind} row={row} />
               <span className="datarow__actions">

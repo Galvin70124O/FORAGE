@@ -27,6 +27,9 @@
 .item__amount, .days { color: var(--muted); font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
 .days--soon { color: var(--ink); font-weight: 600; }
 .item__go[aria-current="true"] .item__name { padding: 0 12px; border-radius: var(--radius-control); background: var(--wash-strong); color: var(--green-text); }
+.shelf--loading { padding-top: 26px; }
+.blank { width: 64px; height: 64px; border-radius: var(--radius-panel) var(--radius-panel) var(--radius-small) var(--radius-small); background: var(--wash-strong); }
+.blank--word { width: 60%; height: 16px; margin-top: 4px; border-radius: var(--radius-small); }
 /* The red tag: a word and a shape, so red is never the only sign. */
 .tag { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; margin-top: 3px; padding: 2px 10px 2px 7px; border-radius: 5px 12px 12px 5px; background: var(--urgent); color: var(--on-urgent); font: 600 14px/1.35 var(--text); text-align: left; }
 .tag::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }

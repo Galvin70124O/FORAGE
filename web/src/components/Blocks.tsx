@@ -11,6 +11,22 @@ export function Skeleton({ rows = 3 }: { rows?: number }) {
   );
 }
 
+/** The shelf before its foods are in: blank shapes on the planks they will stand on. */
+export function ShelfSkeleton() {
+  return (
+    <div className="shelf shelf--loading" role="status" aria-label={t("loading")}>
+      {Array.from({ length: 6 }, (_, i) => (
+        <span className="item" key={i}>
+          <span className="item__type" />
+          <span className="item__pic"><span className="blank" /></span>
+          <span className="plank" />
+          <span className="item__text"><span className="blank blank--word" /></span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
 export function WakingUp({ seconds }: { seconds: number }) {
   const max = GIVE_UP_AFTER_MS / 1000;
   return (

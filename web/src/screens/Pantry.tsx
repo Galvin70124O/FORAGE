@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useResource } from "../api/resource";
 import type { components } from "../api/schema";
 import { Async } from "../components/Async";
-import { EmptyBlock, Skeleton } from "../components/Blocks";
+import { EmptyBlock, ShelfSkeleton } from "../components/Blocks";
 import { Columns } from "../components/Columns";
 import { PageHeader } from "../components/PageHeader";
 import { NotChecked, ShelfItem, When, type PantryFood } from "../components/ShelfItem";
@@ -67,7 +67,7 @@ export function Pantry() {
       {!wide && check ? <><h1 className="hidden">{t("title_pantry")}</h1>{check}</> : (
         <>
           <PageHeader title={t("title_pantry")} lead={lastCheck(screen, lang)} />
-          <Async resource={data} skeleton={<Skeleton rows={6} />}>
+          <Async resource={data} skeleton={<ShelfSkeleton />}>
             {(loaded) => loaded.empty
               ? <EmptyBlock title={t("nothing_to_check")} body={t("nothing_to_check_body")}
                             action={<Link className="button button--primary" to="/bought">{t("log_purchase")}</Link>} />

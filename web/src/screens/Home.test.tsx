@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // Home, the kitchen shelf: past its date first, then today, then the rest by days left; the month's waste; three requests.
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "../App";
@@ -180,6 +180,20 @@ describe("the shopping list", () => {
 });
 
 describe("requests and states", () => {
+  it("is an empty shelf while it loads, with bars where a laptop's list goes, and no bars once it has failed", async () => {
+    setMedia(true);
+    const never = () => new Promise<Response>(() => {});
+    open(null, { "GET /api/pantry": never, "GET /api/home": never, "GET /api/shopping": never });
+    const side = await screen.findByRole("complementary", { name: "Shopping list" });
+    expect(document.querySelectorAll(".page .shelf .plank").length).toBeGreaterThan(3);
+    expect(within(side).getByRole("status", { name: "Loading" })).toBeInTheDocument();
+    cleanup();
+    const broken = json({ detail: "server_error" }, 500);
+    open(null, { "GET /api/pantry": broken, "GET /api/home": broken, "GET /api/shopping": broken });
+    expect(await screen.findByRole("alert")).toHaveTextContent("This did not load");
+    expect(screen.queryByRole("status", { name: "Loading" })).not.toBeInTheDocument();
+  });
+
   it("asks for all three at the same time, for the phone's own day and language", async () => {
     let release = () => {};
     const gate = new Promise<void>((resolve) => { release = resolve; });

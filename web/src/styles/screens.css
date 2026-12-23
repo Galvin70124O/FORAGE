@@ -30,6 +30,14 @@
 .fullscreen__panel > * { max-width: 100%; }
 .fullscreen__panel > .state, .fullscreen__panel > .skeleton { width: 100%; }
 
+.welcome { --gutter: 20px; min-height: 100dvh; padding: calc(16px + env(safe-area-inset-top)) var(--gutter) 0; overflow-x: clip; }
+.welcome__words { display: grid; gap: 14px; justify-items: start; }
+.welcome__words > * { max-width: 100%; }
+.welcome h1 { margin-top: 14px; font-size: 34px; overflow-wrap: anywhere; }
+:lang(ta) .welcome h1 { font-size: 27px; }
+.welcome__shelf { padding-top: 34px; }
+.sample { display: inline-block; margin-bottom: 22px; padding: 4px 12px; border-radius: var(--radius-small); background: var(--wash-strong); font-weight: 600; }
+
 /* ---- Shopping: a list to hold in a shop -------------------------------------------------------------------------- */
 .shop__row { display: grid; grid-template-columns: 34px 44px minmax(0, 1fr) minmax(0, auto); align-items: center; gap: 12px; min-height: 66px; padding: 6px 0; cursor: pointer; }
 .shop__row input { appearance: none; display: grid; place-items: center; width: 34px; height: 34px; margin: 0; border: 2.5px solid var(--control); border-radius: 50%; cursor: pointer; }
@@ -85,6 +93,8 @@
 .bill__rows { display: grid; gap: 12px; }
 .bill__row { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 12px; padding: 16px; border-radius: var(--radius-panel); background: var(--wash); --field: var(--bg); }
 .bill__row > :not(.pic, .bill__name) { grid-column: 1 / -1; }
+.bill__row .fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 88px), 1fr)); align-items: end; }
+.bill__row .fields :is(input, select) { padding-inline: 12px; }
 .bill__row .pic { align-self: end; }
 .bill__row:disabled { opacity: .72; }
 .bill__legend { float: left; width: 100%; display: flex; justify-content: space-between; gap: 8px; font-weight: 600; color: var(--muted); }
@@ -110,6 +120,8 @@
   .datarow__actions { grid-column: 2; grid-row: auto; }
   .datarow__actions .button:first-child { padding-left: 0; }
 }
+.files section { display: grid; gap: 12px; align-content: start; justify-items: start; }
+.files h2 { margin: 0; }
 .undo { position: fixed; z-index: 20; inset: auto 16px calc(var(--tabs) + env(safe-area-inset-bottom) + 12px); display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 480px; margin: 0 auto; padding: 6px 20px; border-radius: var(--radius-button); background: var(--ink); color: var(--bg); box-shadow: var(--float-shadow); overflow-wrap: anywhere; }
 .undo .button { color: inherit; text-decoration: underline; text-underline-offset: 4px; }
 .account .card { --field: var(--bg); }
@@ -123,6 +135,12 @@
   .nav .nav__item { padding: 8px 16px; border-radius: var(--radius-button); font-size: 17px; line-height: 1.2; white-space: nowrap; }
   .nav .nav__item[aria-current="page"] { background: var(--wash-strong); }
   .nav__person { min-width: 0; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 15px; }
+  .welcome { --gutter: 40px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(416px, 520px); padding: 0; }
+  .welcome__words { order: 2; align-content: center; padding: 40px 56px; background: var(--wash); }
+  .welcome h1 { font-size: 46px; }
+  :lang(ta) .welcome h1 { font-size: 34px; }
+  .welcome__shelf { align-self: center; padding: 40px var(--gutter) 20px; overflow-x: clip; }
+  .welcome .shelf { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); margin-inline: calc(-1 * var(--gutter)); padding: 0; }
   .shell--wide .shell__main { flex: 1; display: grid; padding: 0; }
   .shell--wide .page { width: 100%; max-width: 1040px; margin: 0 auto; padding: 20px 40px 56px; }
   .cols { display: grid; grid-template-columns: minmax(0, 1fr) 416px; }
@@ -144,8 +162,11 @@
   .tiles { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 14px; }
   .tile { min-height: 150px; font-size: 18px; }
   .tile .pic { width: 92px; }
+  .bill__rows { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+  .bill .button--wide, .bill__head { max-width: 460px; }
   .account { grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); align-items: start; }
   .files { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .datarows { grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); column-gap: 48px; align-items: start; }
   .undo { bottom: 24px; }
 }
 @media (hover: hover) and (pointer: fine) { .nav .nav__item:hover, .tabs__tab:hover { background: var(--wash); color: var(--ink); } }

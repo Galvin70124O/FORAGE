@@ -601,12 +601,6 @@ STRINGS: dict[str, dict[str, str]] = {
     "last_good": {"en": "Last updated at {time}.", "hi": "आख़िरी अपडेट: {time}।", "ta": "கடைசியாகப் புதுப்பித்தது: {time}."},
     "retry": {"en": "Retry", "hi": "दोबारा कोशिश करें", "ta": "மீண்டும் முயல்"},
     "loading": {"en": "Loading", "hi": "लोड हो रहा है", "ta": "ஏற்றுகிறது"},
-    "signin_title": {"en": "Sign in to FORAGE", "hi": "FORAGE में साइन इन करें", "ta": "FORAGE-இல் உள்நுழையவும்"},
-    "signin_body": {
-        "en": "FORAGE keeps your kitchen: what you bought, what is in the pantry and what to buy next.",
-        "hi": "FORAGE आपकी रसोई सँभालता है: आपने क्या खरीदा, रसोई में क्या है और आगे क्या खरीदना है।",
-        "ta": "FORAGE உங்கள் சமையலறையைக் கவனித்துக்கொள்கிறது: நீங்கள் வாங்கியது, சமையலறையில் உள்ளது, "
-              "அடுத்து வாங்க வேண்டியது."},
     "signin_button": {"en": "Sign in with Google", "hi": "Google से साइन इन करें", "ta": "Google மூலம் உள்நுழையவும்"},
     "signin_note": {"en": "Only people on the allowlist can sign in.",
                     "hi": "केवल अनुमति सूची में शामिल लोग ही साइन इन कर सकते हैं।",

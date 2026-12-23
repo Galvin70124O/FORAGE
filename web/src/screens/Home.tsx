@@ -6,7 +6,7 @@ import { useState, type ReactNode } from "react";
 import { useResource, type Resource } from "../api/resource";
 import type { components } from "../api/schema";
 import { Async } from "../components/Async";
-import { Skeleton } from "../components/Blocks";
+import { ShelfSkeleton, Skeleton } from "../components/Blocks";
 import { Columns } from "../components/Columns";
 import { ShelfItem, StockedItem, checkLink, type PantryFood } from "../components/ShelfItem";
 import { ShopList } from "../components/ShopList";
@@ -38,11 +38,19 @@ export function Home() {
   const started = parts.some((part) => part.status.state === "ok");
   // Until something has loaded, one message for the whole page and not the same one three times.
   const waiting: Resource<unknown> = { ...(parts.find((part) => part.status.state === "signed_out") ?? shelf), retry: () => parts.forEach((part) => part.retry()) };
+  const coming = waiting.status.state === "loading" || waiting.status.state === "waking";
+  const side = started
+    ? (
+      <Async resource={list} skeleton={<Skeleton rows={6} />} quiet={[shelf, figures].some((part) => part.status.state === "waking")}>
+        {(data) => <ShopList data={data} day={day} />}
+      </Async>
+    )
+    : coming && <Skeleton rows={6} />;
 
   return (
-    <Columns label={t("title_shopping")} side={started && <Async resource={list} skeleton={<Skeleton rows={6} />} quiet={[shelf, figures].some((part) => part.status.state === "waking")}>{(data) => <ShopList data={data} day={day} />}</Async>}>
+    <Columns label={t("title_shopping")} side={side}>
       <h1 className="hidden">{t("title_home")}</h1>
-      {started ? <Kitchen shelf={shelf} figures={figures} list={list} /> : <Async resource={waiting} skeleton={<Skeleton rows={6} />}>{() => null}</Async>}
+      {started ? <Kitchen shelf={shelf} figures={figures} list={list} /> : <Async resource={waiting} skeleton={<ShelfSkeleton />}>{() => null}</Async>}
     </Columns>
   );
 }
@@ -73,7 +81,7 @@ function Kitchen({ shelf, figures, list }: { shelf: Resource<Shelf>; figures: Re
         </section>
       )}
       <div className="home__top">
-        <Async resource={shelf} skeleton={<Skeleton rows={5} />}>
+        <Async resource={shelf} skeleton={<ShelfSkeleton />}>
           {() => (foods.length === 0 ? <UsedUp /> : <Today foods={today} count={dueToday} next={next} />)}
         </Async>
         <Async resource={figures} skeleton={<Skeleton rows={2} />} quiet={shelf.status.state === "waking"}>{(data) => <Month figures={data} />}</Async>
