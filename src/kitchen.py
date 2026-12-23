@@ -13,7 +13,7 @@ from urllib.parse import quote
 
 import pandas as pd
 
-from i18n import translate
+from i18n import STRINGS, translate
 
 UNITS = ["kg", "g", "L", "ml", "piece", "dozen", "loaf", "pack", "bunch", "unit"]
 CATEGORIES = ["Dairy", "Vegetables", "Fruits", "Grains", "Pulses", "Bakery", "Protein", "Snacks", "Essentials", "Other"]
@@ -94,15 +94,31 @@ def food_category(food, stored=None) -> str | None:
     return None
 
 
-def presets(unit: str | None) -> list[tuple[str, float]]:
-    return PRESETS.get(unit or "unit", PRESETS["unit"])
+def in_words(label: str, lang: str) -> str:
+    """An amount worded in English ("about 2 bunches"), in the reader's language. Only what is shown: stored units and
+    quantities never pass through here. A word we have no translation for stays as it is."""
+    if lang == "en":
+        return label
+    if label.startswith("about "):
+        return translate("about_amount", lang, amount=in_words(label.removeprefix("about "), lang))
+    if label.startswith("less than 1 "):
+        word = in_words(label.removeprefix("less than "), lang).removeprefix("1 ")
+        if lang == "hi" and word.endswith("ा"):  # a Hindi noun in -ा turns to -े before से: 1 गुच्छे से कम
+            word = word[:-1] + "े"
+        return translate("less_than", lang, unit=word)
+    number, _, word = label.partition(" ")
+    return f"{number} {translate(f'unit_{word}', lang)}" if f"unit_{word}" in STRINGS else label
 
 
-def preset_for(unit: str | None, quantity: float | None) -> str | None:
+def presets(unit: str | None, lang: str = "en") -> list[tuple[str, float]]:
+    return [(in_words(label, lang), value) for label, value in PRESETS.get(unit or "unit", PRESETS["unit"])]
+
+
+def preset_for(unit: str | None, quantity: float | None, lang: str = "en") -> str | None:
     """The everyday label matching a stored quantity exactly, if there is one."""
     if quantity is None or pd.isna(quantity):
         return None
-    return next((label for label, value in presets(unit) if math.isclose(value, float(quantity))), None)
+    return next((label for label, value in presets(unit, lang) if math.isclose(value, float(quantity))), None)
 
 
 def _fraction(value: float) -> str:
@@ -123,6 +139,11 @@ def _items(lang: str) -> tuple[str, str]:
 
 def everyday_amount(quantity: float, unit: str | None, lang: str = "en") -> tuple[str, float]:
     """Round a needed quantity UP to an amount you can buy, as (label, quantity in the base unit)."""
+    label, rounded = _everyday(quantity, unit, lang)
+    return in_words(label, lang), rounded
+
+
+def _everyday(quantity: float, unit: str | None, lang: str) -> tuple[str, float]:
     quantity = max(float(quantity), 0.0)
     unit = unit or "unit"
     if unit in ("kg", "L"):
@@ -137,7 +158,7 @@ def everyday_amount(quantity: float, unit: str | None, lang: str = "en") -> tupl
         return f"{_fraction(rounded)} {name}", rounded
     if unit in ("g", "ml"):
         if quantity >= 1000:
-            return everyday_amount(quantity / 1000, "kg" if unit == "g" else "L")[0], math.ceil(quantity / 500 - 1e-9) * 500
+            return _everyday(quantity / 1000, "kg" if unit == "g" else "L", lang)[0], math.ceil(quantity / 500 - 1e-9) * 500
         rounded = max(math.ceil(quantity / 50 - 1e-9) * 50, 50)
         return f"{rounded:.0f} {unit}", float(rounded)
     if unit == "dozen":
@@ -174,6 +195,10 @@ def _counted(value: float, one: str, many: str, step: float, *, mark_rounded: bo
 def amount_text(quantity: float, unit: str | None, food: str | None = None, lang: str = "en") -> str:
     """A stored amount in everyday words, without rounding up: '120 g', '6 eggs', 'about 1 banana' (a dozen
     food in pieces), '½ packet'. 'about' marks a rounded count."""
+    return in_words(_amount(quantity, unit, food, lang), lang)
+
+
+def _amount(quantity: float, unit: str | None, food: str | None, lang: str) -> str:
     quantity = max(float(quantity), 0.0)
     if isinstance(unit, str) and unit.strip().lower() in LITRE_SPELLINGS:  # "l", "ltr" from uploads and bills
         unit = "L"

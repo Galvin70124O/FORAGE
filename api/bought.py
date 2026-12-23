@@ -70,7 +70,7 @@ def is_count(unit) -> bool:
 def describe(row, lang: str) -> str:
     """A stored amount in everyday words: the matching everyday label first, else kitchen.amount_text."""
     unit = None if is_count(row["unit"]) else row["unit"]
-    return (None if unit is None else preset_for(unit, row["quantity"])) or amount_text(row["quantity"], unit, row["food"], lang)
+    return (None if unit is None else preset_for(unit, row["quantity"], lang)) or amount_text(row["quantity"], unit, row["food"], lang)
 
 
 def text_or(value, default: str) -> str:
@@ -128,7 +128,7 @@ def food_choice(user: User, store: Db, name: Annotated[Name, Query()], lang: Ann
         food=food if row is None else row["name"], known=row is not None, unit=unit,
         category=text_or(None if row is None else row["category"], category_guess),
         shelf_life_days=shelf_guess if shelf is None or pd.isna(shelf) else int(shelf),
-        presets=[Preset(label=label, value=value) for label, value in presets(unit)],
+        presets=[Preset(label=label, value=value) for label, value in presets(unit, lang)],
         default_value=None if last is None else next((v for label, v in presets(unit) if label == preset_for(unit, last["quantity"])), None),
         last_price=None if last is None else price_of(last["total_price"]))
 

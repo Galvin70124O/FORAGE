@@ -1,8 +1,8 @@
 """Kitchen-mode labels and messages in English, Hindi and Tamil.
 
 One dictionary: key -> {"en", "hi", "ta"}. Placeholders like {food} must be the
-same in every language (a test checks this). Food names and units stay in
-English. Project-insights pages are not translated.
+same in every language (a test checks this). Food names stay as they were
+typed. Project-insights pages are not translated.
 """
 
 from __future__ import annotations
@@ -201,7 +201,26 @@ STRINGS: dict[str, dict[str, str]] = {
     "other_amount": {"en": "Other amount", "hi": "दूसरी मात्रा", "ta": "வேறு அளவு"},
     "amount": {"en": "Amount", "hi": "मात्रा", "ta": "அளவு"},
     "unit": {"en": "Unit", "hi": "इकाई", "ta": "அலகு"},
-    # what a food bought by the "unit" is counted in: "3 items" (amounts otherwise keep English unit names)
+    # units as they are shown (kitchen.in_words and the web app's unitLabel); what is stored stays "bunch", "pack"...
+    "unit_piece": {"en": "piece", "hi": "पीस", "ta": "எண்ணம்"},
+    "unit_pieces": {"en": "pieces", "hi": "पीस", "ta": "எண்ணம்"},
+    "unit_dozen": {"en": "dozen", "hi": "दर्जन", "ta": "டஜன்"},
+    "unit_loaf": {"en": "loaf", "hi": "लोफ़", "ta": "ரொட்டி"},
+    "unit_loaves": {"en": "loaves", "hi": "लोफ़", "ta": "ரொட்டிகள்"},
+    "unit_pack": {"en": "pack", "hi": "पैकेट", "ta": "பாக்கெட்"},
+    "unit_packet": {"en": "packet", "hi": "पैकेट", "ta": "பாக்கெட்"},
+    "unit_packets": {"en": "packets", "hi": "पैकेट", "ta": "பாக்கெட்டுகள்"},
+    "unit_bunch": {"en": "bunch", "hi": "गुच्छा", "ta": "கட்டு"},
+    "unit_bunches": {"en": "bunches", "hi": "गुच्छे", "ta": "கட்டுகள்"},
+    "unit_unit": {"en": "unit", "hi": "वस्तु", "ta": "பொருள்"},
+    "unit_litre": {"en": "litre", "hi": "लीटर", "ta": "லிட்டர்"},
+    "unit_litres": {"en": "litres", "hi": "लीटर", "ta": "லிட்டர்"},
+    "unit_egg": {"en": "egg", "hi": "अंडा", "ta": "முட்டை"},
+    "unit_eggs": {"en": "eggs", "hi": "अंडे", "ta": "முட்டைகள்"},
+    "unit_banana": {"en": "banana", "hi": "केला", "ta": "வாழைப்பழம்"},
+    "unit_bananas": {"en": "bananas", "hi": "केले", "ta": "வாழைப்பழங்கள்"},
+    "less_than": {"en": "less than 1 {unit}", "hi": "1 {unit} से कम", "ta": "1-க்கும் குறைவான {unit}"},
+    # what a food bought by the "unit" is counted in: "3 items"
     "item_one": {"en": "item", "hi": "वस्तु", "ta": "பொருள்"},
     "item_many": {"en": "items", "hi": "वस्तुएँ", "ta": "பொருட்கள்"},
     "price_paid": {"en": "Price paid (₹, optional)", "hi": "कीमत (₹, ज़रूरी नहीं)", "ta": "செலுத்திய விலை (₹, விருப்பம்)"},

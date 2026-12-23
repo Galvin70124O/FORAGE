@@ -102,6 +102,17 @@ def test_amounts_follow_the_language_asked_for(ana_and_ben):
     assert english != hindi
 
 
+def test_units_are_translated_on_screen_and_never_in_what_is_saved(ana_and_ben):
+    store, ana, _ = ana_and_ben
+    buy(store, ANA, "2026-12-10", "Coriander", 1, "bunch")
+    choice = ana.get("/api/bought/food", params={"name": "Coriander", "lang": "hi"}).json()
+    assert choice["presets"][0] == {"label": "1 गुच्छा", "value": 1.0}
+    assert (choice["unit"], choice["default_value"]) == ("bunch", 1.0)  # what the form sends back to be saved
+    assert screen(ana, lang="ta").json()["repeat_last"]["amount"] == "1 கட்டு"
+    assert ana.post("/api/bought/repeat", json={"which": "last", "date": "2026-12-15"}, headers=WRITE).status_code == 200
+    assert [row["unit"] for row in ana.get("/api/purchases").json()] == ["bunch", "bunch"]
+
+
 def test_a_known_food_returns_its_own_unit_last_price_and_everyday_amounts(ana_and_ben):
     store, ana, _ = ana_and_ben
     buy(store, ANA, "2026-12-10", "Milk", 2, "L", 120, category="Dairy", shelf_life_days=4)
