@@ -14,7 +14,7 @@ from api.bought import Lang
 from api.home import plain
 from api.kitchen import Amount, Db, Name, Strict, User, check_day
 from kitchen import LEVELS, WASTE_LEVELS, amount_text, food_category, pantry_amounts
-from pantry import TOLERANCE, expected_stock, stock_after_purchase, stock_batches
+from pantry import TOLERANCE, available_amounts, expected_stock, stock_after_purchase, stock_batches
 from store import name_key
 
 router = APIRouter(prefix="/api/pantry")
@@ -57,15 +57,6 @@ class PantryCheck(Strict):
         return self
 
 
-def available_for(buys: pd.DataFrame, checks: pd.DataFrame, food: str, day: pd.Timestamp) -> float:
-    """Left at the last check before this day, plus what was bought since then (up to this day)."""
-    earlier = checks[(checks["food"] == food) & (checks["date"] < day)] if not checks.empty else checks
-    base = float(earlier.sort_values("date")["remaining"].iloc[-1]) if not earlier.empty else 0.0
-    since = earlier["date"].max() if not earlier.empty else pd.Timestamp.min
-    bought = buys[(buys["food"] == food) & (buys["date"] > since) & (buys["date"] <= day)]["quantity"].sum()
-    return base + float(bought)
-
-
 def text(row_unit, quantity: float, food: str, lang: str) -> str:
     return amount_text(quantity, None if pd.isna(row_unit) else row_unit, food, lang)
 
@@ -76,9 +67,14 @@ def pantry_screen(user: User, store: Db, day: Annotated[dt.date | None, Query()]
     when = pd.Timestamp(check_day(day))
     buys, checks = store.purchases(user.user_id), store.checks(user.user_id)
     stock = expected_stock(buys, checks, when)
+    return screen_from(buys, checks, stock, stock_batches(buys, stock), when, lang)
+
+
+def screen_from(buys: pd.DataFrame, checks: pd.DataFrame, stock: pd.DataFrame, batches: pd.DataFrame, when: pd.Timestamp,
+                lang: str) -> PantryScreen:
     if stock.empty:
         return PantryScreen(empty=True, foods=[])
-    batches, full = stock_batches(buys, stock), stock_after_purchase(buys, checks, stock, when)
+    full, available_of = stock_after_purchase(buys, checks, stock, when), available_amounts(buys, checks, when)
     expiry = batches.groupby("Food")["Expiry"].min() if not batches.empty else pd.Series(dtype="datetime64[ns]")
     units = stock.set_index("Food")["Unit"].to_dict()
     recent = buys.sort_values(["date", "id"], ascending=False)["food"].drop_duplicates().tolist() if not buys.empty else []
@@ -86,7 +82,7 @@ def pantry_screen(user: User, store: Db, day: Annotated[dt.date | None, Query()]
     by_food = stock.set_index("Food")
     foods = []
     for food in ordered:
-        expected, available, soonest = float(by_food.at[food, "Expected"]), available_for(buys, checks, food, when), expiry.get(food, pd.NaT)
+        expected, available, soonest = float(by_food.at[food, "Expected"]), available_of[food], expiry.get(food, pd.NaT)
         foods.append(PantryFood(
             food=food, category=food_category(food, by_food.at[food, "Category"]), unit=plain(units[food]) if pd.notna(units[food]) else None,
             expected=expected, expected_text=text(units[food], expected, food, lang), available=available,
@@ -106,7 +102,7 @@ def save_check(body: PantryCheck, user: User, store: Db, lang: Annotated[Lang, Q
     if match.empty:
         raise HTTPException(status_code=404, detail="unknown_food")
     food, unit = match.iloc[0]["Food"], match.iloc[0]["Unit"]
-    available = available_for(buys, checks, food, when)
+    available = available_amounts(buys, checks, when)[food]
     left, wasted = pantry_amounts(available, body.level, body.waste) if body.level else (body.left, body.wasted)
     if left + wasted > available + TOLERANCE:
         raise HTTPException(status_code=422, detail="too_much")

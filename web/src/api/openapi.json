@@ -505,6 +505,26 @@
         "title": "HomeFigures",
         "type": "object"
       },
+      "HomeScreen": {
+        "properties": {
+          "figures": {
+            "$ref": "#/components/schemas/HomeFigures"
+          },
+          "pantry": {
+            "$ref": "#/components/schemas/PantryScreen"
+          },
+          "shopping": {
+            "$ref": "#/components/schemas/ShoppingList"
+          }
+        },
+        "required": [
+          "figures",
+          "pantry",
+          "shopping"
+        ],
+        "title": "HomeScreen",
+        "type": "object"
+      },
       "ImportBody": {
         "additionalProperties": false,
         "properties": {
@@ -2239,6 +2259,68 @@
           }
         },
         "summary": "Home Figures"
+      }
+    },
+    "/api/home/all": {
+      "get": {
+        "operationId": "home_screen_api_home_all_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "today",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Today"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "default": "en",
+              "enum": [
+                "en",
+                "hi",
+                "ta"
+              ],
+              "title": "Lang",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeScreen"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Home Screen"
       }
     },
     "/api/me": {

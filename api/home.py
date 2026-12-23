@@ -11,7 +11,7 @@ from fastapi import APIRouter, Query
 from pydantic import BaseModel
 
 from api.kitchen import Db, User, resolve_day
-from home import WASTE_SHOWN_FROM, at_a_glance, basis, check_due_days, use_first
+from home import WASTE_SHOWN_FROM, Basis, at_a_glance, basis, check_due_days, use_first
 from kitchen import amount_text, food_category, round_rupees
 
 router = APIRouter(prefix="/api")
@@ -65,13 +65,14 @@ def use_first_item(card: dict, lang: str) -> UseFirstItem:
 @router.get("/home")
 def home_figures(user: User, store: Db, today: Annotated[dt.date | None, Query()] = None,
                  lang: Annotated[Literal["en", "hi", "ta"], Query()] = "en") -> HomeFigures:
-    today = resolve_day(today)
+    day = pd.Timestamp(resolve_day(today))
     buys, checks = store.purchases(user.user_id), store.checks(user.user_id)
+    return figures_from(buys, checks, basis(buys, checks, day), day, lang)
+
+
+def figures_from(buys: pd.DataFrame, checks: pd.DataFrame, base: Basis, day: pd.Timestamp, lang: str) -> HomeFigures:
     if buys.empty:
         return HomeFigures(empty=True, check_due_days=None, use_first=[], glance=None)
-
-    day = pd.Timestamp(today)
-    base = basis(buys, checks, day)
     figures = at_a_glance(buys, checks, base, day)
     last_check = figures["last_check"]
     return HomeFigures(
