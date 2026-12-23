@@ -53,13 +53,14 @@ Also:
 - Steps 14 to 16: `Home.test.tsx`, `home.spec.ts`, `account.spec.ts` and `fixtures.ts` (one request instead of three);
   added to: `Bought`, `Pantry`, `Shopping` and `format` tests, `src/test/setup.ts`, `bought.spec.ts`, `pantry.spec.ts`,
   `shell-breaks.spec.ts`, `test_kitchen.py`, `test_api_bought.py`; new: `test_pantry_same_figures.py` with
-  `pantry_reference.py` (the old versions), `test_api_home_all.py`.
+  `pantry_reference.py` (the old versions), `test_api_home_all.py`, `turning.spec.ts` (every form survives a turned
+  tablet), four scenes in `a11y.spec.ts`.
 
 ## Checks on the final build (23 Dec)
 
-- 834 Python tests and 7 Postgres tests (on a throwaway PostgreSQL 17 on this PC), 305 web unit tests, 152 browser tests
+- 834 Python tests and 7 Postgres tests (on a throwaway PostgreSQL 17 on this PC), 305 web unit tests, 157 browser tests
   (the 400 or so `@shots` screenshot scenes were not run; the screens were looked at on the real API instead).
-- Accessibility sweep: 192 scenes, no violations. Real API with 0, 24 and 100 foods and with worst-case names.
+- Accessibility sweep: 208 scenes, no violations. Main journeys walked on the real API at 1440 and 390 px, no errors. Real API with 0, 24 and 100 foods and with worst-case names.
 - `data/precomputed/demo_results.pkl` rebuilt, because `src/kitchen.py` changed. Every value is the same as before.
 
 Home on a PC held to 0.1 CPU, like Render's free plan (indicative, SQLite, no network):
@@ -74,4 +75,7 @@ What is left of the time is mostly `stock_batches`, `buy_list` and `likely_waste
 
 ## Left for later
 
+- Shopping on a laptop asks for the list and the pantry (for the levels) at once, so both are worked out twice: 3.6 s with
+  24 foods and 13.6 to 16.6 s with 100, at 0.1 CPU. I bought on a laptop also asks for the list: 1.5 s and 6.3 s, but its
+  foods come first, in under a second. One request for Shopping, as Home has, would fix it.
 - A Hindi and a Tamil reader should check the new wording. Not tried on a real phone or with a screen reader.
