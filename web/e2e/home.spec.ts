@@ -1,6 +1,6 @@
 // Home, the kitchen shelf: an empty account can start from its outline; what is past its date comes before what to use
 // today; the worst realistic data (break-ui) and a slow answer break nothing.
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { ANA, fakeApi, htmlReply, jsonReply, recordShifts, replies, shifts } from "./api";
 import { HOME_ALL, HOME_API, HOME_API_EMPTY, HOME_API_WORST, stock } from "./fixtures";
 
@@ -58,6 +58,13 @@ for (const width of [320, 390, 1440]) {
   });
 }
 
+/** The empty room between the first food's name and its amount. */
+const nameToAmount = (page: Page) => page.locator(".foods .item:has(.item__name)").first().evaluate((el) => {
+  const words = document.createRange();
+  words.selectNodeContents(el.querySelector(".item__name")!);
+  return el.querySelector(".item__amount")!.getBoundingClientRect().left - words.getBoundingClientRect().right;
+});
+
 for (const width of [1440, 1920]) test(`on a laptop each food is one line across at ${width} px, in straight columns, and a food without a level or a date moves nothing`, async ({ page }) => {
   await page.setViewportSize({ width, height: 800 });
   const foods = [stock("Milk", "Dairy", "L", 1, "1 litre", 2, "2 litres", 1), { ...stock("Salt", "Spices", "kg", 1, "1 kg", 1, "1 kg", 9), after_purchase: null },
@@ -82,12 +89,7 @@ for (const width of [1440, 1920]) test(`on a laptop each food is one line across
   }));
   expect(uneven).toEqual([]);
   // the amount is read with the name, and the row leaves no hole before the shopping list
-  const gap = await page.locator(".foods .item").first().evaluate((el) => {
-    const words = document.createRange();
-    words.selectNodeContents(el.querySelector(".item__name")!);
-    return el.querySelector(".item__amount")!.getBoundingClientRect().left - words.getBoundingClientRect().right;
-  });
-  expect(gap).toBeLessThan(200);
+  expect(await nameToAmount(page)).toBeLessThan(180);
   const hole = await page.evaluate(() => document.querySelector(".side")!.getBoundingClientRect().left - document.querySelector(".foods .item")!.getBoundingClientRect().right);
   expect(hole).toBeLessThanOrEqual(40);
 });
@@ -118,6 +120,7 @@ test("a quiet day on a laptop is one block: the heading, then the two figures an
   expect(Math.abs(figures[1].y - figures[0].y)).toBeLessThanOrEqual(1);
   expect(Math.abs(reminder.y + reminder.height / 2 - (figures[0].y + figures[0].height / 2))).toBeLessThanOrEqual(2);
   expect(reminder.x - (figures[1].x + figures[1].width)).toBeLessThan(80); // beside the figures, not at the far edge
+  expect(await nameToAmount(page)).toBeLessThan(180); // with no dates there is more room, and it must not go here
 });
 
 test("a hundred foods: nine on a phone until asked for, and no sideways scroll", async ({ page }) => {

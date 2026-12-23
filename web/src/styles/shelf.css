@@ -71,7 +71,7 @@
   .foods .shelf { display: block; margin-inline: 0; padding: 0; overflow: visible; }
   .foods .item:has(> .item__go) { display: block; } /* the line is the link inside it, or the food itself where there is none */
   .foods :is(.item__go, .item:not(:has(> .item__go))) {
-    position: relative; display: grid; grid-template: minmax(52px, auto) / 52px minmax(8em, .8fr) minmax(0, .6fr) minmax(0, 1.2fr) var(--when); padding-block: 8px;
+    position: relative; display: grid; grid-template: minmax(52px, auto) / 52px minmax(8em, min(11em, 22cqi)) minmax(0, .6fr) minmax(0, 1.2fr) var(--when); padding-block: 8px;
     align-items: center; column-gap: 20px; text-align: left;
   }
   .foods .item__type { display: none; }
