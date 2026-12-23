@@ -14,6 +14,7 @@
 .tabbar .nav__item { flex-direction: column; justify-content: flex-start; gap: 2px; min-height: 54px; padding-top: 2px; font-size: 13px; line-height: 1.2; text-align: center; }
 .tabbar .nav__item > span { max-width: 100%; overflow-wrap: break-word; } /* a tab is at least as wide as its longest word */
 :lang(ta) .tabbar .nav__item { font-size: 12px; }
+@media (max-width: 359px) { .tabbar { column-gap: 6px; } .tabbar .nav__icon { width: 44px; } } /* room between two long words */
 .nav__icon { display: grid; place-items: center; width: 56px; height: 30px; border-radius: var(--radius-button); }
 .nav__item[aria-current="page"] .nav__icon, .tabbar .nav__item:active .nav__icon { background: var(--wash-strong); color: var(--green-text); }
 

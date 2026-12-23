@@ -58,7 +58,11 @@ for (const lang of ["en", "hi", "ta"]) {
     }));
     expect(broken).toEqual([]);
     expect(await noSideScroll(page)).toBe(true);
-    for (const tab of await page.locator(".tabbar .nav__item").all()) expect((await tab.boundingBox())!.width).toBeGreaterThanOrEqual(44);
+    const tabs = await page.locator(".tabbar .nav__item").evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map(({ left, right }) => [left, right]));
+    tabs.forEach(([left, right], i) => {
+      expect(right - left).toBeGreaterThanOrEqual(44);
+      if (i > 0) expect(left - tabs[i - 1][1]).toBeGreaterThanOrEqual(4); // two long words never read as one
+    });
   });
 }
 
