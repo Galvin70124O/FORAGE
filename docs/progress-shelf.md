@@ -77,5 +77,5 @@ What is left of the time is mostly `stock_batches`, `buy_list` and `likely_waste
 
 - Shopping on a laptop asks for the list and the pantry (for the levels) at once, so both are worked out twice: 3.6 s with
   24 foods and 13.6 to 16.6 s with 100, at 0.1 CPU. I bought on a laptop also asks for the list: 1.5 s and 6.3 s, but its
-  foods come first, in under a second. One request for Shopping, as Home has, would fix it.
+  foods come first, in under a second. (Timed while the PC was busy, so these may read a little high.) One request for Shopping, as Home has, would fix it.
 - A Hindi and a Tamil reader should check the new wording. Not tried on a real phone or with a screen reader.
