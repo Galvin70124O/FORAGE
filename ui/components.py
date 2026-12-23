@@ -193,7 +193,7 @@ def waste_gauge(rate: float, target: float, *, previous: float | None = None, na
     svg = (f'<svg viewBox="0 0 220 140" role="img" aria-label="Waste {rate:.1f}% against a target of {target:.1f}%">'
            f'<path d="{arc}" pathLength="100" fill="none" style="stroke:var(--fs-stone-tint)" stroke-width="18" '
            'stroke-linecap="round"/>'
-           f'<path d="{arc}" pathLength="100" fill="none" style="stroke:var(--fs-accent)" stroke-width="18" '
+           f'<path d="{arc}" pathLength="100" fill="none" style="stroke:var(--fs-soon)" stroke-width="18" '
            f'stroke-linecap="round" stroke-dasharray="{min(rate / top, 1) * 100:.1f} 100"/>'
            f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" style="stroke:var(--fs-text)" '
            'stroke-width="2.5" stroke-linecap="round"/>'

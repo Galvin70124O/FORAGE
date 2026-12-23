@@ -1,0 +1,93 @@
+# FORAGE palette "Kitchen shelf": the web app's colours (web/src/styles/tokens.css) for the Streamlit app.
+# Neutrals carry a little green, the leafy green marks what is active, and tomato red is only for
+# what is urgent or wasted (the gone tokens). tests/test_theme.py checks all of that, and the contrast.
+
+[theme.dark]
+primaryColor = "#8FD899"
+backgroundColor = "#141715"
+secondaryBackgroundColor = "#2A332D"
+textColor = "#EEF3EE"
+borderColor = "#38443C"
+dataframeBorderColor = "#38443C"
+dataframeHeaderBackgroundColor = "#1F2421"
+linkColor = "#8FD899"
+chartCategoricalColors = ["#7FCF8A", "#6B7A70", "#A9B6AD", "#4A574E"]
+chartSequentialColors = ["#28322C", "#35423A", "#425248", "#4F6256", "#5C7264", "#698272", "#769280", "#84A28E", "#93B29D", "#A3C2AC"]
+
+[theme.dark.sidebar]
+backgroundColor = "#1B201D"
+secondaryBackgroundColor = "#2A332D"
+
+[theme.light]
+primaryColor = "#1B6D36"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#E6F0E3"
+textColor = "#15241B"
+borderColor = "#CFDDCB"
+dataframeBorderColor = "#CFDDCB"
+dataframeHeaderBackgroundColor = "#F0F6EE"
+linkColor = "#1B6D36"
+chartCategoricalColors = ["#1F7A3D", "#93A398", "#5F7066", "#BAC7BD"]
+chartSequentialColors = ["#E0EDDC", "#CFDFCC", "#BED1BC", "#ADC3AD", "#9CB59E", "#8BA78F", "#7A9980", "#698B71", "#587D62", "#476F53"]
+
+[theme.light.sidebar]
+backgroundColor = "#F0F6EE"
+secondaryBackgroundColor = "#E0EDDC"
+
+[forage.dark]
+card = "#1F2421"
+muted = "#A9B6AD"
+line_strong = "#4A574E"
+brand_fill = "#7FCF8A"
+brand_hover = "#97DCA0"
+brand_tint = "#26352A"
+on_brand = "#0E2214"
+logo = "#4A9A60"
+logo_tint = "#4A9A60"
+fresh = "#7FCF8A"
+fresh_text = "#A9DDB1"
+fresh_tint = "#26352A"
+soon = "#A9B6AD"
+soon_text = "#EEF3EE"
+soon_tint = "#35423A"
+gone = "#FF8A78"
+gone_text = "#FF9C8C"
+gone_tint = "#3B161F"
+stone = "#7B8A80"
+stone_text = "#B9C5BC"
+stone_tint = "#28322C"
+wood = "#3D4D43"
+wood_dark = "#28342D"
+grid = "#29322C"
+axis = "#4A574E"
+diverging = ["#93A097", "#28322C", "#7FCF8A"]
+text_on_strong = "#020402"
+
+[forage.light]
+card = "#F0F6EE"
+muted = "#4F6056"
+line_strong = "#ABCDA6"
+brand_fill = "#1F7A3D"
+brand_hover = "#1B6D36"
+brand_tint = "#E0EDDC"
+on_brand = "#FFFFFF"
+logo = "#3F8F56"
+logo_tint = "#3F8F56"
+fresh = "#1F7A3D"
+fresh_text = "#1B6D36"
+fresh_tint = "#E0EDDC"
+soon = "#4F6056"
+soon_text = "#15241B"
+soon_tint = "#D3E5CF"
+gone = "#C2281D"
+gone_text = "#B3241A"
+gone_tint = "#FDECE8"
+stone = "#74877B"
+stone_text = "#435249"
+stone_tint = "#E6ECE4"
+wood = "#ABCDA6"
+wood_dark = "#D3E5CF"
+grid = "#E0E9DE"
+axis = "#A3B2A7"
+diverging = ["#5F7066", "#E6ECE4", "#1F7A3D"]
+text_on_strong = "#FFFFFF"

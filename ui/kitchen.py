@@ -23,8 +23,8 @@ def category_name(category: str | None) -> str:
 
 def freshness_chip(days_left: float | None, *, urgency: bool = False) -> str:
     """The days-left chip, text always written out, and a neutral "No date" chip when there is no expiry.
-    Colours: the Insights shelves' thresholds (freshness_status), or with urgency (Home's Use first) chili up to
-    1 day left, turmeric for 2-3 days and muted after that."""
+    Colours: the Insights shelves' thresholds (freshness_status), or with urgency (Home's Use first) red up to
+    1 day left, the use-soon tint for 2-3 days and muted after that."""
     if days_left is None or (isinstance(days_left, float) and math.isnan(days_left)):
         return f'<span class="fg-tag">{escape(t("chip_no_date"))}</span>'
     days = math.floor(days_left)

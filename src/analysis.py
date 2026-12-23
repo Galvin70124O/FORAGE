@@ -23,7 +23,7 @@ DATA_PATH = PROJECT_ROOT / "data" / "cleaned_food_data.csv"
 OUTPUT_DIR = PROJECT_ROOT / "outputs" / "eda"
 
 # Chart colours come from the light palette, since these PNGs have a white background (DESIGN.md, Colour): neutral shades, and the accent for the one thing to notice.
-_SERIES = tomllib.loads((PROJECT_ROOT / "ui" / "themes" / "slate.toml").read_text(encoding="utf-8"))["theme"]["light"]["chartCategoricalColors"]
+_SERIES = tomllib.loads((PROJECT_ROOT / "ui" / "themes" / "shelf.toml").read_text(encoding="utf-8"))["theme"]["light"]["chartCategoricalColors"]
 ACCENT, NEUTRAL, NEUTRAL_LIGHT = _SERIES[:3]  # the palette may list a fourth shade for other charts
 
 

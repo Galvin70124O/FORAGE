@@ -69,7 +69,7 @@
  "continue_google": "Continue with Google",
  "copy_failed": "Could not copy. Select the text below instead.",
  "copy_list": "Copy list",
- "corr_legend": "Orange means the two variables rise together, blue-grey means one rises as the other falls, and the quiet middle shade means no linear relationship. The stronger the shade, the stronger the link.",
+ "corr_legend": "Green means the two variables rise together, grey means one rises as the other falls, and the quiet middle shade means no linear relationship. The stronger the shade, the stronger the link.",
  "data_tabs": "Kinds of data",
  "date": "Date",
  "db_unreachable": "Could not reach your saved data. Try again in a minute.",

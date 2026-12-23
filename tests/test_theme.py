@@ -1,4 +1,4 @@
-"""The active palette file: WCAG AA contrast in both modes, three colour tokens, one radius."""
+"""The active palette file: WCAG AA contrast in both modes, the kitchen-shelf colours, one radius."""
 
 import colorsys
 import re
@@ -81,7 +81,7 @@ def test_heatmap_cells_stay_readable_from_the_middle_to_both_ends(mode):
 def test_heatmap_diverges_neutral_middle_accent_positive_neutral_negative(mode):
     """No relationship sits at a neutral, strong positive goes to the accent, strong negative to a stronger neutral."""
     negative, middle, positive = PALETTE[mode]["diverging"]
-    assert is_neutral(middle) and is_neutral(negative)
+    assert is_quiet(middle) and is_quiet(negative)
     assert positive == RAW["forage"][mode]["brand_fill"]
     assert contrast(negative, middle) >= 1.5 and contrast(positive, middle) >= 1.5, "ends must differ from the middle"
 
@@ -182,76 +182,59 @@ def hue_and_saturation(hex_colour: str) -> tuple[float, float]:
     return hue * 360, saturation
 
 
-def is_neutral(hex_colour: str) -> bool:
-    """The tinted family shared by bg and text (a navy, hue about 215) or no real saturation at all."""
+def is_quiet(hex_colour: str) -> bool:
+    """A neutral: white, black or a grey with only a little green in it."""
+    return hue_and_saturation(hex_colour)[1] <= 0.3
+
+
+def is_green(hex_colour: str) -> bool:
+    return 95 <= hue_and_saturation(hex_colour)[0] <= 160
+
+
+def is_red(hex_colour: str) -> bool:
     hue, saturation = hue_and_saturation(hex_colour)
-    return saturation < 0.05 or 195 <= hue <= 235
-
-
-def is_accent_family(hex_colour: str) -> bool:
-    hue, saturation = hue_and_saturation(hex_colour)
-    return 10 <= hue <= 40 and saturation > 0.5
-
-
-def rgb(hex_colour: str) -> list[int]:
-    return [int(hex_colour[i:i + 2], 16) for i in (1, 3, 5)]
-
-
-def mix_of(colour: str, tokens3: tuple[str, str, str]) -> tuple[float, float]:
-    """Least-squares weights of `colour` = a*t1 + b*t2 + (1-a-b)*t3: (smallest weight, worst channel error)."""
-    c, (t1, t2, t3) = rgb(colour), (rgb(t) for t in tokens3)
-    u, v, w = ([x[i] - t3[i] for i in range(3)] for x in (t1, t2, c))
-    uu, vv, uv = sum(x * x for x in u), sum(x * x for x in v), sum(x * y for x, y in zip(u, v))
-    uw, vw = sum(x * y for x, y in zip(u, w)), sum(x * y for x, y in zip(v, w))
-    det = uu * vv - uv * uv
-    a, b = (uw * vv - vw * uv) / det, (vw * uu - uw * uv) / det
-    error = max(abs(w[i] - a * u[i] - b * v[i]) for i in range(3))
-    return min(a, b, 1 - a - b), error
-
-
-def three_tokens(mode: str) -> tuple[str, str, str]:
-    """bg, text and the accent fill: the only three colours of a mode."""
-    return RAW["theme"][mode]["backgroundColor"], RAW["theme"][mode]["textColor"], RAW["forage"][mode]["brand_fill"]
+    return (hue <= 15 or hue >= 340) and saturation > 0.4
 
 
 @pytest.mark.parametrize("mode", ["light", "dark"])
-def test_the_three_tokens_share_two_families(mode):
-    """DESIGN.md, Colour: bg and text are one tinted navy family, the accent is orange."""
-    bg, text, accent = three_tokens(mode)
-    assert is_neutral(bg) and is_neutral(text) and is_accent_family(accent)
+def test_the_palette_is_the_web_apps(mode):
+    """Both apps show one product: page, text, button and urgent colours are the ones in web/src/styles/tokens.css."""
+    css = (ROOT / "web" / "src" / "styles" / "tokens.css").read_text(encoding="utf-8")
+    light, dark = css.split('[data-theme="dark"]', 1)
+    web = {name: value.upper() for name, value in
+           re.findall(r"--([a-z-]+):\s*(#[0-9a-fA-F]{6})", light if mode == "light" else dark)}
+    p = tokens(mode)
+    assert (p["bg"], p["text"], p["muted"], p["brand_fill"], p["on_brand"], p["brand"], p["gone"], p["gone_tint"]) == (
+        web["bg"], web["ink"], web["muted"], web["green"], web["on-green"], web["green-text"], web["urgent"],
+        web["urgent-wash"])
 
 
 @pytest.mark.parametrize("mode", ["light", "dark"])
-def test_every_colour_is_a_mix_of_bg_text_and_accent(mode):
-    """No fourth colour: every value in the palette file lies between bg, text and the accent (rounding tolerance)."""
+def test_red_is_only_for_urgent_and_everything_else_is_green_or_quiet(mode):
+    """Tomato red marks what is urgent or wasted (the gone tokens) and nothing else; no other hue gets in."""
     colours = {**RAW["forage"][mode], **RAW["theme"][mode]}
     flat = [(k, c) for k, v in colours.items() if k != "sidebar" for c in (v if isinstance(v, list) else [v])]
     flat += list(RAW["theme"][mode]["sidebar"].items())
-    stray = [(k, c) for k, c in flat if mix_of(c, three_tokens(mode))[0] < -0.03 or mix_of(c, three_tokens(mode))[1] > 6]
-    assert stray == []
+    urgent = {"gone", "gone_text", "gone_tint"}
+    assert [(k, c) for k, c in flat if k in urgent and not is_red(c)] == []
+    assert [(k, c) for k, c in flat if k not in urgent and not (is_green(c) or c == "#FFFFFF")] == []
 
 
 @pytest.mark.parametrize("mode", ["light", "dark"])
-def test_accent_roles_keep_the_accent_hue(mode):
-    """primaryColor and the first chart colour are the accent, in light mode deepened toward the text colour: same hue."""
-    theme, brand = RAW["theme"][mode], RAW["forage"][mode]
-    accent_hue = hue_and_saturation(brand["brand_fill"])[0]
-    for colour in (theme["primaryColor"], theme["linkColor"], theme["chartCategoricalColors"][0], brand["soon"], brand["gone"]):
-        assert abs(hue_and_saturation(colour)[0] - accent_hue) <= 15, colour
-    if mode == "dark":
-        assert theme["primaryColor"] == brand["brand_fill"] == theme["chartCategoricalColors"][0]
-
-
-@pytest.mark.parametrize("mode", ["light", "dark"])
-def test_urgency_reads_as_warmth_and_gets_stronger_to_gone(mode):
-    """Fresh is the neutral tint; use-soon and gone are accent tints, the gone one carrying more accent."""
+def test_urgency_has_three_different_looks(mode):
+    """Fresh, use-soon and gone differ from each other and from the card they sit on."""
     p = tokens(mode)
-    bg = three_tokens(mode)[0]
-    assert is_neutral(p["fresh_tint"])
-    distance = {name: sum(abs(a - b) for a, b in zip(rgb(p[f"{name}_tint"]), rgb(bg))) for name in ("fresh", "soon", "gone")}
-    assert distance["soon"] > 0 and distance["gone"] > distance["soon"], distance
-    for name in ("soon", "gone"):
-        assert rgb(p[f"{name}_tint"])[0] > rgb(p[f"{name}_tint"])[2], f"{name} tint is not warm"
+    assert len({p[k] for k in ("card", "fresh_tint", "soon_tint", "gone_tint")}) == 4
+    assert len({p[k] for k in ("fresh", "soon", "gone")}) == 3
+
+
+@pytest.mark.parametrize("mode", ["light", "dark"])
+def test_the_most_urgent_card_is_filled_with_red_not_the_button_green(mode):
+    rule = re.search(r"\.fg-card:first-child \.fg-tag\.fs-gone \{([^}]*)\}", KITCHEN_CSS).group(1)
+    p = tokens(mode)
+    fill, label = p[_token(rule, "background")], p[_token(rule, "color")]
+    assert is_red(fill)
+    assert contrast(label, fill) >= TEXT
 
 
 def over(colour: str, share: float, surface: str) -> str:
@@ -293,7 +276,7 @@ def _token(rule: str, prop: str) -> str:
 @pytest.mark.parametrize("mode", ["light", "dark"])
 @pytest.mark.parametrize("selector", [r"\.fg-tag\.fs-gone", r"\.fg-tag\.fs-soon", r"\.fg-tag"])
 def test_use_first_chip_colours_meet_aa(mode, selector):
-    """Chili (to 1 day), turmeric (2-3 days) and the muted chip, read from the rules the chips actually use."""
+    """The urgent (to 1 day), soon (2-3 days) and muted chips, read from the rules the chips actually use."""
     rule = re.search(rf"(?:^|\n|\}})\s*{selector} \{{([^}}]*)\}}", CSS).group(1)
     p = tokens(mode)
     fg, bg = p[_token(rule, "color")], p[_token(rule, "background")]
@@ -313,8 +296,8 @@ def test_empty_state_is_a_solid_card():
 
 
 def test_primary_button_keeps_its_fill_after_a_tap():
-    """Phones keep :hover/:focus after a tap; outside the mouse-only hover rule the fill must stay the saffron fill,
-    or Streamlit's darker hover shows under the dark button text (seen on Scan a bill's Read the bill)."""
+    """Phones keep :hover/:focus after a tap; outside the mouse-only hover rule the fill must stay the brand fill,
+    or Streamlit's darker hover shows under the button text (seen on Scan a bill's Read the bill)."""
     outside_media = CSS.split("@media (hover: hover)")[0]
     rule = re.search(r'\[data-testid="stBaseButton-primary"\]:is\(:hover, :active, :focus\)[^{]*\{([^}]*)\}', outside_media)
     assert rule and "background: var(--fs-brand-fill)" in rule.group(1)

@@ -35,7 +35,7 @@ flash()
 buys, checks = personal_purchases(uid), personal_checks(uid)
 
 # Three cards; each is one button (name, then a subtitle line), so the whole card is the click and focus target.
-# With nothing logged yet the empty state below owns the one orange button, so the "I bought" card stays quiet.
+# With nothing logged yet the empty state below owns the one green button, so the "I bought" card stays quiet.
 with st.container(horizontal=True, key="fg-home-actions"):
     for page, label, sub, icon, kind in [
             ("views/bought.py", "nav_bought", "home_sub_bought", "add_shopping_cart",

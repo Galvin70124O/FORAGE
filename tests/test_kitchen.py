@@ -250,7 +250,7 @@ def test_inferred_categories_have_a_label_in_every_language():
 
 @pytest.mark.parametrize("days, tone", [(-1, "fs-gone"), (0, "fs-gone"), (1, "fs-gone"), (1.9, "fs-gone"),
                                         (2, "fs-soon"), (3, "fs-soon"), (3.5, "fs-soon"), (4, None), (12, None)])
-def test_use_first_chip_is_chili_to_one_day_turmeric_to_three_then_muted(days, tone):
+def test_use_first_chip_is_urgent_to_one_day_soon_to_three_then_muted(days, tone):
     from ui.kitchen import food_card
     chip = re.search(r'<span class="(fg-tag[^"]*)">', food_card("Milk", "1 L", days, category="Dairy")).group(1)
     assert chip == (f"fg-tag {tone}" if tone else "fg-tag"), chip
@@ -444,7 +444,7 @@ def test_home_use_first_shows_five_soonest_then_all_on_request(local_app):
 
 def test_home_puts_i_bought_first_and_the_rest_as_secondary(local_app):
     """Once something is logged, "I bought" is the one primary card; while Home is empty the empty state's own
-    button is the primary, so all three cards stay secondary (never two orange fills)."""
+    button is the primary, so all three cards stay secondary (never two green fills)."""
     local_app.session_state["onboarded"] = True
     local_app.run()
     local_app.switch_page("views/home.py").run()

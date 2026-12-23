@@ -3,7 +3,7 @@
 # add a file next to it and change this one line.
 
 [theme]
-base = "ui/themes/slate.toml"
+base = "ui/themes/shelf.toml"
 font = "Manrope:https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap, system-ui, sans-serif"
 headingFont = "Manrope:https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap, system-ui, sans-serif"
 headingFontWeights = [600, 600, 600, 600, 600, 600]
