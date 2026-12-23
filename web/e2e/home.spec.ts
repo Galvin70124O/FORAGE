@@ -2,7 +2,7 @@
 // today; the worst realistic data (break-ui) and a slow answer break nothing.
 import { expect, test } from "@playwright/test";
 import { ANA, fakeApi, htmlReply, jsonReply, recordShifts, replies, shifts } from "./api";
-import { HOME, HOME_API, HOME_API_EMPTY, HOME_API_WORST, stock } from "./fixtures";
+import { HOME_ALL, HOME_API, HOME_API_EMPTY, HOME_API_WORST, stock } from "./fixtures";
 
 const noSideScroll = (page: import("@playwright/test").Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 const ME = { "GET /api/me": jsonReply(ANA) };
@@ -59,7 +59,7 @@ for (const width of [320, 390, 1440]) {
 
 test("a hundred foods: nine on a phone until asked for, and no sideways scroll", async ({ page }) => {
   const foods = Array.from({ length: 100 }, (_, i) => stock(`Food ${i + 1}`, "Grains", "kg", 1, "1 kg", 1, "1 kg", i));
-  await fakeApi(page, { ...ME, ...replies({ ...HOME_API, "GET /api/pantry": { empty: false, foods }, "GET /api/home": HOME }) });
+  await fakeApi(page, { ...ME, ...replies({ "GET /api/home/all": { ...HOME_ALL, pantry: { empty: false, foods } } }) });
   await page.goto("/");
   await expect(page.getByRole("region", { name: "Use today: Food 1" })).toBeVisible();
   await expect(page.getByRole("main").locator(".item")).toHaveCount(8); // and the large one
@@ -69,7 +69,7 @@ test("a hundred foods: nine on a phone until asked for, and no sideways scroll",
 });
 
 test("Home keeps its title and says once that it is waking up", async ({ page }) => {
-  await fakeApi(page, { ...ME, "GET /api/home": htmlReply(200), "GET /api/pantry": htmlReply(200), "GET /api/shopping": htmlReply(200) });
+  await fakeApi(page, { ...ME, "GET /api/home/all": htmlReply(200) });
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeAttached();
   await expect(page.getByText("Waking up the kitchen…")).toBeVisible({ timeout: 6000 });

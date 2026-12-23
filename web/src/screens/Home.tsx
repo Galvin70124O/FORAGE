@@ -1,9 +1,9 @@
 // Home: the kitchen shelf. What is past its date, what to use today, then everything else in order of days left, with the
-// money wasted near the top and the shopping list beside it on a laptop. The API works everything out; this screen
-// orders, words and lays out its answers. Its three requests run together and each part shows as soon as its own is in.
+// money wasted near the top and the shopping list beside it on a laptop. The API (GET /api/home/all) works
+// everything out and answers once with the figures, the pantry and the shopping list; this screen orders and words them.
 import { TriangleAlert } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { useResource, type Resource } from "../api/resource";
+import { useResource } from "../api/resource";
 import type { components } from "../api/schema";
 import { Async } from "../components/Async";
 import { ShelfSkeleton, Skeleton } from "../components/Blocks";
@@ -16,9 +16,7 @@ import { t, useLang } from "../i18n";
 import { Link } from "../router";
 import { useWide } from "../shell/useWide";
 
-type Shelf = components["schemas"]["PantryScreen"];
-type Figures = components["schemas"]["HomeFigures"];
-type List = components["schemas"]["ShoppingList"];
+type Screen = components["schemas"]["HomeScreen"];
 
 const PHONE_FOODS = 9; // the most urgent ones, before "Show all"
 const LAPTOP_FOODS = 24;
@@ -31,36 +29,25 @@ export const bySoonest = (foods: PantryFood[]): PantryFood[] =>
 export function Home() {
   const lang = useLang();
   const day = isoDate(new Date()); // the phone's day, not UTC
-  const shelf = useResource<Shelf>(`/api/pantry?day=${day}&lang=${lang}`);
-  const figures = useResource<Figures>(`/api/home?today=${day}&lang=${lang}`);
-  const list = useResource<List>(`/api/shopping?today=${day}&lang=${lang}`);
-  const parts: Resource<unknown>[] = [shelf, figures, list];
-  const started = parts.some((part) => part.status.state === "ok");
-  // Until something has loaded, one message for the whole page. After that the server is awake, so slow parts keep their bars.
-  const waiting: Resource<unknown> = { ...(parts.find((part) => part.status.state === "signed_out") ?? shelf), retry: () => parts.forEach((part) => part.retry()) };
-  const coming = waiting.status.state === "loading" || waiting.status.state === "waking";
-  const side = started
-    ? (
-      <Async resource={list} skeleton={<Skeleton rows={6} />} quiet>
-        {(data) => <ShopList data={data} day={day} />}
-      </Async>
-    )
-    : coming && <Skeleton rows={6} />;
+  const home = useResource<Screen>(`/api/home/all?today=${day}&lang=${lang}`);
+  const { status } = home;
+  const coming = status.state === "loading" || status.state === "waking"; // the page says what is wrong, once; the side only waits
+  const side = status.state === "ok" ? <ShopList data={status.data.shopping} day={day} /> : coming && <Skeleton rows={6} />;
 
   return (
     <Columns label={t("title_shopping")} side={side}>
       <h1 className="hidden">{t("title_home")}</h1>
-      {started ? <Kitchen shelf={shelf} figures={figures} list={list} /> : <Async resource={waiting} skeleton={<ShelfSkeleton />}>{() => null}</Async>}
+      <Async resource={home} skeleton={<ShelfSkeleton />}>{(data) => <Kitchen {...data} />}</Async>
     </Columns>
   );
 }
 
-function Kitchen({ shelf, figures, list }: { shelf: Resource<Shelf>; figures: Resource<Figures>; list: Resource<List> }) {
+function Kitchen({ pantry, figures, shopping }: Screen) {
   const wide = useWide();
   const [all, setAll] = useState(false);
-  if (shelf.status.state === "ok" && shelf.status.data.empty) return <EmptyShelf />;
+  if (pantry.empty) return <EmptyShelf />;
 
-  const foods = shelf.status.state === "ok" ? bySoonest(shelf.status.data.foods) : [];
+  const foods = bySoonest(pantry.foods);
   const shown = all ? foods : foods.slice(0, wide ? LAPTOP_FOODS : PHONE_FOODS);
   const days = (food: PantryFood) => (food.days_left === null ? null : Math.floor(food.days_left));
   const past = shown.filter((food) => (days(food) ?? 0) < 0);
@@ -69,8 +56,7 @@ function Kitchen({ shelf, figures, list }: { shelf: Resource<Shelf>; figures: Re
   const dueToday = foods.filter((food) => days(food) === 0).length;
   const next = dueToday === 0 && rest[0] && days(rest[0]) !== null ? rest[0] : null; // a calm day's large food
   const onShelf = next ? rest.slice(1) : rest;
-  const numbers = figures.status.state === "ok" ? figures.status.data : null;
-  const toBuy = list.status.state === "ok" && list.status.data.shown ? list.status.data.items.length : 0;
+  const toBuy = shopping.shown ? shopping.items.length : 0;
 
   return (
     <>
@@ -81,14 +67,12 @@ function Kitchen({ shelf, figures, list }: { shelf: Resource<Shelf>; figures: Re
         </section>
       )}
       <div className="home__top">
-        <Async resource={shelf} skeleton={<ShelfSkeleton />} quiet>
-          {() => (foods.length === 0 ? <UsedUp /> : <Today foods={today} count={dueToday} next={next} />)}
-        </Async>
-        <Async resource={figures} skeleton={<Skeleton rows={2} />} quiet>{(data) => <Month figures={data} />}</Async>
+        {foods.length === 0 ? <UsedUp /> : <Today foods={today} count={dueToday} next={next} />}
+        <Month figures={figures} />
       </div>
-      {numbers !== null && numbers.check_due_days !== null && (
+      {figures.check_due_days !== null && (
         <div className="due">
-          <p>{t("check_due", { days: numbers.check_due_days })}</p>
+          <p>{t("check_due", { days: figures.check_due_days })}</p>
           <Link className="button button--tertiary" to="/pantry">{t("check_now")}</Link>
         </div>
       )}
@@ -142,7 +126,7 @@ function Hero({ title, calm, children }: { title: string; calm?: boolean; childr
 }
 
 /** The month's money: what was thrown away, large, and what was spent. Unknown is said in words, never as a zero. */
-function Month({ figures: { glance, use_first: soon } }: { figures: Figures }) {
+function Month({ figures: { glance, use_first: soon } }: { figures: Screen["figures"] }) {
   if (!glance) return null;
   const notes = glance.notes.map((note) => note.key);
   const atRisk = soon.filter((food) => food.risk_value !== null && (food.days_left === null || food.days_left >= 0)).map((food) => food.food);

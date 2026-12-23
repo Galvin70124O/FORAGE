@@ -1,13 +1,13 @@
 // BUILD_PLAN 4.3: More > Account. Reset my account empties the kitchen and keeps the person signed in; Delete my account
 // and data ends on a goodbye screen. Each names what goes, and each waits for a typed confirmation.
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { ANA, down, fakeApi, jsonReply, type Handler } from "./api";
-import { HOME_EMPTY } from "./fixtures";
+import { ANA, down, fakeApi, jsonReply, replies, type Handler } from "./api";
+import { HOME_API_EMPTY } from "./fixtures";
 
 const LONG_EMAIL = "bartholomew.fitzgerald@northwind-industries-holdings.example.com";
 
 async function openAccount(page: Page, handlers: Record<string, Handler> = {}, person = ANA) {
-  await fakeApi(page, { "GET /api/me": jsonReply(person), "GET /api/home": jsonReply(HOME_EMPTY), ...handlers });
+  await fakeApi(page, { "GET /api/me": jsonReply(person), ...replies(HOME_API_EMPTY), ...handlers });
   await page.goto("/");
   await page.getByRole("button", { name: "More" }).click();
   await page.getByRole("link", { name: "Account" }).click();

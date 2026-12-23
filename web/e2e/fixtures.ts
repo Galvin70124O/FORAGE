@@ -126,7 +126,8 @@ export const DATA_WORST = Array.from({ length: 60 }, (_, i) => ({
   category: "Grains", quantity: i === 0 ? 12676.5 : 1 + i, unit: i === 1 ? "pieces of something unusually long" : "kg", total_price: i === 0 ? 9_999_999 : i % 5 === 0 ? null : 10 * i, shelf_life_days: 30,
 }));
 
-// ---- Home: three answers, one screen ----------------------------------------------------------------------------
-export const HOME_API = { "GET /api/home": HOME, "GET /api/pantry": PANTRY, "GET /api/shopping": SHOP };
-export const HOME_API_EMPTY = { "GET /api/home": HOME_EMPTY, "GET /api/pantry": PANTRY_EMPTY, "GET /api/shopping": SHOP_EMPTY };
-export const HOME_API_WORST = { "GET /api/home": HOME_WORST, "GET /api/pantry": PANTRY_WORST, "GET /api/shopping": SHOP_WORST };
+// ---- Home: one answer with everything --------------------------------------------------------------------------
+export const HOME_ALL = { figures: HOME, pantry: PANTRY, shopping: SHOP };
+export const HOME_API = { "GET /api/home/all": HOME_ALL };
+export const HOME_API_EMPTY = { "GET /api/home/all": { figures: HOME_EMPTY, pantry: PANTRY_EMPTY, shopping: SHOP_EMPTY } };
+export const HOME_API_WORST = { "GET /api/home/all": { figures: HOME_WORST, pantry: PANTRY_WORST, shopping: SHOP_WORST } };
