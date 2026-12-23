@@ -22,7 +22,7 @@ test("past its date comes first and is never something to use; then today's food
   await page.goto("/");
   const past = page.getByRole("region", { name: "Past its date. Check before using." });
   const today = page.getByRole("region", { name: "Use today: Spinach" });
-  const money = page.getByRole("region", { name: "thrown away this month" });
+  const money = page.getByRole("region", { name: "This month" });
   const shelf = page.getByRole("list", { name: "On the shelf" });
   await expect(past).toContainText("Bread");
   await expect(past).not.toContainText(/use today|eat/i);

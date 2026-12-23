@@ -141,7 +141,7 @@ function Month({ figures: { glance, use_first: soon } }: { figures: Screen["figu
   const notes = glance.notes.map((note) => note.key);
   const atRisk = soon.filter((food) => food.risk_value !== null && (food.days_left === null || food.days_left >= 0)).map((food) => food.food);
   return (
-    <section className="money" aria-label={t("stat_wasted")}>
+    <section className="money" aria-label={t("this_month")}>
       {glance.show_waste && <p><b className="num">{glance.wasted > 0 ? t("about_amount", { amount: rupees(glance.wasted) }) : rupees(0)}</b>{t("stat_wasted")}</p>}
       {!notes.includes("month_quiet") && <p><b className="num">{rupees(glance.spent)}</b>{t("stat_spent")}</p>}
       {notes.includes("month_quiet") && <p className="money__note">{t("month_quiet")}</p>}

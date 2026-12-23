@@ -163,7 +163,7 @@ describe("an empty shelf", () => {
 });
 
 describe("the month's money", () => {
-  const month = () => screen.findByRole("region", { name: "thrown away this month" });
+  const month = () => screen.findByRole("region", { name: "This month" });
 
   it("shows what was thrown away and what was spent as two plain figures, with Indian grouping", async () => {
     open(shelfOf(food("Milk", 0)), { figures: figures({ glance: glance({ wasted: 1450, spent: 126765 }) }) });
