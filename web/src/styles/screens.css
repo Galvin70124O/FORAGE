@@ -4,7 +4,7 @@
 .shell { --gutter: 20px; min-height: 100dvh; }
 .skip-link { position: absolute; left: 8px; top: -80px; z-index: 40; display: inline-flex; align-items: center; min-height: 44px; padding: 8px 20px; border-radius: var(--radius-button); background: var(--green); color: var(--on-green); }
 .skip-link:focus { top: 8px; }
-.brand { display: inline-block; border-bottom: 2px solid var(--control); font-size: var(--size-large); font-weight: 600; line-height: 1.25; }
+.brand { display: inline-block; border-bottom: 2px solid var(--control); color: var(--green-text); font-size: var(--size-large); font-weight: 600; line-height: 1.25; }
 .shell__main { outline: none; padding-bottom: calc(var(--tabs) + env(safe-area-inset-bottom) + 28px); }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(12px + env(safe-area-inset-top)) var(--gutter) 8px; color: var(--muted); }
 .nav__item { display: flex; align-items: center; min-width: 0; min-height: 44px; color: var(--muted); text-decoration: none; cursor: pointer; }
@@ -127,8 +127,8 @@
 
 /* ================= laptop: the shelf on the left, the list (or the food in hand) on the right ===================== */
 @media (min-width: 900px) {
-  .shell--wide { --gutter: 40px; display: flex; flex-direction: column; }
-  .nav { display: flex; align-items: center; gap: 32px; height: var(--nav); padding: 0 40px; }
+  .shell--wide { --gutter: 40px; --spare: max(0px, (100vw - var(--frame)) / 2); display: flex; flex-direction: column; } /* what a wider screen leaves on each side */
+  .nav { display: flex; align-items: center; gap: 32px; height: var(--nav); padding: 0 calc(var(--gutter) + var(--spare)); }
   .nav__items { display: flex; flex: 1; gap: 24px; min-width: 0; }
   .nav .nav__item { padding: 8px 0; box-shadow: inset 0 -2px 0 var(--line, transparent); line-height: 1.25; white-space: nowrap; }
   .nav__person { min-width: 0; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: var(--size-small); }
@@ -138,13 +138,13 @@
   .welcome .shelf { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); margin-inline: calc(-1 * var(--gutter)); padding: 0; }
   .shell--wide .shell__main { flex: 1; display: grid; padding: 0; }
   .shell--wide .page { width: 100%; max-width: 1040px; margin: 0 auto; padding: 20px 40px 56px; }
-  .cols { display: grid; grid-template-columns: minmax(0, 1fr) clamp(416px, 30vw, 576px); }
-  .cols--list { grid-template-columns: minmax(0, 1fr) minmax(416px, 600px); }
+  .cols { --side: 432px; display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--side) + var(--spare)); padding-left: var(--spare); } /* the side's ground runs on to the window's edge */
+  .cols--list { --side: clamp(416px, 40vw, 560px); }
   .shell--wide .cols > .page { max-width: none; padding-top: 12px; }
   .shell--wide .side { --gutter: 28px; --ground: var(--wash); --field: var(--bg); padding: 0; background: var(--wash); }
   .side .choice, .side .state, .side .sharetext, .side .card { background: var(--bg); }
   .side .choice[aria-pressed="true"] { background: var(--wash-strong); }
-  .side__in { position: sticky; top: 0; max-height: calc(100dvh - var(--nav)); padding: 26px var(--gutter) 32px; overflow: hidden auto; } /* the food in hand stays in view while the shelf scrolls */
+  .side__in { position: sticky; top: 0; max-height: calc(100dvh - var(--nav)); padding: 26px calc(40px + var(--spare)) 32px var(--gutter); overflow: hidden auto; } /* the food in hand stays in view while the shelf scrolls */
   .side .shelf-head { padding-top: 0; }
   .side .shop__row { min-height: 52px; }
   .cols--list .shop__row { min-height: 60px; }

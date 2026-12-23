@@ -42,11 +42,17 @@
   --size-title: 22px;
   --size-head: 28px;
   --ease: cubic-bezier(.23, 1, .32, 1);
+  --frame: 1440px; /* as wide as the laptop's layout gets */
   --nav: 76px; /* the laptop's top bar */
   --tabs: 70px; /* the phone's tab bar, without the safe area */
 }
 /* Tamil words are longer. */
 :root:lang(ta) { --size-tab: 12px; --size-large: 17px; --size-title: 20px; --size-head: 24px; }
+/* A laptop is read from further away. */
+@media (min-width: 900px) {
+  :root { --size-small: 15px; --size-title: 24px; --size-head: 30px; }
+  :root:lang(ta) { --size-title: 22px; --size-head: 26px; }
+}
 
 :root[data-theme="dark"] {
   color-scheme: dark;

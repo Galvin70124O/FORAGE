@@ -58,9 +58,9 @@ describe("what to use today", () => {
     expect(names(today)).toEqual(["Spinach", "Curd"]);
   });
 
-  it("is one short line on a calm day, and every food stays on the shelf", async () => {
+  it("is only a heading on a calm day, and every food stays on the shelf", async () => {
     open(shelfOf(food("Rice", null), food("Milk", 3), food("Eggs", 9)));
-    expect((await screen.findByText("Nothing to use up today")).tagName).toBe("P");
+    expect(await screen.findByRole("heading", { level: 2, name: "Nothing to use up today" })).toBeInTheDocument();
     expect(document.querySelector(".hero")).toBeNull();
     expect(names(screen.getByRole("list", { name: "On the shelf" }))).toEqual(["Milk", "Eggs"]);
   });

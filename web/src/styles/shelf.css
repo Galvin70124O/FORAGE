@@ -6,6 +6,8 @@
 .pic__used { display: block; filter: var(--used); }
 .pic__left { position: absolute; inset: 0 0 auto; aspect-ratio: 1; }
 .pic__left svg { margin: 0; }
+/* In a row nothing stands on a line, so the food itself (y = --top to 90) is centred on the words beside it. */
+:is(.shop__row, .recent li, .datarow) > .pic { transform: translateY(calc(var(--top) / -180 * 100%)); }
 /* How much is left, as a bar: only where it is known. The amount beside it says the same in words. */
 .level { display: block; width: 64px; height: 4px; margin: 5px 0 4px; border-radius: var(--radius-small); background: var(--track); overflow: hidden; }
 .level > span { display: block; height: 100%; border-radius: inherit; background: var(--green); }
@@ -50,7 +52,7 @@
 .hero__say .level { width: min(100%, 220px); height: 6px; margin-top: 8px; }
 .hero--one .button { flex: 1 0 auto; }
 .hero .shelf { margin-top: 14px; margin-inline: 0; }
-.calm { padding-top: 8px; }
+.calm { padding-top: 8px; font-size: var(--size-text); font-weight: 400; line-height: 1.45; }
 .month { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 40px; padding-top: 16px; }
 .money { display: flex; flex-wrap: wrap; gap: 8px 32px; min-width: 0; color: var(--muted); font-size: var(--size-small); line-height: 1.35; overflow-wrap: anywhere; }
 .money > * { min-width: 0; }
@@ -58,8 +60,8 @@
 .money__note { flex: 1 1 100%; }
 .due { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; flex: 1 1 300px; max-width: 560px; }
 .due p { flex: 1 1 200px; }
-.foods { container: foods / inline-size; --when: 0px; }
-.foods:has(.days, .tag) { --when: 9.5em; } /* no column for days when no food has any */
+.foods { container: foods / inline-size; --when: 0px; --level-end: -20px; } /* no food has days: no column for them, and the bars run to the end of the line */
+.foods:has(.days, .tag) { --when: 9.5em; --level-end: 0px; }
 .foods:lang(ta):has(.days, .tag) { --when: 11.5em; }
 .foods__undated { padding: 18px 0 10px; }
 .shelf + .button { margin-bottom: 8px; }
@@ -69,16 +71,16 @@
   .foods .shelf { display: block; margin-inline: 0; padding: 0; overflow: visible; }
   .foods li.item { display: block; }
   .foods :is(.item__go, span.item) {
-    position: relative; display: grid; grid-template: minmax(68px, auto) / 52px minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) var(--when);
-    align-items: center; column-gap: 20px; padding-right: 4px; text-align: left;
+    position: relative; display: grid; grid-template: minmax(68px, auto) / 52px minmax(8em, .8fr) minmax(0, .6fr) minmax(0, 1.2fr) var(--when);
+    align-items: center; column-gap: 20px; text-align: left;
   }
   .foods .item__type { display: none; }
-  .foods .item__pic { grid-area: 1 / 1; align-self: end; } /* it stands on its line: still a shelf */
-  .foods .item__pic .pic { width: 52px; }
+  .foods .item__pic { grid-area: 1 / 1; }
+  .foods .item__pic .pic { width: 52px; transform: translateY(calc(var(--top) / -180 * 100%)); } /* the line is only a divider here */
   .foods .item__text { display: contents; }
   .foods .item__name { grid-area: 1 / 2; font-size: var(--size-large); }
-  .foods .item__amount { grid-area: 1 / 3; font-size: var(--size-text); text-align: right; } /* right beside its level */
-  .foods .level { grid-area: 1 / 4; width: 100%; max-width: 240px; height: 6px; margin: 0; }
+  .foods .item__amount { grid-area: 1 / 3; font-size: var(--size-text); }
+  .foods .level { grid-area: 1 / 4; width: auto; height: 6px; margin: 0 var(--level-end) 0 0; }
   .foods :is(.days, .tag) { grid-area: 1 / 5; justify-self: start; margin: 0; }
   .foods .days { font-size: var(--size-text); }
   .foods .blank--word { grid-area: 1 / 2; margin: 0; }
@@ -115,6 +117,13 @@
   .hero { padding: 20px 24px; }
   .hero__pic { width: 112px; }
   .hero .shelf { padding: 0; }
+  /* One block: the heading (or the food due today), then the figures and the reminder in one line under it. */
+  .calm { font-size: var(--size-head); font-weight: 600; line-height: 1.25; }
+  .month { justify-content: flex-start; align-items: flex-start; gap: 12px 48px; padding-top: 14px; }
+  .money { display: grid; grid-template-columns: auto auto; justify-content: start; gap: 8px 48px; min-width: min(100%, 18em); }
+  .money__note { grid-column: 1 / -1; contain: inline-size; } /* a long note wraps under the figures, and never pushes the reminder away */
+  .due { flex: 0 1 auto; gap: 0 20px; }
+  .due p { flex: 0 1 19em; }
 }
 /* Two short types in one row (Shelves.tsx): six columns between them, on the same planks. Stacked where that is too tight. */
 .shelves { container-type: inline-size; }

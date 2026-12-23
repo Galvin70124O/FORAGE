@@ -44,9 +44,9 @@ describe("type", () => {
 });
 
 describe("colour", () => {
-  it("keeps green for main buttons, links, the current page and levels", () => {
+  it("keeps green for main buttons, links, the current page, levels and the name FORAGE", () => {
     const green = [...styles.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, , body]) => /var\(--green(-text)?\)/.test(body)).map(([, selector]) => selector.trim());
-    expect(green.sort()).toEqual([".button--primary", ".button--tertiary", ".level > span", ".more summary", '.nav__item[aria-current="page"]', ".scan", ".skip-link"].sort());
+    expect(green.sort()).toEqual([".brand", ".button--primary", ".button--tertiary", ".level > span", ".more summary", '.nav__item[aria-current="page"]', ".scan", ".skip-link"].sort());
   });
 
   it("comes from the tokens, never a colour written into a rule", () => {

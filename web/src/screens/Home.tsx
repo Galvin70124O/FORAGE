@@ -99,9 +99,9 @@ const Foods = ({ foods, label }: { foods: PantryFood[]; label: string }) => (
   <ul className="shelf" aria-labelledby={label}>{foods.map((food) => <StockedItem key={food.food} food={food} />)}</ul>
 );
 
-/** What is due today: one food large, or all of them when there are several. A calm day is one line. */
+/** What is due today: one food large, or all of them when there are several. A calm day is only a heading. */
 function Today({ foods, count }: { foods: PantryFood[]; count: number }) {
-  if (count === 0) return <p className="calm">{t("today_nothing")}</p>;
+  if (count === 0) return <h2 className="calm">{t("today_nothing")}</h2>;
   if (count > 1) {
     return (
       <section className="hero foods" aria-labelledby="today">
