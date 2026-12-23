@@ -19,9 +19,19 @@ describe("who sees what", () => {
   it("shows the sign-in screen to someone signed out", async () => {
     mockApi({ "GET /api/me": json({ detail: "not_signed_in" }, 401) });
     render(<App />);
-    expect(await screen.findByRole("heading", { level: 1, name: "Sign in to FORAGE" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Know what to use before it goes off" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Sign in with Google" })).toHaveAttribute("href", "/api/auth/login");
     expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
+  });
+
+  it("shows a sample shelf on the sign-in screen, labelled as a sample, with nothing on it to tap", async () => {
+    mockApi({ "GET /api/me": json({ detail: "not_signed_in" }, 401) });
+    render(<App />);
+    const sample = await screen.findByRole("region", { name: "A sample shelf, not real data" });
+    expect(within(sample).getAllByRole("listitem").length).toBeGreaterThan(5);
+    expect(within(sample).getByText("Use today")).toBeInTheDocument();
+    expect(within(sample).queryByRole("link")).not.toBeInTheDocument();
+    expect(within(sample).queryByRole("button")).not.toBeInTheDocument();
   });
 
   it.each([
@@ -40,7 +50,7 @@ describe("who sees what", () => {
     window.history.replaceState({}, "", "/?signin=whatever");
     mockApi({ "GET /api/me": json({ detail: "not_signed_in" }, 401) });
     render(<App />);
-    expect(await screen.findByRole("heading", { level: 1, name: "Sign in to FORAGE" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Know what to use before it goes off" })).toBeInTheDocument();
   });
 
   it("shows the app to someone signed in", async () => {
@@ -62,13 +72,13 @@ describe("navigation", () => {
     expect(document.querySelector(".rail")).toBeNull();
   });
 
-  it("puts the same five in a left rail, under the FORAGE mark, on a desktop", async () => {
+  it("puts the same five in a bar along the top, beside the FORAGE mark, on a laptop", async () => {
     setMedia(true);
     render(<App />);
-    const rail = await screen.findByRole("navigation", { name: "Main" });
-    expect(rail).toHaveClass("rail");
-    expect(within(rail).getByText("FORAGE")).toBeInTheDocument();
-    expect(rail.querySelectorAll("a, button")).toHaveLength(5);
+    const bar = await screen.findByRole("navigation", { name: "Main" });
+    expect(within(screen.getByRole("banner")).getByText("FORAGE")).toBeInTheDocument();
+    expect(screen.getByRole("banner")).toContainElement(bar);
+    expect(bar.querySelectorAll("a, button")).toHaveLength(5);
     expect(document.querySelector(".tabbar")).toBeNull();
   });
 
@@ -124,15 +134,15 @@ describe("the More sheet", () => {
     expect(link).toHaveTextContent("Opens the Insights app in a new tab");
   });
 
-  it("switches between the dark and light themes and remembers the choice", async () => {
+  it("starts light, switches to the dark theme and remembers the choice", async () => {
     mockApi({ "GET /api/me": json(ANA) });
     const user = userEvent.setup();
     render(<App />);
     await user.click(await screen.findByRole("button", { name: "More" }));
-    await user.click(screen.getByRole("button", { name: "Switch to the light theme" }));
-    expect(document.documentElement.dataset.theme).toBe("light");
-    expect(window.localStorage.getItem("forage-theme")).toBe("light");
-    expect(screen.getByRole("button", { name: "Switch to the dark theme" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Switch to the dark theme" }));
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(window.localStorage.getItem("forage-theme")).toBe("dark");
+    expect(screen.getByRole("button", { name: "Switch to the light theme" })).toBeInTheDocument();
   });
 
   it("signs out with the X-Forage header and returns to the sign-in screen", async () => {
@@ -141,7 +151,7 @@ describe("the More sheet", () => {
     render(<App />);
     await user.click(await screen.findByRole("button", { name: "More" }));
     await user.click(screen.getByRole("button", { name: "Sign out" }));
-    expect(await screen.findByRole("heading", { level: 1, name: "Sign in to FORAGE" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Know what to use before it goes off" })).toBeInTheDocument();
     expect(api.seen.some((call) => call.method === "POST" && call.path === "/api/auth/logout")).toBe(true);
     const init = vi.mocked(fetch).mock.calls.find(([path]) => path === "/api/auth/logout")?.[1];
     expect((init?.headers as Record<string, string>)["X-Forage"]).toBe("1");
@@ -269,6 +279,6 @@ describe("language (BUILD_PLAN 2.4)", () => {
     mockApi({ "GET /api/me": json({ detail: "not_signed_in" }, 401) });
     await setLang("ta");
     render(<App />);
-    expect(await screen.findByRole("heading", { level: 1, name: ta.signin_title })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: ta.signin_promise })).toBeInTheDocument();
   });
 });

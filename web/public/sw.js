@@ -4,7 +4,7 @@
 // visit on, not the first; precache them from /index.html if first-visit offline ever matters.
 // shortcut: each deploy adds its hashed /assets to this cache and nothing prunes them until CACHE is bumped; fine for a
 // shell this small, bump the version in the name if it ever grows.
-const CACHE = "forage-shell-v1";
+const CACHE = "forage-shell-v2";
 const SHELL = "/index.html";
 
 function keep(request, response) {

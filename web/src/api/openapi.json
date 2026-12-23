@@ -40,6 +40,17 @@
       },
       "BillRow": {
         "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
           "food": {
             "title": "Food",
             "type": "string"
@@ -61,7 +72,8 @@
           "food",
           "quantity",
           "unit",
-          "total_price"
+          "total_price",
+          "category"
         ],
         "title": "BillRow",
         "type": "object"
@@ -107,6 +119,20 @@
       },
       "BoughtScreen": {
         "properties": {
+          "categories": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Categories",
+            "type": "object"
+          },
           "names": {
             "items": {
               "type": "string"
@@ -149,6 +175,7 @@
         "required": [
           "tiles",
           "names",
+          "categories",
           "repeat_last",
           "repeat_week",
           "recent"
@@ -476,6 +503,26 @@
           "glance"
         ],
         "title": "HomeFigures",
+        "type": "object"
+      },
+      "HomeScreen": {
+        "properties": {
+          "figures": {
+            "$ref": "#/components/schemas/HomeFigures"
+          },
+          "pantry": {
+            "$ref": "#/components/schemas/PantryScreen"
+          },
+          "shopping": {
+            "$ref": "#/components/schemas/ShoppingList"
+          }
+        },
+        "required": [
+          "figures",
+          "pantry",
+          "shopping"
+        ],
+        "title": "HomeScreen",
         "type": "object"
       },
       "ImportBody": {
@@ -846,6 +893,17 @@
       },
       "PantryFood": {
         "properties": {
+          "after_purchase": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After Purchase"
+          },
           "available": {
             "title": "Available",
             "type": "number"
@@ -888,6 +946,17 @@
             "title": "Full Text",
             "type": "string"
           },
+          "last_check": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Check"
+          },
           "unit": {
             "anyOf": [
               {
@@ -908,7 +977,9 @@
           "expected_text",
           "available",
           "full_text",
-          "days_left"
+          "days_left",
+          "after_purchase",
+          "last_check"
         ],
         "title": "PantryFood",
         "type": "object"
@@ -2188,6 +2259,68 @@
           }
         },
         "summary": "Home Figures"
+      }
+    },
+    "/api/home/all": {
+      "get": {
+        "operationId": "home_screen_api_home_all_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "today",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Today"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "default": "en",
+              "enum": [
+                "en",
+                "hi",
+                "ta"
+              ],
+              "title": "Lang",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeScreen"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Home Screen"
       }
     },
     "/api/me": {

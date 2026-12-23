@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fastapi import FastAPI
 
-from api import account, auth, bills, bought, data, guard, home, kitchen, pantry, preferences, shopping
+from api import account, auth, bills, bought, data, guard, home, home_all, kitchen, pantry, preferences, shopping
 from api.db import store_for
 from api.limits import BodyLimit
 from api.settings import Settings
@@ -29,6 +29,7 @@ def create_app(settings: Settings | None = None, store: Store | None = None) -> 
     app.include_router(kitchen.router)
     app.include_router(preferences.router)
     app.include_router(home.router)
+    app.include_router(home_all.router)
     app.include_router(bought.router)
     app.include_router(pantry.router)
     app.include_router(shopping.router)

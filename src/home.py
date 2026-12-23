@@ -18,6 +18,7 @@ from pantry import (
     expected_stock,
     expiring_soon,
     likely_wasted,
+    periods,
     stock_batches,
     unlocked,
     wasted_value,
@@ -32,15 +33,20 @@ WASTE_SHOWN_FROM = 5  # rupees: below this the month's waste reads as zero
 
 @dataclass(frozen=True)
 class Basis:
-    """What every Home block is computed from: unlock counts, expected stock and its purchase batches."""
+    """What every Home block is computed from, each worked out once: periods, unlock counts, expected stock, its
+    purchase batches and the week's shopping list. Made for one request and handed along, never kept."""
+    table: pd.DataFrame
     cover: dict
     stock: pd.DataFrame
     batches: pd.DataFrame
+    plan: pd.DataFrame
 
 
 def basis(buys: pd.DataFrame, checks: pd.DataFrame, today: pd.Timestamp) -> Basis:
-    stock = expected_stock(buys, checks, today)
-    return Basis(coverage(buys, checks), stock, stock_batches(buys, stock))
+    table = periods(buys, checks)
+    stock = expected_stock(buys, checks, today, table)
+    batches = stock_batches(buys, stock)
+    return Basis(table, coverage(buys, checks, table), stock, batches, buy_list(stock, batches, today, LIST_DAYS))
 
 
 def check_due_days(checks: pd.DataFrame, today: pd.Timestamp) -> int | None:
@@ -86,10 +92,10 @@ def at_a_glance(buys: pd.DataFrame, checks: pd.DataFrame, base: Basis, today: pd
     """This month's spend and waste, this week's list size and the last check, plus the note keys that explain
     them. A figure that cannot be worked out yet is None (or `show_waste` False), never a misleading zero."""
     shown, reliable, _ = unlocked("buy_list", base.cover)
-    items = shopping_items(buy_list(base.stock, base.batches, today, LIST_DAYS))[0] if shown else []
+    items = shopping_items(base.plan)[0] if shown else []
     show_waste = unlocked("waste", base.cover)[0]
     month_start = today.replace(day=1)
-    frame = analysis_frame(buys, checks)
+    frame = analysis_frame(buys, checks, base.table)
     month = frame[frame["Date"] >= month_start] if not frame.empty else frame
     spent = float(buys.loc[buys["date"] >= month_start, "total_price"].sum())
     wasted = float(wasted_value(month).sum(min_count=1)) if show_waste and not month.empty else 0.0

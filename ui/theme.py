@@ -1,14 +1,13 @@
 """FORAGE's design tokens, the one stylesheet and the one Plotly template.
 
 Every colour comes from the palette file that .streamlit/config.toml names in theme.base
-(ui/themes/slate.toml): Streamlit reads its [theme.*] tables, this module reads the same file,
+(ui/themes/shelf.toml): Streamlit reads its [theme.*] tables, this module reads the same file,
 so switching palettes is that one line. Injected once per run by app.py:
 
-- PALETTE: light and dark tokens, all derived from three colours per mode: --bg, --text and --accent (DESIGN.md,
-  Colour). Status chips: fresh is a neutral tint, soon and gone (expired / wasted) are accent
-  tints, gone the stronger, and every chip carries its words. The accent marks what is active or urgent.
-  tests/test_theme.py checks text at 4.5:1 and marks at 3:1 against their surfaces, and that every colour is a
-  mix of bg, text and the accent.
+- PALETTE: the web app's kitchen-shelf colours, light and dark (DESIGN.md, section 9). Leafy green marks what is
+  active; tomato red is only for what is urgent or wasted (the gone tokens); every chip carries its words.
+  tests/test_theme.py checks text at 4.5:1 and marks at 3:1 against their surfaces, that red stays with the
+  gone tokens, and that the main colours equal web/src/styles/tokens.css.
 - CSS: Streamlit chrome, the pantry-label KPI cards, freshness meters, shelves,
   the waste gauge, demand cards and empty states (see ui/components.py).
 - Plotly templates "forage_light" / "forage_dark": transparent background,
@@ -31,7 +30,7 @@ def palette_file() -> Path:
     config = tomllib.loads((ROOT / ".streamlit" / "config.toml").read_text(encoding="utf-8"))
     base = config.get("theme", {}).get("base")
     if not base or base in {"light", "dark"}:
-        raise RuntimeError("Set theme.base in .streamlit/config.toml to a palette file such as ui/themes/slate.toml")
+        raise RuntimeError("Set theme.base in .streamlit/config.toml to a palette file such as ui/themes/shelf.toml")
     return ROOT / base
 
 
@@ -98,7 +97,8 @@ def plotly_template() -> str:
 
 CSS_TOKENS = ["bg", "card", "text", "muted", "line", "line_strong", "brand", "brand_hover", "brand_tint", "fresh",
               "fresh_text", "fresh_tint", "soon", "soon_text", "soon_tint", "gone", "gone_text", "gone_tint", "stone",
-              "stone_text", "stone_tint", "wood", "wood_dark", "on_brand", "brand_fill", "accent"]
+              "stone_text", "stone_tint", "wood", "wood_dark", "on_brand", "brand_fill", "accent",
+              "text_on_strong"]
 
 
 def _variables(p: dict) -> str:
@@ -153,12 +153,12 @@ hr { margin: 0.5rem 0 !important; border-color: var(--fs-line) !important; }
 [data-testid="stAlertContentError"], [data-testid="stAlertContentError"] * { color: var(--fs-gone-text) !important; }
 [data-testid="stDataFrame"], [data-testid="stTable"] { font-variant-numeric: tabular-nums; }
 [data-testid="stTabs"] [data-baseweb="tab"] p { font-weight: 600; }
-/* primary fill is saffron in both modes; primaryColor stays the text-safe accent (deeper saffron in light) */
+/* the primary fill is the leafy green; primaryColor stays the text-safe green */
 [data-testid="stBaseButton-primary"], [data-testid="stBaseLinkButton-primary"] { background: var(--fs-brand-fill);
   border-color: var(--fs-brand-fill); }
 [data-testid="stBaseButton-primary"], [data-testid="stBaseButton-primary"] p,
 [data-testid="stBaseLinkButton-primary"], [data-testid="stBaseLinkButton-primary"] * { color: var(--fs-on-brand) !important; }
-/* after a tap, phones keep Streamlit's darker hover fill under the dark text: hold the saffron fill instead */
+/* after a tap, phones keep Streamlit's own hover fill under the label: hold the green fill instead */
 [data-testid="stBaseButton-primary"]:is(:hover, :active, :focus), [data-testid="stBaseLinkButton-primary"]:is(:hover, :active, :focus) {
   background: var(--fs-brand-fill); border-color: var(--fs-brand-fill); }
 @media (hover: hover) and (pointer: fine) {
@@ -427,7 +427,7 @@ KITCHEN_CSS = """
   background: var(--fs-brand-tint); color: var(--fs-text); }
 .fg-cards .fg-card-name { margin: 0; font-weight: 600; font-size: 1rem; line-height: 1.3; overflow-wrap: anywhere; }
 .fg-cards .fg-card-amount { margin: 0; color: var(--fs-muted); font-size: 1rem; font-variant-numeric: tabular-nums; }
-.fg-cards .fg-card:first-child .fg-tag.fs-gone { background: var(--fs-brand-fill); color: var(--fs-on-brand); }
+.fg-cards .fg-card:first-child .fg-tag.fs-gone { background: var(--fs-gone); color: var(--fs-text-on-strong); }
 .fg-card .fg-tag, .fg-card-meta .fg-tag { justify-self: start; margin: 4px 0 0 0; white-space: normal; max-width: 100%;
   overflow-wrap: anywhere; }  /* last resort only: chip words are sized to fit a 390px card (see phone rule below) */
 .fg-cards .fg-card-note { grid-column: 1 / -1; margin: 8px 0 0 0; font-size: 0.875rem; color: var(--fs-muted); }
@@ -505,7 +505,7 @@ KITCHEN_CSS = """
   line-height: 1.15; font-variant-numeric: tabular-nums lining-nums; overflow-wrap: anywhere; }
 .fs-stats .fs-stat-label { margin: 4px 0 0 0; font-size: 0.875rem; line-height: 1.35; color: var(--fs-muted);
   overflow-wrap: anywhere; }  /* wraps, never cut: Tamil labels run long */
-/* Pantry-check reminder: turmeric note with the button on the same row */
+/* Pantry-check reminder: a use-soon note with the button on the same row */
 /* the button drops under the text once the text would get narrower than 15rem (phones, long Tamil labels) */
 .st-key-fg-check-due { gap: 0.5rem 0.75rem; align-items: center; flex-wrap: wrap; padding: 8px 8px 8px 16px;
   background: var(--fs-soon-tint); border: 1px solid var(--fs-line); border-radius: var(--radius); }

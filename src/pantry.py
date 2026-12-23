@@ -20,6 +20,7 @@ All functions are pure: DataFrames in, DataFrames out.
 from __future__ import annotations
 
 import re
+from collections import defaultdict
 
 import numpy as np
 import pandas as pd
@@ -51,36 +52,63 @@ def _food_info(purchases: pd.DataFrame, checks: pd.DataFrame) -> pd.DataFrame:
         category=("category", "first"), unit=("unit", "first"), shelf_life_days=("shelf_life_days", "first"))
 
 
+def _split(frame: pd.DataFrame, *numbers: str) -> defaultdict[str, tuple[np.ndarray, ...]]:
+    """Each food's dates and numbers as plain arrays, in the frame's order; empty ones for a food with no rows.
+
+    Split once: a pandas filter over every row for every food took most of the time.
+    """
+    rows = defaultdict(lambda: (np.array([], dtype="datetime64[ns]"), *(np.array([]) for _ in numbers)))
+    if not frame.empty:
+        columns = [frame["date"].to_numpy(), *(frame[name].to_numpy(dtype=float) for name in numbers)]
+        rows.update({food: tuple(column[at] for column in columns) for food, at in frame.groupby("food").indices.items()})
+    return rows
+
+
+def _in_date_order(rows: tuple[np.ndarray, ...]) -> tuple[np.ndarray, ...]:
+    days = rows[0]
+    if (days[1:] > days[:-1]).all():
+        return rows
+    order = pd.Series(days).sort_values().index.to_numpy()  # pandas' own order for two checks on one day
+    return tuple(column[order] for column in rows)
+
+
+def _until(frame: pd.DataFrame, as_of: pd.Timestamp) -> pd.DataFrame:
+    return frame[frame["date"] <= as_of] if not frame.empty else frame
+
+
 def periods(purchases: pd.DataFrame, checks: pd.DataFrame) -> pd.DataFrame:
     """One row per food per period ending at a pantry check, with derived consumption."""
     rows = []
-    info = _food_info(purchases, checks)
-    for food in sorted(set(checks["food"]) if not checks.empty else set()):
-        food_checks = checks[checks["food"] == food].sort_values("date")
-        food_buys = purchases[purchases["food"] == food] if not purchases.empty else purchases
-        first_buy = food_buys["date"].min() if not food_buys.empty else pd.NaT
+    info = _food_info(purchases, checks).to_dict("index")
+    buys_of, checks_of = _split(purchases, "quantity", "total_price"), _split(checks, "remaining", "wasted")
+    for food in sorted(checks_of):
+        buy_days, quantities, prices = buys_of[food]
+        first_buy = pd.Timestamp(buy_days.min()) if len(buy_days) else pd.NaT
         previous_date, previous_remaining = None, None
-        for check in food_checks.itertuples():
+        days, *amounts = _in_date_order(checks_of[food])
+        for day, remaining, wasted in zip(pd.DatetimeIndex(days), *(column.tolist() for column in amounts)):
             if previous_date is None:
-                if pd.isna(first_buy) or first_buy > check.date:
-                    previous_date, previous_remaining = check.date, check.remaining  # baseline check
+                if pd.isna(first_buy) or first_buy > day:
+                    previous_date, previous_remaining = day, remaining  # baseline check
                     continue
                 start, opening = first_buy - pd.Timedelta(days=1), 0.0
             else:
                 start, opening = previous_date, previous_remaining
-            bought = food_buys[(food_buys["date"] > start) & (food_buys["date"] <= check.date)]
-            purchased = float(bought["quantity"].sum())
-            consumed = opening + purchased - check.wasted - check.remaining
+            bought = (buy_days > start.to_datetime64()) & (buy_days <= day.to_datetime64())
+            purchased = float(np.nansum(quantities[bought]))
+            paid = prices[bought]
+            consumed = opening + purchased - wasted - remaining
             rows.append({
-                "Food": food, "Category": info.at[food, "category"], "Unit": info.at[food, "unit"],
-                "Period_Start": start + pd.Timedelta(days=1), "Date": check.date,
-                "Days": max(int((check.date - start).days), 1), "Opening_Stock": opening, "Purchased": purchased,
-                "Spent": float(bought["total_price"].sum(min_count=1)) if not bought.empty else np.nan,
-                "Wasted": float(check.wasted), "Remaining": float(check.remaining),
-                "Consumed": round(max(consumed, 0.0), 4), "Shelf_Life_Days": info.at[food, "shelf_life_days"],
+                "Food": food, "Category": info[food]["category"], "Unit": info[food]["unit"],
+                "Period_Start": start + pd.Timedelta(days=1), "Date": day,
+                "Days": max(int((day - start).days), 1), "Opening_Stock": opening, "Purchased": purchased,
+                # nansum counts a blank as 0 in its place: leaving it out changes the order of adding, and the last digit
+                "Spent": float(np.nansum(paid)) if not np.isnan(paid).all() else np.nan,
+                "Wasted": wasted, "Remaining": remaining,
+                "Consumed": round(max(consumed, 0.0), 4), "Shelf_Life_Days": info[food]["shelf_life_days"],
                 "Impossible": consumed < -TOLERANCE,
             })
-            previous_date, previous_remaining = check.date, check.remaining
+            previous_date, previous_remaining = day, remaining
     frame = pd.DataFrame(rows, columns=PERIOD_COLUMNS)
     if not frame.empty:
         available = frame["Opening_Stock"] + frame["Purchased"]
@@ -96,9 +124,10 @@ def unit_prices(purchases: pd.DataFrame) -> pd.Series:
     return (priced["total_price"] / priced["quantity"]).groupby(priced["food"]).median()
 
 
-def analysis_frame(purchases: pd.DataFrame, checks: pd.DataFrame) -> pd.DataFrame:
-    """Periods in the column names the Insights pages use (one row per food per period)."""
-    table = periods(purchases, checks)
+def analysis_frame(purchases: pd.DataFrame, checks: pd.DataFrame, table: pd.DataFrame | None = None) -> pd.DataFrame:
+    """Periods in the column names the Insights pages use (one row per food per period). `table`: periods' answer for
+    the same rows, when the caller has it already."""
+    table = periods(purchases, checks) if table is None else table
     if table.empty:
         return pd.DataFrame()
     prices = unit_prices(purchases)
@@ -128,38 +157,80 @@ def consumption_rates(table: pd.DataFrame, last_n: int = 4) -> pd.Series:
     return recent.groupby("Food")["Consumed"].sum() / recent.groupby("Food")["Days"].sum()
 
 
-def expected_stock(purchases: pd.DataFrame, checks: pd.DataFrame, as_of) -> pd.DataFrame:
+def expected_stock(purchases: pd.DataFrame, checks: pd.DataFrame, as_of, table: pd.DataFrame | None = None) -> pd.DataFrame:
     """What should still be on hand: last check + purchases since - estimated use since.
 
     Used to prefill the pantry check. Foods never checked start from 0 at their
     first purchase. Estimated use = recent daily rate x days since the last check
-    (0 when no rate is known yet).
+    (0 when no rate is known yet). `table`: periods' answer for the same rows, when the caller has it already.
     """
     as_of = pd.Timestamp(as_of).normalize()
-    rates = consumption_rates(periods(purchases, checks))
-    info = _food_info(purchases, checks)
+    rates = consumption_rates(periods(purchases, checks) if table is None else table).to_dict()
+    buys_of, checks_of = _split(_until(purchases, as_of), "quantity"), _split(_until(checks, as_of), "remaining")
     rows = []
-    for food in info.index:
-        food_checks = checks[(checks["food"] == food) & (checks["date"] <= as_of)] if not checks.empty else checks
-        if not food_checks.empty:
-            last = food_checks.sort_values("date").iloc[-1]
-            base_date, base = last["date"], float(last["remaining"])
-        else:
-            base_date, base = None, 0.0
-        buys = purchases[(purchases["food"] == food) & (purchases["date"] <= as_of)] if not purchases.empty else purchases
-        if base_date is not None:
-            buys = buys[buys["date"] > base_date]
-        bought = float(buys["quantity"].sum())
-        since = base_date if base_date is not None else (buys["date"].min() if not buys.empty else as_of)
-        days = max(int((as_of - since).days), 0) if pd.notna(since) else 0
+    for food, info in _food_info(purchases, checks).to_dict("index").items():
+        check_days, left = _in_date_order(checks_of[food])
+        buy_days, quantities = buys_of[food]
+        base_date, base = None, 0.0
+        if len(check_days):
+            base_date, base = pd.Timestamp(check_days[-1]), float(left[-1])
+            quantities = quantities[buy_days > check_days[-1]]
+        bought = float(np.nansum(quantities))
+        since = base_date if base_date is not None else pd.Timestamp(buy_days.min()) if len(buy_days) else as_of
+        days = max(int((as_of - since).days), 0)
         rate = float(rates.get(food, np.nan))
         used = rate * days if not np.isnan(rate) else 0.0
-        rows.append({"Food": food, "Category": info.at[food, "category"], "Unit": info.at[food, "unit"],
+        rows.append({"Food": food, "Category": info["category"], "Unit": info["unit"],
                      "Last_Check": base_date, "Bought_Since": bought,
                      "Expected": round(max(base + bought - used, 0.0), 2), "Daily_Rate": rate,
-                     "Shelf_Life_Days": info.at[food, "shelf_life_days"]})
+                     "Shelf_Life_Days": info["shelf_life_days"]})
     return pd.DataFrame(rows, columns=["Food", "Category", "Unit", "Last_Check", "Bought_Since", "Expected",
                                        "Daily_Rate", "Shelf_Life_Days"])
+
+
+def stock_after_purchase(purchases: pd.DataFrame, checks: pd.DataFrame, stock: pd.DataFrame, as_of) -> pd.Series:
+    """How much of each food there was right after its last purchase: what a full picture of it stands for.
+
+    `stock` is expected_stock's table for the same day. Worked out the same way, but on the purchase day: what was left
+    at the check before it, plus what was bought since, less the estimated use. NaN when that can't be known: never
+    bought, no daily rate yet, purchases in different units, or more on hand now than this says there was.
+    """
+    as_of = pd.Timestamp(as_of).normalize()
+    full = {food: np.nan for food in stock["Food"]}
+    if purchases.empty or checks.empty:  # no check, no daily rate
+        return pd.Series(full, dtype=float)
+    recent = _until(purchases, as_of)
+    units = recent.groupby("food")["unit"].nunique(dropna=False).to_dict()
+    buys_of, checks_of = _split(recent, "quantity"), _split(checks, "remaining")
+    for item in stock.itertuples():
+        days, quantities = buys_of[item.Food]
+        if not len(days) or pd.isna(item.Daily_Rate) or units[item.Food] > 1:
+            continue
+        day, (check_days, remaining) = days.max(), checks_of[item.Food]
+        # A check on the purchase day already counted that purchase, so only an earlier one can be the start.
+        check_days, remaining = _in_date_order((check_days[check_days < day], remaining[check_days < day]))
+        since, left = (check_days[-1], float(remaining[-1])) if len(check_days) else (days.min(), 0.0)
+        earlier = float(np.nansum(quantities[(days < day) & ((days > since) | (len(check_days) == 0))]))
+        kept = max(left + earlier - item.Daily_Rate * (pd.Timestamp(day) - pd.Timestamp(since)).days, 0.0)
+        after = round(kept + float(np.nansum(quantities[days == day])), 2)
+        if item.Expected <= after + TOLERANCE:
+            full[item.Food] = after
+    return pd.Series(full, dtype=float)
+
+
+def available_amounts(purchases: pd.DataFrame, checks: pd.DataFrame, day: pd.Timestamp) -> dict[str, float]:
+    """What "full" means at a pantry check on `day`, for each food: left at the last check before that day, plus what
+    was bought since then (up to that day)."""
+    buys_of, checks_of = _split(_until(purchases, day), "quantity"), _split(checks, "remaining")
+    amounts = {}
+    for food in {*purchases["food"], *checks["food"]}:
+        (check_days, remaining), (buy_days, quantities) = checks_of[food], buys_of[food]
+        earlier = check_days < np.datetime64(day)
+        check_days, remaining = _in_date_order((check_days[earlier], remaining[earlier]))
+        if len(check_days):
+            quantities = quantities[buy_days > check_days[-1]]
+        amounts[food] = (float(remaining[-1]) if len(check_days) else 0.0) + float(np.nansum(quantities))
+    return amounts
 
 
 def stock_batches(purchases: pd.DataFrame, stock: pd.DataFrame) -> pd.DataFrame:
@@ -251,9 +322,9 @@ def wasted_value(table: pd.DataFrame) -> pd.Series:
     return table["Quantity_Wasted"] * table["Unit_Price"]
 
 
-def coverage(purchases: pd.DataFrame, checks: pd.DataFrame) -> dict:
-    """Sample sizes used to unlock personal analyses (B6)."""
-    table = periods(purchases, checks)
+def coverage(purchases: pd.DataFrame, checks: pd.DataFrame, table: pd.DataFrame | None = None) -> dict:
+    """Sample sizes used to unlock personal analyses (B6). `table`: periods' answer for the same rows, if known."""
+    table = periods(purchases, checks) if table is None else table
     dates = pd.concat([purchases["date"], checks["date"]]) if not (purchases.empty and checks.empty) else pd.Series(dtype="datetime64[ns]")
     span = int((dates.max() - dates.min()).days) + 1 if not dates.empty else 0
     return {"purchases": len(purchases), "checks": len(checks), "periods": len(table),

@@ -355,6 +355,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/home/all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Home Screen */
+        get: operations["home_screen_api_home_all_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me": {
         parameters: {
             query?: never;
@@ -510,6 +527,8 @@ export interface components {
         };
         /** BillRow */
         BillRow: {
+            /** Category */
+            category: string | null;
             /** Food */
             food: string;
             /** Quantity */
@@ -533,6 +552,10 @@ export interface components {
         };
         /** BoughtScreen */
         BoughtScreen: {
+            /** Categories */
+            categories: {
+                [key: string]: string | null;
+            };
             /** Names */
             names: string[];
             /** Recent */
@@ -637,6 +660,12 @@ export interface components {
             glance: components["schemas"]["Glance"] | null;
             /** Use First */
             use_first: components["schemas"]["UseFirstItem"][];
+        };
+        /** HomeScreen */
+        HomeScreen: {
+            figures: components["schemas"]["HomeFigures"];
+            pantry: components["schemas"]["PantryScreen"];
+            shopping: components["schemas"]["ShoppingList"];
         };
         /** ImportBody */
         ImportBody: {
@@ -764,6 +793,8 @@ export interface components {
         };
         /** PantryFood */
         PantryFood: {
+            /** After Purchase */
+            after_purchase: number | null;
             /** Available */
             available: number;
             /** Category */
@@ -778,6 +809,8 @@ export interface components {
             food: string;
             /** Full Text */
             full_text: string;
+            /** Last Check */
+            last_check: string | null;
             /** Unit */
             unit: string | null;
         };
@@ -1551,6 +1584,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HomeFigures"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    home_screen_api_home_all_get: {
+        parameters: {
+            query?: {
+                today?: string | null;
+                lang?: "en" | "hi" | "ta";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeScreen"];
                 };
             };
             /** @description Validation Error */

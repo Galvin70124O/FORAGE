@@ -1,104 +1,170 @@
-// Home (BUILD_PLAN 2.5): what to use first, what may go to waste, the month at a glance. The API (GET /api/home) runs
-// src/home.py; this screen only words and lays out its figures.
-import { useState } from "react";
+// Home: the kitchen shelf. What is past its date, what to use today, then everything else in order of days left, with the
+// money wasted near the top and the shopping list beside it on a laptop. The API (GET /api/home/all) works
+// everything out and answers once with the figures, the pantry and the shopping list; this screen orders and words them.
+import { TriangleAlert } from "lucide-react";
+import { useState, type ReactNode } from "react";
 import { useResource } from "../api/resource";
 import type { components } from "../api/schema";
 import { Async } from "../components/Async";
-import { EmptyBlock, Skeleton } from "../components/Blocks";
-import { FoodCard } from "../components/FoodCard";
-import { PageHeader } from "../components/PageHeader";
-import { indian, isoDate, rupees, shortDate } from "../format";
-import { t, useLang, type Key } from "../i18n";
+import { ShelfSkeleton, Skeleton } from "../components/Blocks";
+import { Columns } from "../components/Columns";
+import { ShelfItem, StockedItem, checkLink, type PantryFood } from "../components/ShelfItem";
+import { ShopList } from "../components/ShopList";
+import { Extra, Picture, shareLeft } from "../food/Picture";
+import { chipFor, chipText, isoDate, rupees } from "../format";
+import { t, useLang } from "../i18n";
 import { Link } from "../router";
+import { useWide } from "../shell/useWide";
 
-type Figures = components["schemas"]["HomeFigures"];
-type Food = components["schemas"]["UseFirstItem"];
-type Glance = components["schemas"]["Glance"];
+type Screen = components["schemas"]["HomeScreen"];
 
-const SHOWN = 5; // food cards before "Show all", so the month's figures stay in view
-const LONG_FIGURE = 8; // characters: a longer figure ("₹12,76,500") is set smaller so it fits its tile on one line
-const UNKNOWN = "—"; // a figure that cannot be worked out yet: never a misleading ₹0 or 0
+const PHONE_FOODS = 9; // the most urgent ones, before "Show all"
+const LAPTOP_FOODS = 24;
+const STARTERS = ["Milk", "Bread", "Eggs", "Rice", "Onion", "Tomato", "Potato", "Banana", "Curd"]; // an empty shelf's outline
+
+/** What is on hand, soonest to go off first; a food with no date comes last, never first. */
+export const bySoonest = (foods: PantryFood[]): PantryFood[] =>
+  foods.filter((food) => food.expected > 0).sort((a, b) => (a.days_left ?? Infinity) - (b.days_left ?? Infinity) || 0); // || 0: two without a date
 
 export function Home() {
   const lang = useLang();
-  const home = useResource<Figures>(`/api/home?today=${isoDate(new Date())}&lang=${lang}`); // the phone's day, not UTC
+  const day = isoDate(new Date()); // the phone's day, not UTC
+  const home = useResource<Screen>(`/api/home/all?today=${day}&lang=${lang}`);
+  const { status } = home;
+  const coming = status.state === "loading" || status.state === "waking"; // the page says what is wrong, once; the side only waits
+  const side = status.state === "ok" ? <ShopList data={status.data.shopping} day={day} /> : coming && <Skeleton rows={6} />;
+
+  return (
+    <Columns label={t("title_shopping")} side={side}>
+      <h1 className="hidden">{t("title_home")}</h1>
+      <Async resource={home} skeleton={<ShelfSkeleton />}>{(data) => <Kitchen {...data} />}</Async>
+    </Columns>
+  );
+}
+
+function Kitchen({ pantry, figures, shopping }: Screen) {
+  const wide = useWide();
+  const [all, setAll] = useState(false);
+  if (pantry.empty) return <EmptyShelf />;
+
+  const foods = bySoonest(pantry.foods);
+  const shown = all ? foods : foods.slice(0, wide ? LAPTOP_FOODS : PHONE_FOODS);
+  const days = (food: PantryFood) => (food.days_left === null ? null : Math.floor(food.days_left));
+  const past = shown.filter((food) => (days(food) ?? 0) < 0);
+  const today = shown.filter((food) => days(food) === 0);
+  const rest = shown.filter((food) => days(food) === null || (days(food) ?? 0) > 0);
+  const dueToday = foods.filter((food) => days(food) === 0).length;
+  const next = dueToday === 0 && rest[0] && days(rest[0]) !== null ? rest[0] : null; // a calm day's large food
+  const onShelf = next ? rest.slice(1) : rest;
+  const toBuy = shopping.shown ? shopping.items.length : 0;
+
   return (
     <>
-      <PageHeader title={t("title_home")} lead={t("home_purpose")} />
-      <Async resource={home} skeleton={<Skeleton rows={6} />}>{(figures) => <HomeBody figures={figures} />}</Async>
+      {past.length > 0 && (
+        <section className="past" aria-labelledby="past">
+          <h2 className="past__title" id="past"><TriangleAlert size={26} strokeWidth={2.25} aria-hidden="true" />{t("past_date")}</h2>
+          <ul className="shelf" aria-labelledby="past">{past.map((food) => <StockedItem key={food.food} food={food} />)}</ul>
+        </section>
+      )}
+      <div className="home__top">
+        {foods.length === 0 ? <UsedUp /> : <Today foods={today} count={dueToday} next={next} />}
+        <Month figures={figures} />
+      </div>
+      {figures.check_due_days !== null && (
+        <div className="due">
+          <p>{t("check_due", { days: figures.check_due_days })}</p>
+          <Link className="button button--tertiary" to="/pantry">{t("check_now")}</Link>
+        </div>
+      )}
+      {onShelf.length > 0 && (
+        <section aria-labelledby="shelf">
+          <div className="shelf-head"><h2 id="shelf">{t("on_shelf")}</h2><p className="muted">{t("shelf_order")}</p></div>
+          <ul className="shelf" aria-labelledby="shelf">{onShelf.map((food) => <StockedItem key={food.food} food={food} />)}</ul>
+        </section>
+      )}
+      {shown.length < foods.length && (
+        <button className="button button--secondary button--wide" type="button" onClick={() => setAll(true)}>{t("show_all_foods", { n: foods.length })}</button>
+      )}
+      {!wide && toBuy > 0 && <Link className="button button--tertiary" to="/shopping">{t("to_buy_count", { n: toBuy })}</Link>}
     </>
   );
 }
 
-function HomeBody({ figures }: { figures: Figures }) {
-  if (figures.empty || !figures.glance) {
+/** The large food at the top: the one due today, all of them when there are several, or a calm day's next one. */
+function Today({ foods, count, next }: { foods: PantryFood[]; count: number; next: PantryFood | null }) {
+  const wide = useWide();
+  if (count > 1) {
     return (
-      <EmptyBlock title={t("start_title")} body={t("start_body")}
-                  action={<Link className="button button--primary" to="/bought">{t("log_purchase")}</Link>} />
+      <Hero title={t("today_foods", { n: count })}>
+        <ul className="shelf" aria-labelledby="today">{foods.map((food) => <StockedItem key={food.food} food={food} />)}</ul>
+      </Hero>
     );
   }
+  const food = count === 1 ? foods[0] : next;
+  if (count === 1 && !food) return null; // more foods are past their date than a phone shows: it is behind "Show all"
+  if (!food) return <Hero calm title={t("today_nothing")}><p className="hero__foot" /></Hero>;
+  const update = <Link className="button button--primary" to={checkLink(food.food)}>{t("home_sub_pantry")}</Link>;
   return (
-    <div className="stack">
-      {figures.check_due_days !== null && (
-        <div className="card banner">
-          <p>{t("check_due", { days: figures.check_due_days })}</p>
-          <Link className="button button--secondary" to="/pantry">{t("check_now")}</Link>
+    <Hero calm={count === 0} title={count === 0 ? t("today_nothing") : t("today_food", { food: food.food })}>
+      <div className="hero__stand">
+        <div className="hero__say">
+          {count === 0 && <p className="hero__amount">{t("next_food", { food: food.food })}</p>}
+          {count === 0 && <p>{chipText(chipFor(food.days_left))}</p>}
+          <p className={count === 0 ? "muted" : "hero__amount"}>{t("check_left", { amount: food.expected_text })}</p>
+          {wide && update}
         </div>
-      )}
-      <UseFirst foods={figures.use_first} />
-      <AtAGlance glance={figures.glance} />
-    </div>
+        <div className="hero__pic"><Picture food={food.food} category={food.category} share={shareLeft(food)} /></div>
+      </div>
+      <span className="plank" />
+      {!wide && <div className="hero__foot">{update}</div>}
+    </Hero>
   );
 }
 
-function riskNote(food: Food): string | null {
-  if (food.risk_value === null) return null;
-  return food.risk_value ? t("risk_note", { amount: indian(food.risk_value) }) : t("risk_note_plain");
+function Hero({ title, calm, children }: { title: string; calm?: boolean; children: ReactNode }) {
+  return <section className={calm ? "hero hero--calm" : "hero"} aria-labelledby="today"><h2 id="today">{title}</h2>{children}</section>;
 }
 
-function UseFirst({ foods }: { foods: Food[] }) {
-  const [all, setAll] = useState(false);
-  const shown = all ? foods : foods.slice(0, SHOWN); // soonest first, so the cut keeps the most urgent
+/** The month's money: what was thrown away, large, and what was spent. Unknown is said in words, never as a zero. */
+function Month({ figures: { glance, use_first: soon } }: { figures: Screen["figures"] }) {
+  if (!glance) return null;
+  const notes = glance.notes.map((note) => note.key);
+  const atRisk = soon.filter((food) => food.risk_value !== null && (food.days_left === null || food.days_left >= 0)).map((food) => food.food);
   return (
-    <section aria-labelledby="use-first">
-      <h2 id="use-first">{t("use_first")}</h2>
-      {foods.length === 0 ? <p className="lead">{t("nothing_expiring")}</p> : (
-        <ul className="foods" aria-labelledby="use-first">
-          {shown.map((food) => (
-            <FoodCard key={food.food} food={food.food} amount={food.amount} daysLeft={food.days_left}
-                      category={food.category} note={riskNote(food)} />
-          ))}
+    <section className="waste" aria-label={t("stat_wasted")}>
+      <div className="waste__pic"><Extra name="bin" /></div>
+      <div>
+        {glance.show_waste && <p className="waste__sum num">{glance.wasted > 0 ? t("about_amount", { amount: rupees(glance.wasted) }) : rupees(0)}</p>}
+        {glance.show_waste && <p>{glance.wasted > 0 ? t("stat_wasted") : t("no_waste_month")}</p>}
+        {notes.includes("no_check_yet") && <p>{t("no_check_yet")}</p>}
+        {!glance.show_waste && <Link className="button button--tertiary" to="/pantry">{t("do_pantry_check")}</Link>}
+        <p className="muted">{notes.includes("month_quiet") ? t("month_quiet") : t("spent_amount", { amount: rupees(glance.spent) })}</p>
+        {atRisk.length > 0 && <p className="muted">{t("may_not_finish", { foods: atRisk.join(", ") })}</p>}
+      </div>
+    </section>
+  );
+}
+
+const UsedUp = () => (
+  <Hero calm title={t("shelf_used_up")}>
+    <div className="hero__foot"><Link className="button button--primary" to="/bought">{t("log_purchase")}</Link></div>
+  </Hero>
+);
+
+/** Nothing logged yet: the shelf is there, in outline, and every food on it is a way to start. */
+function EmptyShelf() {
+  return (
+    <>
+      <Hero calm title={t("shelf_empty")}>
+        <p className="hero__say">{t("start_body")}</p>
+        <div className="hero__foot"><Link className="button button--primary" to="/bought">{t("log_purchase")}</Link></div>
+      </Hero>
+      <section aria-labelledby="starters">
+        <div className="shelf-head"><h2 id="starters">{t("starter_foods")}</h2><p className="muted">{t("tap_to_add")}</p></div>
+        <ul className="shelf" aria-labelledby="starters">
+          {STARTERS.map((food) => <ShelfItem key={food} food={food} share={0} to={`/bought?food=${encodeURIComponent(food)}`} />)}
         </ul>
-      )}
-      {!all && foods.length > SHOWN && (
-        <button className="button button--tertiary" type="button" onClick={() => setAll(true)}>{t("show_all", { n: foods.length })}</button>
-      )}
-    </section>
-  );
-}
-
-function AtAGlance({ glance }: { glance: Glance }) {
-  const lang = useLang();
-  const tiles: [string, string][] = [
-    [rupees(glance.spent), t("stat_spent")],
-    [glance.show_waste ? rupees(glance.wasted) : UNKNOWN, t("stat_wasted")],
-    [glance.list_shown && glance.to_buy !== null ? String(glance.to_buy) : UNKNOWN, t("stat_to_buy")],
-    [glance.last_check ? shortDate(glance.last_check, lang) : UNKNOWN, t("stat_last_check")],
-  ];
-  const notes = glance.notes.map(({ key, values }) =>
-    t(key as Key, key === "smarter_after" ? { ...values, s: values.weeks === 1 ? "" : "s" } : values));
-  return (
-    <section aria-labelledby="at-a-glance">
-      <h2 id="at-a-glance">{t("at_a_glance")}</h2>
-      <ul className="stats">
-        {tiles.map(([value, label]) => (
-          <li className="stat" key={label}><p className={value.length > LONG_FIGURE ? "stat__value stat__value--long" : "stat__value"}>{value}</p><p className="stat__label">{label}</p></li>
-        ))}
-      </ul>
-      {notes.length > 0 && <p className="hint">{notes.join(" ")}</p>}
-      {!glance.list_shown
-        ? <Link className="button button--tertiary" to="/pantry">{t("do_pantry_check")}</Link>
-        : glance.to_buy ? <Link className="button button--tertiary" to="/shopping">{t("open_list")}</Link> : null}
-    </section>
+      </section>
+    </>
   );
 }

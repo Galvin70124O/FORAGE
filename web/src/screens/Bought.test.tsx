@@ -1,12 +1,15 @@
 // @vitest-environment jsdom
 // BUILD_PLAN 2.6: "I bought": tap a food, choose how much, save; repeat the last purchase or last week.
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "../App";
+import { setLang } from "../i18n";
+import ta from "../i18n/ta.json";
 import { ANA, json, mockApi } from "../test/mockApi";
+import { setMedia } from "../test/setup";
 
-afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); setMedia(false); });
 
 const SCREEN = {
   tiles: ["Milk", "Paneer", "Bread"], names: ["Quinoa"], repeat_last: { food: "Paneer", amount: "250 g" },
@@ -19,8 +22,10 @@ const MILK = {
 };
 const QUINOA = { ...MILK, food: "Quinoa", known: false, unit: "kg", category: "Other", shelf_life_days: 7, last_price: null, default_value: null,
   presets: [{ label: "250 g", value: 0.25 }, { label: "½ kg", value: 0.5 }, { label: "1 kg", value: 1 }] };
+const LIST = { empty: false, shown: true, reliable: true, weeks_to_go: null, enough: [],
+  items: [{ food: "Milk", amount: "2 litres", category: "Dairy" }, { food: "Bread", amount: "1 loaf", category: "Bakery" }] };
 
-function open(extra: Record<string, Response | (() => Response)> = {}, food: Record<string, unknown> = MILK) {
+function open(extra:Record<string, Response | (() => Response)> = {}, food: Record<string, unknown> = MILK) {
   window.history.replaceState({}, "", "/bought");
   return mockApi({
     "GET /api/me": json(ANA), "GET /api/bought": json(SCREEN), "GET /api/bought/food": json(food),
@@ -46,6 +51,96 @@ describe("choosing a food", () => {
     expect(await screen.findByRole("list", { name: "Common foods" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Repeat/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("list", { name: "Recently bought" })).not.toBeInTheDocument();
+  });
+
+  it("offers to scan a bill before anything else", async () => {
+    open();
+    render(<App />);
+    const scan = await screen.findByRole("button", { name: /^Scan a bill/ });
+    const milk = screen.getByRole("button", { name: "Milk" });
+    expect(scan.compareDocumentPosition(milk) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await userEvent.setup().click(scan);
+    expect(await screen.findByRole("heading", { name: "Add from a shopping bill" })).toBeInTheDocument();
+  });
+
+  it("draws every tile, and a food typed by hand gets the drawing of its own type", async () => {
+    const tiles = ["Milk", "Grandma's special", "Mystery"];
+    open({ "GET /api/bought": json({ ...SCREEN, tiles, categories: { Milk: "Dairy", "Grandma's special": "Spices", Mystery: null } }) });
+    render(<App />);
+    await screen.findByRole("button", { name: "Milk" });
+    const drawings = tiles.map((name) => screen.getByRole("button", { name }).querySelector("svg")?.innerHTML);
+    expect(new Set(drawings).size).toBe(3);
+    expect(drawings.every(Boolean)).toBe(true);
+  });
+
+  it("opens the food an empty shelf on Home was tapped on", async () => {
+    open();
+    window.history.replaceState({}, "", "/bought?food=Milk");
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: "Milk" })).toBeInTheDocument();
+  });
+
+  it("keeps the foods in view on a laptop while the amount is chosen beside them", async () => {
+    setMedia(true);
+    open();
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Milk" }));
+    const beside = screen.getByRole("complementary", { name: "How much?" });
+    expect(await within(beside).findByRole("heading", { name: "Milk" })).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Milk" })).toHaveAttribute("aria-current", "true");
+  });
+
+  it("shows the shopping list beside the foods on a laptop until one is picked, and again, up to date, after a save", async () => {
+    setMedia(true);
+    let list = LIST;
+    const api = open({ "GET /api/shopping": () => json(list) });
+    const user = userEvent.setup();
+    render(<App />);
+    const beside = await screen.findByRole("complementary", { name: "Shopping list" });
+    expect(await within(beside).findByRole("checkbox", { name: /Milk/ })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Milk" }));
+    expect(await within(beside).findByRole("button", { name: "Save" })).toBeInTheDocument();
+    expect(within(beside).queryByRole("checkbox")).not.toBeInTheDocument();
+    list = { ...LIST, items: LIST.items.slice(1) }; // the milk just bought is no longer needed
+    await user.click(within(beside).getByRole("button", { name: "Save" }));
+    expect(await within(beside).findByText("Saved: Milk, 1 litre, ₹60.")).toHaveFocus();
+    await waitFor(() => expect(within(beside).queryByRole("checkbox", { name: /Milk/ })).not.toBeInTheDocument());
+    expect(within(beside).getByRole("checkbox", { name: /Bread/ })).toBeInTheDocument();
+    expect(posts(api, "/api/purchases")).toHaveLength(1);
+  });
+
+  it("says what to do beside the foods when there is no list to show, and a phone never asks for one", async () => {
+    setMedia(true);
+    open({ "GET /api/shopping": json({ detail: "server_error" }, 500) });
+    const { unmount } = render(<App />);
+    expect(await screen.findByText("Tap a food to say how much you bought.")).toBeInTheDocument();
+    unmount();
+    setMedia(false);
+    const phone = open({ "GET /api/shopping": json(LIST) });
+    render(<App />);
+    await screen.findByRole("button", { name: "Milk" });
+    expect(phone.seen.some((call) => call.path.startsWith("/api/shopping"))).toBe(false);
+  });
+
+  it("keeps a half-filled form when a tablet is turned, both ways", async () => {
+    setMedia(true);
+    open();
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Milk" }));
+    await user.click(await screen.findByRole("button", { name: "2 litres" }));
+    const price = () => screen.getByLabelText(/Price paid/);
+    await user.clear(price());
+    await user.type(price(), "118");
+    for (const wide of [false, true]) {
+      act(() => setMedia(wide));
+      expect(screen.getByRole("heading", { level: 1, name: "I bought" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "2 litres" })).toHaveAttribute("aria-pressed", "true");
+      expect(price()).toHaveValue(118);
+      expect(price()).toHaveFocus();
+      expect(screen.queryByRole("list", { name: "Your usual foods" }) !== null).toBe(wide); // a phone shows the form alone
+    }
   });
 
   it("opens the amounts for the tapped food with last time's amount chosen", async () => {
@@ -80,7 +175,9 @@ describe("saving", () => {
     await user.clear(screen.getByLabelText(/Price paid/));
     await user.type(screen.getByLabelText(/Price paid/), "120");
     await user.click(screen.getByRole("button", { name: "Save" }));
-    expect(await screen.findByText("Saved: Milk, 2 litres, ₹120.")).toHaveAttribute("role", "status");
+    const said = await screen.findByText("Saved: Milk, 2 litres, ₹120.");
+    expect(said).toHaveAttribute("role", "status");
+    expect(said).toHaveFocus(); // the form that had it is gone
     const [sent] = posts(api, "/api/purchases");
     expect(sent.body).toMatchObject({ food: "Milk", quantity: 2, unit: "L", total_price: 120 });
     expect(sent.body).not.toHaveProperty("category"); // a known food keeps its own
@@ -99,6 +196,23 @@ describe("saving", () => {
     await user.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(posts(api, "/api/purchases")).toHaveLength(1));
     expect(posts(api, "/api/purchases")[0].body).toMatchObject({ quantity: 750, unit: "ml" });
+  });
+
+  it("names the units in the person's language and still saves the code", async () => {
+    const api = open();
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Milk" }));
+    await user.click(await screen.findByText("Other amount"));
+    await act(async () => { await setLang("ta"); });
+    const unit = await screen.findByLabelText(ta.unit);
+    expect(within(unit).getByRole("option", { name: "கட்டு" })).toHaveValue("bunch");
+    expect(within(unit).getByRole("option", { name: "kg" })).toHaveValue("kg");
+    await user.type(screen.getByLabelText(ta.amount), "3");
+    await user.selectOptions(unit, "bunch");
+    await user.click(screen.getByRole("button", { name: ta.save }));
+    expect(await screen.findByText(/3 கட்டு/)).toBeInTheDocument();
+    expect(posts(api, "/api/purchases")[0].body).toMatchObject({ quantity: 3, unit: "bunch" });
   });
 
   it("asks a new food for its type and how long it stays good, and sends both", async () => {

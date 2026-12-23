@@ -215,6 +215,35 @@ def test_foods_counted_in_units_read_as_items_in_each_language(lang, three, none
     assert kitchen.shopping_items(plan, lang=lang) == ([("Oats", three)], [])
 
 
+@pytest.mark.parametrize("quantity, unit, food, hindi, tamil", [
+    (1.0, "bunch", None, "1 गुच्छा", "1 கட்டு"),
+    (2.0, "bunch", None, "2 गुच्छे", "2 கட்டுகள்"),
+    (0.3, "bunch", None, "1 गुच्छे से कम", "1-க்கும் குறைவான கட்டு"),
+    (0.5, "pack", None, "½ पैकेट", "½ பாக்கெட்"),
+    (2.0, "loaf", None, "2 लोफ़", "2 ரொட்டிகள்"),
+    (1.6, "piece", None, "लगभग 1½ पीस", "சுமார் 1½ எண்ணம்"),
+    (0.55, "dozen", "Eggs", "लगभग 7 अंडे", "சுமார் 7 முட்டைகள்"),
+    (0.03, "dozen", "Banana", "1 केले से कम", "1-க்கும் குறைவான வாழைப்பழம்"),
+    (0.2, "unit", None, "1 वस्तु से कम", "1-க்கும் குறைவான பொருள்"),
+    (1.5, "kg", None, "1½ kg", "1½ kg"),  # kg, g, L and ml are written the same way in all three
+    (2.0, "crate", None, "2 crate", "2 crate"),  # a unit we have no word for stays as it was typed
+])
+def test_amounts_are_worded_in_hindi_and_tamil(quantity, unit, food, hindi, tamil):
+    assert kitchen.amount_text(quantity, unit, food, "hi") == hindi
+    assert kitchen.amount_text(quantity, unit, food, "ta") == tamil
+
+
+def test_amounts_to_buy_and_to_choose_from_are_worded_too_and_mean_the_same():
+    assert kitchen.everyday_amount(0.4, "dozen", "hi") == ("½ दर्जन", 0.5)
+    assert kitchen.everyday_amount(1.4, "L", "ta") == ("1½ லிட்டர்", 1.5)
+    assert kitchen.everyday_amount(1400, "ml", "hi") == ("1½ लीटर", 1500)
+    assert kitchen.presets("pack", "ta")[:2] == [("1 பாக்கெட்", 1.0), ("2 பாக்கெட்டுகள்", 2.0)]
+    assert kitchen.preset_for("bunch", 3, "hi") == "3 गुच्छे"
+    for unit, choices in kitchen.PRESETS.items():
+        for lang in ("en", "hi", "ta"):
+            assert [value for _, value in kitchen.presets(unit, lang)] == [value for _, value in choices]
+
+
 def test_food_icons_follow_the_category_with_a_generic_fallback():
     from ui.icons import FALLBACK_ICON, category_icon, material
     assert category_icon(" Protein ") == "egg" and material("Dairy") == ":material/water_full:"
@@ -250,7 +279,7 @@ def test_inferred_categories_have_a_label_in_every_language():
 
 @pytest.mark.parametrize("days, tone", [(-1, "fs-gone"), (0, "fs-gone"), (1, "fs-gone"), (1.9, "fs-gone"),
                                         (2, "fs-soon"), (3, "fs-soon"), (3.5, "fs-soon"), (4, None), (12, None)])
-def test_use_first_chip_is_chili_to_one_day_turmeric_to_three_then_muted(days, tone):
+def test_use_first_chip_is_urgent_to_one_day_soon_to_three_then_muted(days, tone):
     from ui.kitchen import food_card
     chip = re.search(r'<span class="(fg-tag[^"]*)">', food_card("Milk", "1 L", days, category="Dairy")).group(1)
     assert chip == (f"fg-tag {tone}" if tone else "fg-tag"), chip
@@ -444,7 +473,7 @@ def test_home_use_first_shows_five_soonest_then_all_on_request(local_app):
 
 def test_home_puts_i_bought_first_and_the_rest_as_secondary(local_app):
     """Once something is logged, "I bought" is the one primary card; while Home is empty the empty state's own
-    button is the primary, so all three cards stay secondary (never two orange fills)."""
+    button is the primary, so all three cards stay secondary (never two green fills)."""
     local_app.session_state["onboarded"] = True
     local_app.run()
     local_app.switch_page("views/home.py").run()

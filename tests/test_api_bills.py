@@ -12,6 +12,7 @@ import os
 import random
 import shutil
 import tempfile
+import time
 from pathlib import Path
 
 import httpx
@@ -177,8 +178,8 @@ def test_a_reading_comes_back_as_text_and_rows_to_review_and_nothing_is_saved(an
     assert response.status_code == 200
     assert response.json() == {
         "text": "Milk 2 L 120\nClub 7 45", "warnings": [], "skipped": [],
-        "rows": [{"food": "Milk", "quantity": 2.0, "unit": "L", "total_price": 120.0},
-                 {"food": "Club", "quantity": 7.0, "unit": "unit", "total_price": 45.0}]}
+        "rows": [{"food": "Milk", "quantity": 2.0, "unit": "L", "total_price": 120.0, "category": "Dairy"},
+                 {"food": "Club", "quantity": 7.0, "unit": "unit", "total_price": 45.0, "category": None}]}
     assert ana.get("/api/purchases").json() == [] and ana.get("/api/foods").json() == []
 
 
@@ -192,8 +193,15 @@ def test_parse_turns_corrected_text_into_rows_and_lists_the_lines_it_could_not_r
     response = ana.post("/api/bills/parse", json={"text": "Milk 2 L 120\nThank you\n\nEggs x12 84"}, headers=WRITE)
     assert response.status_code == 200
     assert response.json() == {"skipped": ["Thank you"], "rows": [
-        {"food": "Milk", "quantity": 2.0, "unit": "L", "total_price": 120.0},
-        {"food": "Eggs", "quantity": 12.0, "unit": "piece", "total_price": 84.0}]}
+        {"food": "Milk", "quantity": 2.0, "unit": "L", "total_price": 120.0, "category": "Dairy"},
+        {"food": "Eggs", "quantity": 12.0, "unit": "piece", "total_price": 84.0, "category": "Eggs"}]}
+
+
+def test_a_bill_row_carries_the_type_the_person_stored_for_that_food(ana):
+    bought = {"date": time.strftime("%Y-%m-%d"), "food": "Murukku", "quantity": 1, "unit": "pack", "category": "Snacks"}
+    assert ana.post("/api/purchases", json=bought, headers=WRITE).status_code == 201
+    rows = ana.post("/api/bills/parse", json={"text": "Murukku 1 pack 40"}, headers=WRITE).json()["rows"]
+    assert [(row["food"], row["category"]) for row in rows] == [("Murukku", "Snacks")]
 
 
 @pytest.mark.parametrize("body", [{"text": "x" * (bills.MAX_TEXT_CHARS + 1)}, {"text": None}, {"text": "a", "user_id": 2}])

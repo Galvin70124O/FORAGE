@@ -75,6 +75,18 @@ def test_foods_outside_the_usual_tiles_are_offered_for_search(ana_and_ben):
     assert not set(body["names"]) & set(body["tiles"])
 
 
+def test_every_food_on_the_screen_has_its_type_the_persons_own_first(ana_and_ben):
+    store, ana, ben = ana_and_ben
+    buy(store, ANA, "2026-12-02", "Murukku", 1, "pack", category="Snacks")
+    buy(store, ANA, "2026-12-03", "Zorbo", 1, "pack")
+    buy(store, BEN, "2026-12-03", "Murukku", 1, "pack", category="Bakery")
+    body = screen(ana).json()
+    kinds = body["categories"]
+    assert set(kinds) == {*body["tiles"], *body["names"], *(row["food"] for row in body["recent"])}
+    assert (kinds["Murukku"], kinds["Milk"], kinds["Zorbo"]) == ("Snacks", "Dairy", None)
+    assert screen(ben).json()["categories"]["Murukku"] == "Bakery"
+
+
 def test_the_day_must_be_close_to_the_servers(ana_and_ben):
     _, ana, _ = ana_and_ben
     assert screen(ana, today="2026-12-16").status_code == 200
@@ -88,6 +100,17 @@ def test_amounts_follow_the_language_asked_for(ana_and_ben):
     english = screen(ana).json()["repeat_last"]["amount"]
     hindi = screen(ana, lang="hi").json()["repeat_last"]["amount"]
     assert english != hindi
+
+
+def test_units_are_translated_on_screen_and_never_in_what_is_saved(ana_and_ben):
+    store, ana, _ = ana_and_ben
+    buy(store, ANA, "2026-12-10", "Coriander", 1, "bunch")
+    choice = ana.get("/api/bought/food", params={"name": "Coriander", "lang": "hi"}).json()
+    assert choice["presets"][0] == {"label": "1 गुच्छा", "value": 1.0}
+    assert (choice["unit"], choice["default_value"]) == ("bunch", 1.0)  # what the form sends back to be saved
+    assert screen(ana, lang="ta").json()["repeat_last"]["amount"] == "1 கட்டு"
+    assert ana.post("/api/bought/repeat", json={"which": "last", "date": "2026-12-15"}, headers=WRITE).status_code == 200
+    assert [row["unit"] for row in ana.get("/api/purchases").json()] == ["bunch", "bunch"]
 
 
 def test_a_known_food_returns_its_own_unit_last_price_and_everyday_amounts(ana_and_ben):

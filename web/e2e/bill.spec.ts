@@ -40,13 +40,13 @@ async function bigPhoto(page: Page): Promise<Buffer> {
 async function signedIn(page: Page, handlers: Record<string, Handler>) {
   await fakeApi(page, { "GET /api/me": jsonReply(ANA), "GET /api/bought": jsonReply(BOUGHT), ...handlers });
   await page.goto("/bought");
-  await page.getByRole("button", { name: "Add from a shopping bill" }).click();
+  await page.getByRole("button", { name: /^Scan a bill/ }).click();
 }
 
 /** On screen and not under the fixed tab bar: the bottom edge of the element is what a finger would touch there. */
 const seen = (target: Locator) => target.evaluate((el) => {
   const box = el.getBoundingClientRect();
-  return box.bottom <= window.innerHeight && el.contains(document.elementFromPoint(box.left + 8, box.bottom - 4));
+  return box.bottom <= window.innerHeight && el.contains(document.elementFromPoint(box.left + box.width / 2, box.bottom - 4));
 });
 const rowGroup = (page: Page, n: number) => page.getByRole("group", { name: `Row ${n}` });
 
@@ -194,7 +194,7 @@ test("the bill can't be closed in the middle of a save, and closing it after hal
   await expect(page.getByRole("alert")).toContainText("Saved 1 of 3");
   const before = loads;
   await cancel.click();
-  await expect(page.getByRole("button", { name: "Add from a shopping bill" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Scan a bill/ })).toBeVisible();
   await expect.poll(() => loads).toBe(before + 1);
 });
 

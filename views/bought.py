@@ -36,7 +36,7 @@ known_units = dict(zip(foods["name"], foods["unit"])) if not foods.empty else {}
 
 def describe(row) -> str:
     counted = pd.isna(row["unit"]) or row["unit"] in ("", "unit")  # a bare count reads "3 items", not "3"
-    preset = None if counted else preset_for(row["unit"], row["quantity"])
+    preset = None if counted else preset_for(row["unit"], row["quantity"], lang())
     return preset or amount_text(row["quantity"], None if counted else row["unit"], row["food"], lang())
 
 
@@ -109,9 +109,9 @@ if food:
 
     st.subheader(food)
     # 2. How much: everyday choices in the food's own unit; any other amount is still possible.
-    options = presets(unit)
+    options = presets(unit, lang())
     labels = [label for label, _ in options]
-    default = preset_for(unit, previous["quantity"]) if previous is not None else None
+    default = preset_for(unit, previous["quantity"], lang()) if previous is not None else None
     choice = st.pills(t("how_much"), labels, default=default or labels[min(1, len(labels) - 1)],
                       key=f"k_amount_{food}")
     with st.expander(t("other_amount")):

@@ -1,164 +1,136 @@
-# FORAGE design: Spice market
+# FORAGE design: the kitchen shelf
 
-This file is the source of truth for the **new front end** (`web/`). The Streamlit app (`app.py`, `ui/`, `views/`),
-which keeps running Insights, still follows [DESIGN.old.md](DESIGN.old.md) (navy and tangerine). Code comments in
-`ui/theme.py`, `ui/charts.py`, `src/analysis.py` and `tests/test_theme.py` that say "DESIGN.md" mean that old file.
-The visual reference is [docs/design-preview.html](docs/design-preview.html).
+The source of truth for how FORAGE looks: the web app (`web/`) in full, and the Streamlit app for its colours only
+(section 9). Exact values live in [web/src/styles/tokens.css](web/src/styles/tokens.css). If this file and the CSS
+disagree, one of them is a bug.
 
-## 1. Character
+## 1. The idea
 
-A kitchen at night: roasted cocoa surfaces, oat-paper text, saffron for the one thing to do, chili only when food
-is about to go to waste, sage only when something is fine. **Dark-first**: dark is the default and the design
-is drawn there first. Light ("oat paper") is a full equal theme that the person chooses, saved per device.
-It is quiet. Colour goes on data, status and the one primary action, never on chrome.
+Opening FORAGE should feel like looking at your own shelf, not filling in a form. Foods stand on planks as drawings,
+and **each drawing is its own gauge**: the part you have left is in full colour, the part you used up is a pale tint of
+the same food. What needs you first stands first, and is larger.
 
-## 2. Colour tokens
+Three rules decide most questions:
 
-Fills keep the brand values. Where a brand colour is too faint as text on a surface, it has a separate `*-text`
-shade. Every pair that carries words reaches **4.5:1**. Control borders, focus rings and chart marks reach
-**3:1** (WCAG 1.4.11). Ratios are against the theme's `--bg`, `--surface` and `--raised`, and the smallest is shown.
+1. **One thing is loudest.** Food past its date, then food to use today, then everything else in order of days left.
+2. **Never guess.** If the app doesn't know how much is left, the drawing is in full colour and the amount is in words.
+3. **Colour is never the only signal.** Every level, date and warning is also written.
 
-| Token | Dark | Light | Role (min contrast) |
+## 2. Colour
+
+Light is the default. Dark is a full theme with its own values, chosen by the person and saved on the device.
+
+| Token | Light | Dark | Used for |
 | --- | --- | --- | --- |
-| `--bg` | `#1A1410` | `#F6EFE2` | page ground |
-| `--surface` | `#231B15` | `#FFFBF3` | cards, sheets, tab bar |
-| `--raised` | `#2E241C` | `#EFE6D6` | inputs, pressed rows, nested panels |
-| `--border` | `#3D3126` | `#E2D5C1` | card edges, row rules (decorative, about 1.2 to 1.45:1) |
-| `--control` | `#8A7660` | `#8C7861` | input and secondary button borders (3:1 or more) |
-| `--text` | `#F2E8D5` | `#2A1F17` | all running text (12.5:1 or more) |
-| `--muted` | `#B8A992` | `#6B5A48` | secondary text, labels, axis ticks (5.3:1 or more) |
-| `--saffron` | `#E8A33D` | `#E8A33D` | primary button fill, focus ring (dark) |
-| `--on-saffron` | `#1A1410` | `#2A1F17` | label on saffron (8.5:1 / 7.5:1) |
-| `--saffron-text` | `#E8A33D` | `#8A5300` | links, active tab label, selected state text (7:1 / 5.1:1) |
-| `--chili` | `#A8321C` | `#A8321C` | alert fills: "use today", destructive button |
-| `--on-chili` | `#F2E8D5` | `#FFFBF3` | label on chili (5.5:1 / 6.5:1) |
-| `--chili-text` | `#E8705A` | `#A8321C` | alert words on a surface (5:1 / 5.4:1) |
-| `--chili-tint` | `#3A1F17` | `#F8E1D9` | alert pill ground (ink: `--chili-ink`) |
-| `--chili-ink` | `#E8705A` | `#7E2414` | text on `--chili-tint` |
-| `--sage` | `#8FA37A` | `#4F6339` | OK text and marks (5.5:1 / 5.3:1) |
-| `--sage-tint` | `#252A1C` | `#E4EBD9` | OK pill ground (ink: `--sage-ink`) |
-| `--sage-ink` | `#8FA37A` | `#34431F` | text on `--sage-tint` |
-| `--focus` | `#E8A33D` | `#8A5300` | 2px focus outline, 2px offset |
-| `--chart-main` | `#E8A33D` | `#8A5300` | main chart series (3:1 or more on bg, surface and raised; light saffron fill is only 1.7 to 2.1:1, so light uses the saffron-text shade) |
-| `--chart-neutral` | `#7A6650` | `#8C7861` | past or comparison bars (3:1 on surface) |
-| `--grid` | `#3D3126` | `#E2D5C1` | 3 to 4 horizontal chart lines |
+| `--bg` | `#ffffff` | `#141715` | the page |
+| `--wash` | `#f0f6ee` | `#1f2421` | tiles, fields, the laptop's right side |
+| `--wash-strong` | `#e0eddc` | `#2f3933` | chosen, pressed, quiet buttons |
+| `--ink` / `--muted` | `#15241b` / `#4f6056` | `#eef3ee` / `#a9b6ad` | text / second-line text |
+| `--plank`, `--plank-edge` | `#d3e5cf`, `#abcda6` | `#3d4d43`, `#28342d` | the shelf (the `-calm` pair stands on a wash) |
+| `--green` / `--on-green` | `#1f7a3d` / `#ffffff` | `#7fcf8a` / `#0e2214` | the main button and its words, ticks |
+| `--green-text` | `#1b6d36` | `#8fd899` | links and green words |
+| `--urgent` / `--on-urgent` | `#c2281d` / `#ffffff` | `#ff8a78` / `#2d0905` | past its date, today and tomorrow, errors, delete |
+| `--urgent-wash`, `--urgent-plank` | `#fdece8`, `#f6cfc7` | `#3b161f`, `#75323b` | the ground and shelf of urgent food |
+| `--control` | `#74877b` | `#7b8a80` | the line round a field or an empty tick box |
+| `--focus` | `#1f7a3d` | `#8fd899` | the keyboard focus ring |
 
-Rules:
-- One accent family (saffron). Chili and sage are **status only**: chili on what will be wasted, overdue or
-  destructive; sage on fresh, saved or done. Never chili and sage on the same object.
-- No gradients, glows, glass or blur. No shadow on anything at rest. Only the More sheet, a menu and a dialog
-  float, with `0 8px 24px rgb(0 0 0 / .35)` in dark and `0 8px 24px rgb(42 31 23 / .12)` in light.
-- Surfaces are separated by a tone step plus a 1px `--border`. Never use both a border and a shadow.
-- No violet, no indigo, no navy. Light mode is oat with chili used only on alerts. This brushes against the
-  "cream with terracotta" tell, so chili is limited to one mark per object and never used as decoration.
+- **Tomato red is only for urgent.** Money wasted, prices and ordinary buttons are never red.
+- **`--used`** makes the used-up tint: a filter that turns the food's own colours into a pale tint, a little dimmer
+  in the dark theme so it doesn't glare.
+  It must stay solid, never grey and never see-through. Grey makes bananas and spinach look rotten.
+- Words reach 4.5:1 on their ground; controls, ticks and focus rings reach 3:1. `tokens.test.ts` checks every pair.
+- No colour is written into a rule; it comes from a token (`shape.test.ts`). Only the food drawings have their own.
 
 ## 3. Type
 
-Two faces, each with one job.
+| Role | English | Hindi | Tamil |
+| --- | --- | --- | --- |
+| Headings ("Shelf Heading", 700) | Baloo 2 | Baloo 2 | Baloo Thambi 2 |
+| Everything else ("Shelf Text") | Mukta | Mukta | Mukta Malar |
 
-| Role | Face | Size / line height | Weight | Notes |
-| --- | --- | --- | --- | --- |
-| Screen title (h1) | **Fraunces** | 28/34 desktop, 24/30 phone | 600, `opsz` auto, `SOFT` 50 | One per screen, a noun ("Pantry check"). Tracking -0.01em |
-| Section title (h2) | **Fraunces** | 20/26 | 600 | Card and section heads |
-| Lead figure | Manrope | 32/36 | 700 | The screen's one answer (₹ thrown away this month). Tabular figures |
-| Figure | Manrope | 22/28 | 600 | Other figures. Tabular figures |
-| Body, controls | Manrope | 16/24 | 500 | 16px minimum on inputs (prevents iOS zoom) |
-| Small, labels | Manrope | 14/20 | 500 | Labels above values, list sublines |
-| Meta, axis ticks | Manrope | 12/16 | 500 | Never under 12px |
+- They are sister families, so the three languages look like one app. They are served from our own site.
+- Only the chosen language's letters are downloaded. Text shows at once in a system font and then swaps.
+- Body 16px/1.45. `h1` 32px, `h2` 22px, `h3` 18px, all at 1.14. Inputs are never under 16px: iPhones zoom in below that.
+- Hindi and Tamil run longer than English. Let lines wrap; never fix a height round words.
+- A food name is whatever the person typed. It wraps, then shortens after three lines, and never widens the page.
 
-- Five sizes do the work: 12, 14, 16, 20/22, 28/32. Nothing over 32px; this is an app, not a landing page.
-- Sentence case everywhere. No uppercase tracked labels, no monospace, no italics for emphasis.
-- `font-variant-numeric: tabular-nums` on every figure, price, quantity and date in a list. ₹ with Indian grouping
-  (₹1,20,000), no space after ₹. Units as a smaller `--muted` suffix ("1.5 kg").
-- Both fonts self-hosted (woff2, `font-display: swap`) in `web/`. The preview loads them from Google Fonts.
-- Hindi and Tamil fall back to Noto Sans Devanagari and Noto Sans Tamil for both roles. Fraunces has no Indic glyphs.
+## 4. Space and corners
 
-## 4. Space and grid
+- Corners are soft, by what a thing is: button and panel 24px, tile 18px, field and choice 16px, small parts 8px.
+  The price tag on a shelf is the one odd shape.
+- Lines are drawn only round something you type in. Tiles, choices, cards and quiet buttons are washes of colour.
+- Never a box inside a box.
+- Everything you tap is at least 44px in both directions.
+- **Phone:** one column, tab bar at the bottom (70px plus the safe area). Works from 320px wide.
+- **Laptop (900px and up):** a top bar (76px) and two columns: the shelf on the left; on the right, on a wash, what goes
+  with it (the shopping list, the pantry check or the purchase form). Turning a tablet keeps a half-filled form.
 
-- 4px base. Scale: 4, 8, 12, 16, 24, 32, 48, 64.
-- Phone: 16px outer margin, 12px gap between cards, card padding 16px. Desktop: 32px margin, 16px gap, card padding 20px.
-- Desktop canvas: a 240px left rail plus a fluid content column, max 1120px. Phone: one column, the bottom tab bar.
-- Touch targets 44px or more. Controls 48px tall on phone, 40px on desktop. One height per row of controls.
+## 5. Parts
 
-## 5. Shape
+**Shelf.** Foods stand on a plank, bottoms aligned, with a price tag for the days left and the amount in words below.
+The tag is red up to 1 day left, bold for 2 to 3 days, and quiet after that.
+Home's shelf is ordered by days left. It shows the 9 most urgent foods on a phone and 24 on a laptop, then "Show all".
+The pantry's shelves go by type. A type starts its own shelf; types with a single food share the last one, each labelled.
+On a laptop two types with up to six foods between them stand side by side, each under its own heading. On a phone it is always one
+type per row. "Skip this week" in Shopping follows the same rule.
 
-Softly rounded, never pill-shaped. Three tokens in `tokens.css`, and every corner uses one of them (`shape.test.ts`
-checks). Changed on 22 Dec: square inputs and 2px cards are gone.
+**Past its date.** First on Home, above everything: "Past its date. Check before using." Never tell anyone to use or eat
+these foods.
 
-| Token | Size | For |
-| --- | --- | --- |
-| `--radius-control` | 10px | what you tap or type in (buttons, choice and icon buttons, the active tab-bar and rail item, inputs) and message bars |
-| `--radius-card` | 12px | cards, sheets, photos, the Undo bar: a little more than the controls inside them |
-| `--radius-small` | 6px | badges, pills, chips, loading bars: they are 20 to 24px tall, and 10px would make them pills |
+**Use today.** One large food on the urgent wash, headed "Use today: Spinach". With several, each stands on the red
+shelf under one heading. With none, Home says so and names the next food.
 
-- Avatars are the only round shape. Underlined tabs (My data) and bars in charts keep square ends.
+**Money wasted.** Near the top of Home, always "About ₹X". ₹0 appears only when it is known to be zero.
 
-## 6. Components
+**Food drawings.** `web/src/food/drawings.ts`: one hand-drawn set on a 96px grid, flat colours, one soft shadow, no
+outline. A name with no drawing of its own gets the drawing for its type. No emojis, photos or copied icons.
+Interface icons are Lucide.
 
-**Buttons.** One filled primary per screen: `--saffron` fill, `--on-saffron` label, 600 weight. Secondary:
-transparent with a 1px `--control` border and `--text` label. Tertiary: text only, `--saffron-text`. Destructive:
-`--chili` fill, `--on-chili` label, only inside the account screen's confirm step. Pressed: translate 1px down and
-darken the fill 8%. Disabled: `--raised` fill, `--muted` label, plus a line saying why.
+**Pantry check.** Drag the level down the food, or tap a level, or use the arrow keys. It snaps to Full, Half, Almost
+empty and Finished. Nothing is chosen at the start, and nothing saves until Save. "Full" means what there was at the last
+check, so the screen says "Full means 2 L". The exact amount and "Thrown any away?" stay.
 
-**Inputs.** Label above, 14px `--muted`, 8px gap. 48px tall field, `--raised` fill, 1px `--control` border; on focus
-a 2px `--focus` outline. Errors: one sentence below in `--chili-text`, tied with `aria-describedby`. Hints, such as
-accepted file types and size, sit below the field, never as placeholder only.
+**I bought.** Scanning a bill comes first, as a large picture button. Foods are tiles with their drawings.
+On a laptop the right side shows the shopping list until a food is picked, then the form.
 
-**Cards.** `--surface`, 1px `--border`, `--radius-card`, no shadow. Head: h2 (Fraunces 20) plus an optional right-aligned
-`--muted` period ("Dec 2026"). Cards in one row end on the same bottom edge.
+**Shopping.** Large ticks, with the whole row as the target. Ticked food sinks to the bottom. "Skip this week" and the
+note on how amounts are worked out stay on every size. Sharing to WhatsApp sits in a bar at the bottom.
 
-**Food row / food card.** Name 16/600, amount in `--muted` tabular, one status pill at most: "Use today" (chili
-tint), "2 days" (neutral), "Fresh" (sage tint). The category is a 12px `--muted` word, not a coloured chip.
+**More sheet.** Up from the bottom on a phone, under its button on a laptop.
 
-**Pills and badges.** 24px tall, `--radius-small`, 12px/600 text, tint ground with dark same-hue ink. Never above a heading.
+**Sign-in.** Says what the app does, one button, and a made-up shelf labelled "A sample shelf, not real data".
 
-**Bottom tab bar (phone).** Fixed, `--surface`, 1px top `--border`, height 64px plus `env(safe-area-inset-bottom)`.
-Five items: Home, I bought, Pantry, Shopping, More. Each is a 24px outline icon over a 12px label. Active: icon and
-label in `--saffron-text` on a `--raised` block with a 10px radius, inset 4px from the item's edges (replaces the old 2px top
-bar). Inactive: `--muted`. The 44px or larger hit area
-spans the whole item. `aria-current="page"` on the active one.
+**Danger.** Reset and Delete always need the typed word or email. Their buttons are urgent red only at that last step.
 
-**Left rail (desktop).** The same five destinations as labelled rows (40px, 16px icon, 14px label) under the FORAGE
-mark. Active: `--raised` fill with a 10px radius plus `--text` label. Account at the bottom.
+## 6. Motion
 
-**More sheet.** Account, Language, Theme, Insights (opens the Streamlit app in a new tab, labelled as such),
-Install help, Privacy, Terms.
+Only where it explains something: the level dropping (260ms), the sheet arriving (220ms), a press (140ms). One curve,
+`--ease`. While a finger is dragging, the level follows it with no delay. Nothing moves to decorate, nothing loops, and
+with reduced motion on nothing travels.
 
-**Icons.** Lucide outline, 1.5px stroke, 20px (tab bar 24px), `currentColor`. No emojis anywhere, including
-empty states and toasts.
+## 7. States
 
-**Toast.** Bottom, above the tab bar, `--text` on `--raised`, one line, auto-hide after 4s, or 10s with an Undo action.
+Every screen that loads data has all of these. `web/e2e/states.ts` lists them, and the browser and accessibility tests
+use that list.
 
-## 7. Charts
+- **Loading:** an empty shelf where the shelf will be, no shimmer. Home loads with one request.
+- **Waking up:** after 3 seconds, once per page, never a blank area.
+- **Error and offline:** what happened and a "Try again" button, in the place of the part that failed. What was typed stays.
+- **Empty:** one drawing, one sentence, one button that starts things off.
 
-- One question, one series. The main series is `--chart-main` (the current month, today's line; saffron in dark, the darker saffron-text shade in light). Comparison and
-  past periods use `--chart-neutral`. Status colours appear only on a mark that is a status (an over-budget bar
-  in `--chili`).
-- Bars have square corners; lines are 2px straight segments with no smoothing and no point markers. A forecast
-  after today is dashed.
-- 3 to 4 horizontal `--grid` lines, no y-axis line, ticks in 12px `--muted` with round steps, and the top tick
-  above the maximum.
-- No legend for a single series. With two, a small key in the card head, where each swatch is the mark itself.
-- Values in ₹ with Indian grouping. The figure the card leads with is the value of the saffron mark.
-- Phone: full width, 160 to 200px tall, 3 to 4 x labels, never rotated.
+## 8. Words
 
-## 8. Motion
+- Short, plain words in English, Hindi and Tamil, all from `src/i18n.py`. No emojis.
+- Amounts the way a kitchen says them: "½ loaf", "1¼ L", "less than 1 bunch". "About" when it is worked out, not counted.
+  Units are named in the chosen language on screen only. What gets saved is still the English code, such as "bunch".
+- Say what a button does ("Save", "Read the bill"), and what happened after it.
 
-Feedback only: press (80ms), sheet open (200ms, ease-out, translateY), toast in and out (160ms), and a row
-appearing after save (opacity only). No entrance animations. `prefers-reduced-motion`: no travel, opacity only.
+## 9. The Streamlit app
 
-## 9. States
+It takes the colours from this file and nothing else: its layout, its 6px corners and Manrope are its own. The palette is
+[ui/themes/shelf.toml](ui/themes/shelf.toml), named by `theme.base` in `.streamlit/config.toml`, and
+`tests/test_theme.py` checks that its main colours equal the web app's.
 
-- **Loading:** the final layout with flat `--raised` bars at each value's real size. No shimmer, no shift when data lands.
-- **Waking up** (Render cold start): in place of the screen's content, "Waking up the kitchen…" plus a
-  plain progress line, retrying for up to 90s, then "Still asleep. Try again" with a button.
-- **Empty:** the card keeps its frame and head, plus one sentence on what will appear and one action that makes
-  it appear.
-- **Zero:** printed as a value ("₹0 thrown away"), in `--sage` when zero is good news.
-- **Missing:** a `--muted` dash.
-- **Error:** inside the block that failed, one sentence on what failed and when the data was last good, plus Retry.
-
-## 10. Writing
-
-Plain words a non-technical person uses in a kitchen: "Use today", "About ₹70 may go to waste", "Nothing to buy
-yet". The same nouns as the Streamlit app's i18n keys, so the Hindi and Tamil translations carry over.
+- In its charts the green marks the one thing to notice, and everything else is a quiet grey-green.
+- Red is only for what is urgent or wasted: the "gone" tokens. Use-soon is a stronger green-grey.
+- The waste gauge is neutral. A green arc would say "good" about wasted food.

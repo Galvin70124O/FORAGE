@@ -1,4 +1,4 @@
-// The states DESIGN.md §9 asks of every block: loading (flat bars, no shimmer), waking up, still asleep, error, empty.
+// The states DESIGN.md §7 asks of every block: loading (flat bars, no shimmer), waking up, still asleep, error, empty.
 import type { ReactNode } from "react";
 import { t } from "../i18n";
 import { GIVE_UP_AFTER_MS } from "../api/resource";
@@ -7,6 +7,22 @@ export function Skeleton({ rows = 3 }: { rows?: number }) {
   return (
     <div className="skeleton" role="status" aria-label={t("loading")}>
       {Array.from({ length: rows }, (_, i) => <span className="skeleton__bar" key={i} />)}
+    </div>
+  );
+}
+
+/** The shelf before its foods are in: blank shapes on the planks they will stand on. */
+export function ShelfSkeleton() {
+  return (
+    <div className="shelf shelf--loading" role="status" aria-label={t("loading")}>
+      {Array.from({ length: 6 }, (_, i) => (
+        <span className="item" key={i}>
+          <span className="item__type" />
+          <span className="item__pic"><span className="blank" /></span>
+          <span className="plank" />
+          <span className="item__text"><span className="blank blank--word" /></span>
+        </span>
+      ))}
     </div>
   );
 }

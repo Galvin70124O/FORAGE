@@ -1,5 +1,6 @@
 // English, Hindi or Tamil: applied at once on this device, then saved to the person's account so a new device follows.
 import { call } from "../api/outcome";
+import { Choice } from "../components/Choice";
 import { LANGUAGES, setLang, t, useLang, type Lang } from "../i18n";
 
 export function LanguagePicker() {
@@ -11,13 +12,10 @@ export function LanguagePicker() {
     if (saved.kind !== "ok") console.warn("Language was not saved to the account", saved);
   };
   return (
-    <div className="lang" role="group" aria-label={t("language")}>
-      <div className="lang__choices">
-        {LANGUAGES.map(({ code, name }) => (
-          <button key={code} className="lang__choice" type="button" lang={code} aria-pressed={current === code}
-                  onClick={() => void choose(code)}>{name}</button>
-        ))}
-      </div>
+    <div className="choices" role="group" aria-label={t("language")}>
+      {LANGUAGES.map(({ code, name }) => (
+        <Choice key={code} lang={code} pressed={current === code} onClick={() => void choose(code)}>{name}</Choice>
+      ))}
     </div>
   );
 }

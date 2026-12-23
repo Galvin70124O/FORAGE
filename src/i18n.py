@@ -1,8 +1,8 @@
 """Kitchen-mode labels and messages in English, Hindi and Tamil.
 
 One dictionary: key -> {"en", "hi", "ta"}. Placeholders like {food} must be the
-same in every language (a test checks this). Food names and units stay in
-English. Project-insights pages are not translated.
+same in every language (a test checks this). Food names stay as they were
+typed. Project-insights pages are not translated.
 """
 
 from __future__ import annotations
@@ -21,11 +21,11 @@ STRINGS: dict[str, dict[str, str]] = {
     "nav_my_data": {"en": "My data", "hi": "मेरा डेटा", "ta": "என் தரவு"},
     "nav_privacy": {"en": "Privacy", "hi": "गोपनीयता", "ta": "தனியுரிமை"},
     "corr_legend": {
-        "en": "Orange means the two variables rise together, blue-grey means one rises as the other falls, and the quiet "
+        "en": "Green means the two variables rise together, grey means one rises as the other falls, and the quiet "
               "middle shade means no linear relationship. The stronger the shade, the stronger the link.",
-        "hi": "नारंगी का मतलब है कि दोनों चर साथ-साथ बढ़ते हैं, नीला-स्लेटी का मतलब है कि एक बढ़ता है तो दूसरा घटता है, और बीच का "
+        "hi": "हरे रंग का मतलब है कि दोनों चर साथ-साथ बढ़ते हैं, स्लेटी का मतलब है कि एक बढ़ता है तो दूसरा घटता है, और बीच का "
               "हल्का रंग यानी कोई रैखिक संबंध नहीं। रंग जितना गहरा, संबंध उतना मज़बूत।",
-        "ta": "ஆரஞ்சு என்றால் இரண்டு மாறிகளும் சேர்ந்து உயரும்; நீல-சாம்பல் என்றால் ஒன்று உயரும்போது மற்றொன்று குறையும்; "
+        "ta": "பச்சை என்றால் இரண்டு மாறிகளும் சேர்ந்து உயரும்; சாம்பல் என்றால் ஒன்று உயரும்போது மற்றொன்று குறையும்; "
               "நடுவிலுள்ள அமைதியான நிறம் என்றால் நேர்கோட்டு தொடர்பு இல்லை. நிறம் அடர்ந்தால், தொடர்பு வலுவானது."},
     "theme_hint": {"en": "Dark mode: ⋮ menu (top right) → Settings → Theme.",
                    "hi": "डार्क मोड: ⋮ मेनू (ऊपर दाएँ) → Settings → Theme।",
@@ -201,7 +201,26 @@ STRINGS: dict[str, dict[str, str]] = {
     "other_amount": {"en": "Other amount", "hi": "दूसरी मात्रा", "ta": "வேறு அளவு"},
     "amount": {"en": "Amount", "hi": "मात्रा", "ta": "அளவு"},
     "unit": {"en": "Unit", "hi": "इकाई", "ta": "அலகு"},
-    # what a food bought by the "unit" is counted in: "3 items" (amounts otherwise keep English unit names)
+    # units as they are shown (kitchen.in_words and the web app's unitLabel); what is stored stays "bunch", "pack"...
+    "unit_piece": {"en": "piece", "hi": "पीस", "ta": "எண்ணம்"},
+    "unit_pieces": {"en": "pieces", "hi": "पीस", "ta": "எண்ணம்"},
+    "unit_dozen": {"en": "dozen", "hi": "दर्जन", "ta": "டஜன்"},
+    "unit_loaf": {"en": "loaf", "hi": "लोफ़", "ta": "ரொட்டி"},
+    "unit_loaves": {"en": "loaves", "hi": "लोफ़", "ta": "ரொட்டிகள்"},
+    "unit_pack": {"en": "pack", "hi": "पैकेट", "ta": "பாக்கெட்"},
+    "unit_packet": {"en": "packet", "hi": "पैकेट", "ta": "பாக்கெட்"},
+    "unit_packets": {"en": "packets", "hi": "पैकेट", "ta": "பாக்கெட்டுகள்"},
+    "unit_bunch": {"en": "bunch", "hi": "गुच्छा", "ta": "கட்டு"},
+    "unit_bunches": {"en": "bunches", "hi": "गुच्छे", "ta": "கட்டுகள்"},
+    "unit_unit": {"en": "unit", "hi": "वस्तु", "ta": "பொருள்"},
+    "unit_litre": {"en": "litre", "hi": "लीटर", "ta": "லிட்டர்"},
+    "unit_litres": {"en": "litres", "hi": "लीटर", "ta": "லிட்டர்"},
+    "unit_egg": {"en": "egg", "hi": "अंडा", "ta": "முட்டை"},
+    "unit_eggs": {"en": "eggs", "hi": "अंडे", "ta": "முட்டைகள்"},
+    "unit_banana": {"en": "banana", "hi": "केला", "ta": "வாழைப்பழம்"},
+    "unit_bananas": {"en": "bananas", "hi": "केले", "ta": "வாழைப்பழங்கள்"},
+    "less_than": {"en": "less than 1 {unit}", "hi": "1 {unit} से कम", "ta": "1-க்கும் குறைவான {unit}"},
+    # what a food bought by the "unit" is counted in: "3 items"
     "item_one": {"en": "item", "hi": "वस्तु", "ta": "பொருள்"},
     "item_many": {"en": "items", "hi": "वस्तुएँ", "ta": "பொருட்கள்"},
     "price_paid": {"en": "Price paid (₹, optional)", "hi": "कीमत (₹, ज़रूरी नहीं)", "ta": "செலுத்திய விலை (₹, விருப்பம்)"},
@@ -601,12 +620,6 @@ STRINGS: dict[str, dict[str, str]] = {
     "last_good": {"en": "Last updated at {time}.", "hi": "आख़िरी अपडेट: {time}।", "ta": "கடைசியாகப் புதுப்பித்தது: {time}."},
     "retry": {"en": "Retry", "hi": "दोबारा कोशिश करें", "ta": "மீண்டும் முயல்"},
     "loading": {"en": "Loading", "hi": "लोड हो रहा है", "ta": "ஏற்றுகிறது"},
-    "signin_title": {"en": "Sign in to FORAGE", "hi": "FORAGE में साइन इन करें", "ta": "FORAGE-இல் உள்நுழையவும்"},
-    "signin_body": {
-        "en": "FORAGE keeps your kitchen: what you bought, what is in the pantry and what to buy next.",
-        "hi": "FORAGE आपकी रसोई सँभालता है: आपने क्या खरीदा, रसोई में क्या है और आगे क्या खरीदना है।",
-        "ta": "FORAGE உங்கள் சமையலறையைக் கவனித்துக்கொள்கிறது: நீங்கள் வாங்கியது, சமையலறையில் உள்ளது, "
-              "அடுத்து வாங்க வேண்டியது."},
     "signin_button": {"en": "Sign in with Google", "hi": "Google से साइन इन करें", "ta": "Google மூலம் உள்நுழையவும்"},
     "signin_note": {"en": "Only people on the allowlist can sign in.",
                     "hi": "केवल अनुमति सूची में शामिल लोग ही साइन इन कर सकते हैं।",
@@ -699,6 +712,64 @@ STRINGS: dict[str, dict[str, str]] = {
         "hi": "आप ऑफ़लाइन हैं। आपकी रसोई दिखाने के लिए FORAGE को कनेक्शन चाहिए, इसलिए यहाँ कुछ नहीं दिखता।",
         "ta": "நீங்கள் இணைப்பில் இல்லை. உங்கள் சமையலறையைக் காட்ட FORAGE-க்கு இணைப்பு தேவை, "
               "எனவே இங்கே எதுவும் காட்டப்படவில்லை."},
+    # --- the kitchen shelf (web app) --------------------------------------------
+    "past_date": {"en": "Past its date. Check before using.",
+                  "hi": "तारीख निकल गई है। इस्तेमाल से पहले जाँच लें।",
+                  "ta": "தேதி கடந்துவிட்டது. பயன்படுத்தும் முன் சரிபார்க்கவும்."},
+    "today_food": {"en": "Use today: {food}", "hi": "आज इस्तेमाल करें: {food}", "ta": "இன்றே பயன்படுத்தவும்: {food}"},
+    "today_foods": {"en": "Use today: {n} foods", "hi": "आज इस्तेमाल करें: {n} चीज़ें",
+                    "ta": "இன்றே பயன்படுத்தவும்: {n} பொருட்கள்"},
+    "today_nothing": {"en": "Nothing to use up today", "hi": "आज खत्म करने के लिए कुछ नहीं",
+                      "ta": "இன்று தீர்க்க வேண்டியது எதுவும் இல்லை"},
+    "next_food": {"en": "Next: {food}", "hi": "इसके बाद: {food}", "ta": "அடுத்து: {food}"},
+    "on_shelf": {"en": "On the shelf", "hi": "शेल्फ़ पर", "ta": "அலமாரியில்"},
+    "shelf_order": {"en": "Soonest to go off first", "hi": "जो पहले खराब होगा, वह पहले", "ta": "முதலில் கெடுவது முன்னால்"},
+    "show_all_foods": {"en": "Show all {n}", "hi": "सभी {n} दिखाएँ", "ta": "அனைத்து {n}-ஐயும் காட்டு"},
+    "shelf_empty": {"en": "Your shelf is empty. What did you buy?", "hi": "आपका शेल्फ़ खाली है। आपने क्या खरीदा?",
+                    "ta": "உங்கள் அலமாரி காலியாக உள்ளது. என்ன வாங்கினீர்கள்?"},
+    "shelf_used_up": {"en": "Nothing is left on the shelf.", "hi": "शेल्फ़ पर कुछ नहीं बचा।",
+                      "ta": "அலமாரியில் எதுவும் மீதமில்லை."},
+    "tap_to_add": {"en": "Tap a food to add it", "hi": "जोड़ने के लिए किसी चीज़ पर टैप करें",
+                   "ta": "சேர்க்க ஒரு பொருளைத் தட்டவும்"},
+    "about_amount": {"en": "About {amount}", "hi": "लगभग {amount}", "ta": "சுமார் {amount}"},
+    "spent_amount": {"en": "{amount} spent this month", "hi": "इस महीने का खर्च: {amount}",
+                     "ta": "இந்த மாதச் செலவு: {amount}"},
+    "may_not_finish": {"en": "May not be finished in time: {foods}", "hi": "शायद समय पर खत्म न हों: {foods}",
+                       "ta": "நேரத்திற்குள் தீராமல் போகலாம்: {foods}"},
+    "not_checked": {"en": "Not checked yet", "hi": "अभी जाँचा नहीं", "ta": "இன்னும் சரிபார்க்கவில்லை"},
+    "last_check_on": {"en": "Last check: {date}", "hi": "पिछली जाँच: {date}", "ta": "கடைசி சரிபார்ப்பு: {date}"},
+    "pick_to_check": {"en": "Tap a food on the shelf, or check them all.",
+                      "hi": "शेल्फ़ पर किसी चीज़ पर टैप करें, या सब जाँचें।",
+                      "ta": "அலமாரியில் ஒரு பொருளைத் தட்டவும், அல்லது எல்லாவற்றையும் சரிபார்க்கவும்."},
+    "full_means": {"en": "Full means {amount}.", "hi": "भरा यानी {amount}।", "ta": "முழுதாக என்றால் {amount}."},
+    # no "about": the amount brings its own ("about 6 eggs", "less than 1 bunch")
+    "should_be": {"en": "There should be {amount} left.", "hi": "{amount} बचा होना चाहिए।",
+                  "ta": "{amount} மீதம் இருக்க வேண்டும்."},
+    "drag_level": {"en": "Drag the level down, or tap a word.", "hi": "स्तर को नीचे खींचें, या किसी शब्द पर टैप करें।",
+                   "ta": "அளவைக் கீழே இழுக்கவும், அல்லது ஒரு சொல்லைத் தட்டவும்."},
+    "not_saved": {"en": "Not saved yet", "hi": "अभी सेव नहीं हुआ", "ta": "இன்னும் சேமிக்கவில்லை"},
+    "save_next": {"en": "Save and next", "hi": "सेव करके आगे बढ़ें", "ta": "சேமித்து அடுத்தது"},
+    "scan_hint": {"en": "Take a photo, or paste its text", "hi": "फ़ोटो लें, या उसका टेक्स्ट पेस्ट करें",
+                  "ta": "படம் எடுக்கவும், அல்லது உரையை ஒட்டவும்"},
+    "pick_to_add": {"en": "Tap a food to say how much you bought.",
+                    "hi": "कितना खरीदा, यह बताने के लिए किसी चीज़ पर टैप करें।",
+                    "ta": "எவ்வளவு வாங்கினீர்கள் என்று சொல்ல ஒரு பொருளைத் தட்டவும்."},
+    "in_basket": {"en": "{done} of {n} in the basket", "hi": "{n} में से {done} टोकरी में", "ta": "{n}-இல் {done} கூடையில்"},
+    "copy_failed": {"en": "Could not copy. Select the text below instead.",
+                    "hi": "कॉपी नहीं हो सका। नीचे का टेक्स्ट चुनकर कॉपी करें।",
+                    "ta": "நகலெடுக்க முடியவில்லை. கீழே உள்ள உரையைத் தேர்ந்தெடுத்து நகலெடுக்கவும்."},
+    "sample_shelf": {"en": "A sample shelf, not real data", "hi": "यह एक नमूना शेल्फ़ है, असली डेटा नहीं",
+                     "ta": "இது ஒரு மாதிரி அலமாரி, உண்மையான தரவு அல்ல"},
+    "signin_promise": {"en": "Know what to use before it goes off",
+                       "hi": "जानें कि क्या खराब होने से पहले इस्तेमाल करना है",
+                       "ta": "கெடுவதற்கு முன் எதைப் பயன்படுத்த வேண்டும் என்று அறியுங்கள்"},
+    "signin_how": {
+        "en": "Log what you buy and check your shelf once a week. FORAGE shows what to use first, what you threw away "
+              "and what to buy.",
+        "hi": "जो खरीदें उसे लिखें और हफ़्ते में एक बार शेल्फ़ जाँचें। FORAGE दिखाता है कि पहले क्या इस्तेमाल करें, "
+              "क्या फेंका और क्या खरीदें।",
+        "ta": "வாங்குவதைப் பதிவு செய்து, வாரம் ஒருமுறை அலமாரியைச் சரிபார்க்கவும். முதலில் எதைப் பயன்படுத்த வேண்டும், "
+              "எதை வீணாக்கினீர்கள், எதை வாங்க வேண்டும் என்று FORAGE காட்டும்."},
 }
 
 

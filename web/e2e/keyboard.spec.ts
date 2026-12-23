@@ -3,7 +3,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { ANA, fakeApi, jsonReply } from "./api";
 import { ACCOUNT, DATA_SCREENS } from "./states";
-import { HOME } from "./fixtures";
+import { HOME_API } from "./fixtures";
 
 const MAX_TABS = 150;
 
@@ -50,7 +50,7 @@ for (const screen of [...DATA_SCREENS, ACCOUNT]) {
 }
 
 test("keyboard: the skip link is first and moves focus into the page", async ({ page }) => {
-  await open(page, "/", { "GET /api/home": HOME });
+  await open(page, "/", HOME_API);
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
   await page.keyboard.press("Enter");
@@ -58,7 +58,7 @@ test("keyboard: the skip link is first and moves focus into the page", async ({ 
 });
 
 test("keyboard: the More sheet traps focus, closes with Escape and returns focus", async ({ page }) => {
-  await open(page, "/", { "GET /api/home": HOME });
+  await open(page, "/", HOME_API);
   const more = page.getByRole("button", { name: "More" });
   await more.focus();
   await page.keyboard.press("Enter");

@@ -16,6 +16,11 @@ const LOAD: Record<Lang, () => Promise<{ default: Dictionary }>> = {
   hi: () => import("./hi.json"),
   ta: () => import("./ta.json"),
 };
+// Each script's own letters, asked for with its words. Nobody waits for them: the phone's own font shows until they land.
+export const FONTS: Partial<Record<Lang, () => Promise<unknown>>> = {
+  hi: () => import("../fonts/hi.css"),
+  ta: () => import("../fonts/ta.css"),
+};
 
 let dictionary: Dictionary = en;
 let lang: Lang = "en";
@@ -49,6 +54,7 @@ export const hasChosenLang = (): boolean => stored() !== null;
 
 /** Show the app in `next` without remembering it: what is on screen, not a choice. */
 async function show(next: Lang): Promise<void> {
+  FONTS[next]?.().catch((error: unknown) => console.warn("Fonts not loaded", error));
   dictionary = (await LOAD[next]()).default;
   lang = next;
   document.documentElement.lang = next;

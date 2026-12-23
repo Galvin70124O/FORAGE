@@ -4,8 +4,8 @@ import { test, type Page } from "@playwright/test";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { apiFor, DATA_SCREENS, STATES } from "./states";
-import { ANA, fakeApi, htmlReply, jsonReply, type Handler } from "./api";
-import { DATA_CHECKS, DATA_PURCHASES, DATA_WORST, BOUGHT, BOUGHT_NEW, BOUGHT_WORST, HOME, HOME_EMPTY, HOME_WORST, LONG_CHOICE, MILK_CHOICE, NEW_CHOICE, PANTRY, PANTRY_WORST, SHOP, SHOP_EMPTY, SHOP_NOT_YET, SHOP_WORST } from "./fixtures";
+import { ANA, fakeApi, htmlReply, jsonReply, replies, type Handler } from "./api";
+import { DATA_CHECKS, DATA_PURCHASES, DATA_WORST, BOUGHT, BOUGHT_NEW, BOUGHT_WORST, HOME_API, HOME_API_EMPTY, HOME_API_WORST, LONG_CHOICE, MILK_CHOICE, NEW_CHOICE, PANTRY, PANTRY_WORST, SHOP, SHOP_EMPTY, SHOP_NOT_YET, SHOP_WORST } from "./fixtures";
 
 const OUT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../docs/ui-shots");
 const DESKTOP = Number(process.env.SHOT_WIDTH ?? 1440); // SHOT_WIDTH=1280 for a smaller laptop
@@ -24,7 +24,7 @@ const BILL_WORST = {
   rows: [{ food: "Aashirvaad Shudh Chakki Whole Wheat Atta Multigrain Family Pack With Extra Fibre", quantity: 10000, unit: "piece", total_price: 9999999 },
          { food: "Ü", quantity: 0.25, unit: "kg", total_price: null }, { food: "", quantity: 1, unit: "unit", total_price: 0 }],
 };
-async function openBill(page: Page) { await page.getByRole("button", { name: "Add from a shopping bill" }).click(); }
+async function openBill(page: Page) { await page.getByRole("button", { name: /^Scan a bill/ }).click(); }
 async function choosePhoto(page: Page) { await openBill(page); await page.getByLabel("Upload a photo of the bill").setInputFiles("../tests/fixtures/bills/plain.jpg"); await page.getByRole("img", { name: "The bill photo" }).waitFor(); }
 async function pasteBill(page: Page) {
   await openBill(page); await page.getByRole("button", { name: "Paste text" }).click();
@@ -36,9 +36,9 @@ export const SCREENS: Screen[] = [
   { name: "signin", url: "/", api: { "GET /api/me": jsonReply({ detail: "not_signed_in" }, 401) } },
   { name: "not-allowed", url: "/?signin=not_allowed", api: { "GET /api/me": jsonReply({ detail: "not_signed_in" }, 401) } },
   { name: "waking", url: "/", api: { "GET /api/me": htmlReply(200) }, wait: 3500 },
-  { name: "home-first-run", url: "/", api: { ...SIGNED_IN, "GET /api/home": jsonReply(HOME_EMPTY) } },
-  { name: "home", url: "/", api: { ...SIGNED_IN, "GET /api/home": jsonReply(HOME) } },
-  { name: "home-worst", url: "/", api: { ...SIGNED_IN, "GET /api/home": jsonReply(HOME_WORST) }, open: async (page) => { await page.getByRole("button", { name: /Show all/ }).click(); } },
+  { name: "home-first-run", url: "/", api: { ...SIGNED_IN, ...replies(HOME_API_EMPTY) } },
+  { name: "home", url: "/", api: { ...SIGNED_IN, ...replies(HOME_API) } },
+  { name: "home-worst", url: "/", api: { ...SIGNED_IN, ...replies(HOME_API_WORST) }, open: async (page) => { await page.getByRole("button", { name: /Show all/ }).click(); } },
   { name: "bought", url: "/bought", api: { ...SIGNED_IN, "GET /api/bought": jsonReply(BOUGHT) } },
   { name: "bought-first-run", url: "/bought", api: { ...SIGNED_IN, "GET /api/bought": jsonReply(BOUGHT_NEW) } },
   { name: "bought-amount", url: "/bought", api: { ...SIGNED_IN, "GET /api/bought": jsonReply(BOUGHT), "GET /api/bought/food": jsonReply(MILK_CHOICE) },
@@ -101,7 +101,7 @@ export const SCREENS: Screen[] = [
   { name: "account-tamil", url: "/account", api: SIGNED_IN, lang: "ta" },
   { name: "account-hindi", url: "/account", api: SIGNED_IN, lang: "hi" },
   { name: "more", url: "/", api: SIGNED_IN, open: async (page) => { await page.getByRole("button", { name: "More" }).click(); } },
-  { name: "home-hindi", url: "/", api: { ...SIGNED_IN, "GET /api/home": jsonReply(HOME) }, lang: "hi" },
+  { name: "home-hindi", url: "/", api: { ...SIGNED_IN, ...replies(HOME_API) }, lang: "hi" },
   { name: "more-tamil", url: "/", api: SIGNED_IN, lang: "ta", open: async (page) => { await page.getByRole("button", { name: "மேலும்" }).click(); } },
   { name: "signin-tamil", url: "/", api: { "GET /api/me": jsonReply({ detail: "not_signed_in" }, 401) }, lang: "ta" },
 ];

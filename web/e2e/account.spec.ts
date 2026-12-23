@@ -1,13 +1,13 @@
 // BUILD_PLAN 4.3: More > Account. Reset my account empties the kitchen and keeps the person signed in; Delete my account
 // and data ends on a goodbye screen. Each names what goes, and each waits for a typed confirmation.
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { ANA, down, fakeApi, jsonReply, type Handler } from "./api";
-import { HOME_EMPTY } from "./fixtures";
+import { ANA, down, fakeApi, jsonReply, replies, type Handler } from "./api";
+import { HOME_API_EMPTY } from "./fixtures";
 
 const LONG_EMAIL = "bartholomew.fitzgerald@northwind-industries-holdings.example.com";
 
 async function openAccount(page: Page, handlers: Record<string, Handler> = {}, person = ANA) {
-  await fakeApi(page, { "GET /api/me": jsonReply(person), "GET /api/home": jsonReply(HOME_EMPTY), ...handlers });
+  await fakeApi(page, { "GET /api/me": jsonReply(person), ...replies(HOME_API_EMPTY), ...handlers });
   await page.goto("/");
   await page.getByRole("button", { name: "More" }).click();
   await page.getByRole("link", { name: "Account" }).click();
@@ -17,7 +17,7 @@ async function openAccount(page: Page, handlers: Record<string, Handler> = {}, p
 /** On screen and not under the fixed tab bar. */
 const seen = (target: Locator) => target.evaluate((el) => {
   const box = el.getBoundingClientRect();
-  return box.bottom <= window.innerHeight && el.contains(document.elementFromPoint(box.left + 8, box.bottom - 4));
+  return box.bottom <= window.innerHeight && el.contains(document.elementFromPoint(box.left + box.width / 2, box.bottom - 4));
 });
 
 /** The shopping list's ticks kept on this device. */
@@ -84,7 +84,7 @@ test("a session that ended elsewhere sends the person to sign in, not to the goo
   await openAccount(page, { "DELETE /api/account": jsonReply({ detail: "sign_in" }, 401) });
   await page.getByLabel(/Type your email/).fill(ANA.email);
   await page.getByRole("button", { name: "Delete my account and data" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Sign in to FORAGE" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Know what to use before it goes off" })).toBeVisible();
 });
 
 test("a delete that fails says so on screen, and the person is still in the app", async ({ page }) => {

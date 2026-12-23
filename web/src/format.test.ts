@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { categoryLabel, chipFor, isoDate, rupees, shortDate } from "./format";
+import { categoryLabel, chipFor, isoDate, rupees, shortDate, unitLabel } from "./format";
+import { setLang } from "./i18n";
 
 describe("rupees", () => {
   it.each([[340, "₹340"], [126765, "₹1,26,765"], [1000, "₹1,000"], [0, "₹0"], [99999.6, "₹1,00,000"]])("%s reads %s (Indian grouping, whole rupees)", (value, text) => {
@@ -31,5 +32,11 @@ describe("dates", () => {
     expect(categoryLabel("Frozen pizza")).toBe("Frozen pizza");
     expect(categoryLabel(null)).toBe("Other");
     expect(categoryLabel("  ")).toBe("Other");
+  });
+  it("names a unit in the language, and leaves kg, L and one typed by hand as they are", async () => {
+    const units = ["loaf", "dozen", "kg", "L", "tin", "", null];
+    expect(units.map(unitLabel)).toEqual(["loaf", "dozen", "kg", "L", "tin", "", ""]);
+    await setLang("hi");
+    expect(units.map(unitLabel)).toEqual(["लोफ़", "दर्जन", "kg", "L", "tin", "", ""]);
   });
 });

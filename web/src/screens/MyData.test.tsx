@@ -50,6 +50,13 @@ describe("the lists", () => {
     expect(rows[1]).toHaveTextContent("₹120");
   });
 
+  it("draws the food of every row, one typed by hand by its category", async () => {
+    open([buy(1), buy(2, { food: "Grandma's special", category: "Dairy" })]);
+    render(<App />);
+    const rows = within(await screen.findByRole("list", { name: "Purchases" })).getAllByRole("listitem");
+    for (const row of rows) expect(row.querySelector(".pic svg")).not.toBeNull();
+  });
+
   it("shows pantry checks on their own tab", async () => {
     open();
     render(<App />);

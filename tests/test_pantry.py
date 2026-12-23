@@ -24,6 +24,7 @@ from pantry import (
     parse_bill,
     periods,
     read_import,
+    stock_after_purchase,
     stock_batches,
     unit_prices,
     unlocked,
@@ -82,6 +83,39 @@ def test_expected_stock_subtracts_estimated_use_since_the_last_check():
     later = pd.concat([BUYS, purchases([("2026-03-09", "Milk", 2, 130, 5)])], ignore_index=True)
     # 0.5 + 2 bought - 0.375 x 2 days = 1.75
     assert expected_stock(later, CHECKS, "2026-03-10").set_index("Food").loc["Milk", "Expected"] == pytest.approx(1.75)
+
+
+def after_purchase(buys, checked, day):
+    return stock_after_purchase(buys, checked, expected_stock(buys, checked, day), day)
+
+
+def test_stock_after_the_last_purchase_does_not_restart_at_every_check():
+    rice = purchases([("2026-03-01", "Rice", 5, 300, 180)])
+    halfway = checks([("2026-03-11", "Rice", 2.5, 0)])
+    assert after_purchase(rice, halfway, "2026-03-11")["Rice"] == 5.0  # 2.5 of 5 kg left is half, however often it is checked
+
+
+def test_stock_after_a_top_up_counts_what_was_still_there():
+    assert after_purchase(BUYS, CHECKS, "2026-03-08")["Milk"] == pytest.approx(3.25)  # 2 L - 2 days x 0.375, + 2 L
+    later = pd.concat([BUYS, purchases([("2026-03-09", "Milk", 2, 130, 5)])], ignore_index=True)
+    assert after_purchase(later, CHECKS, "2026-03-10")["Milk"] == pytest.approx(2.125, abs=0.01)  # 0.5 - 0.375, + 2 L
+
+
+def test_a_check_on_the_purchase_day_is_not_added_to_that_days_purchase():
+    same_day = pd.concat([BUYS, purchases([("2026-03-08", "Milk", 2, 130, 5)])], ignore_index=True)
+    # The check on 8 March already counted that day's milk, so the one before it (1.5 L on 4 March) is the start.
+    assert after_purchase(same_day, CHECKS, "2026-03-08")["Milk"] == pytest.approx(2.0)
+
+
+@pytest.mark.parametrize("buys, checked", [
+    (BUYS, checks([])),  # never checked: how fast it goes is unknown
+    (purchases([("2026-03-05", "Milk", 2, 120, 5)]), checks([("2026-03-01", "Milk", 1, 0)])),  # only a baseline
+    (BUYS, checks([("2026-03-04", "Milk", 5, 0)])),  # more left than was ever bought
+    (BUYS.iloc[:0], CHECKS),  # never bought
+    (BUYS.assign(unit=["L", "pack"]), CHECKS),  # litres and packs don't add up
+])
+def test_stock_after_the_last_purchase_is_unknown_rather_than_guessed(buys, checked):
+    assert pd.isna(after_purchase(buys, checked, "2026-03-08").get("Milk"))
 
 
 def test_batches_expiry_and_likely_waste():

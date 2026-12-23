@@ -1,4 +1,4 @@
-// The More sheet (DESIGN.md §6): the only floating surface besides menus and dialogs.
+// The More sheet (DESIGN.md §5): from the bottom on a phone, under its button on a laptop.
 import { Database, ExternalLink, LogOut, Moon, Smartphone, Sun, UserRound, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { t } from "../i18n";
@@ -11,7 +11,12 @@ export const INSIGHTS_URL = "https://forage-pantry.streamlit.app"; // the Stream
 
 const FOCUSABLE = 'a[href], button:not([disabled]), summary, select, [tabindex]:not([tabindex="-1"])';
 
-export function MoreSheet({ onClose }: { onClose: () => void }) {
+const WIDTH = 360; // .sheet on a laptop (controls.css)
+const EDGE = 16;
+
+/** `left` is where its button stands on a laptop; the sheet opens there, as far as the window has room. */
+export function MoreSheet({ onClose, left }: { onClose: () => void; left?: number }) {
+  const place = left === undefined ? undefined : { left: Math.max(EDGE, Math.min(left, window.innerWidth - WIDTH - EDGE)) };
   const { person, signOut } = useSession();
   const [theme, setThemeState] = useState<Theme>(getTheme);
   const sheet = useRef<HTMLDivElement>(null);
@@ -38,7 +43,7 @@ export function MoreSheet({ onClose }: { onClose: () => void }) {
   return (
     <div className="sheet-layer" onKeyDown={onKeyDown}>
       <div className="sheet-backdrop" onClick={onClose} aria-hidden="true" />
-      <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="more-title" ref={sheet}>
+      <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="more-title" ref={sheet} style={place}>
         <div className="sheet__head">
           <h2 id="more-title">{t("more_title")}</h2>
           <button className="icon-button" type="button" onClick={onClose} aria-label={t("more_close")}><X size={20} strokeWidth={1.5} /></button>
