@@ -11,7 +11,7 @@ export type PantryFood = components["schemas"]["PantryFood"];
 /** Where a food's own check opens. */
 export const checkLink = (food: string): string => `/pantry?food=${encodeURIComponent(food)}`;
 
-/** How soon a food goes off, louder as it gets closer: quiet, bold, then a red tag with a shape of its own. */
+/** How soon a food goes off, louder as it gets closer: quiet, bold, then a red tag. */
 export function When({ daysLeft }: { daysLeft: number | null }) {
   const chip = chipFor(daysLeft);
   const past = chip.key === "chip_expired";
@@ -22,6 +22,10 @@ export function When({ daysLeft }: { daysLeft: number | null }) {
 /** Never checked (`null`): said in words. An API older than this app leaves the field out, and then nothing is said. */
 export const NotChecked = ({ food }: { food: Pick<PantryFood, "last_check"> }) =>
   food.last_check === null ? <span className="days">{t("not_checked")}</span> : null;
+
+/** How much is left, as a thin bar. Not known: no bar, never a guess. The amount beside it says it in words. */
+export const Level = ({ share }: { share: number | null | undefined }) =>
+  share == null ? null : <span className="level"><span style={{ width: `${Math.round(share * 100)}%` }} /></span>;
 
 interface Props {
   food: string;
@@ -46,6 +50,7 @@ export function ShelfItem({ food, category, share, amount, type, to, onOpen, cur
       <span className="item__text">
         <span className="item__name" title={food}>{food}</span>
         {amount && <span className="item__amount">{amount}</span>}
+        {amount && <Level share={share} />}
         {children}
       </span>
     </>
@@ -56,11 +61,11 @@ export function ShelfItem({ food, category, share, amount, type, to, onOpen, cur
   return <li className="item">{inside}</li>;
 }
 
-/** A food from the pantry on Home's shelf. */
+/** A food from the pantry on Home's shelf. Without a date, the list's own words say so once; a screen reader gets it each time. */
 export function StockedItem({ food }: { food: PantryFood }) {
   return (
     <ShelfItem food={food.food} category={food.category} share={shareLeft(food)} amount={food.expected_text} to={checkLink(food.food)}>
-      {food.days_left === null && food.last_check === null ? <NotChecked food={food} /> : <When daysLeft={food.days_left} />}
+      {food.days_left === null ? <><span className="hidden">{t("chip_no_date")}</span><NotChecked food={food} /></> : <When daysLeft={food.days_left} />}
     </ShelfItem>
   );
 }

@@ -29,6 +29,8 @@ function answer(home: Answer) {
 }
 const open = (pantry: unknown, parts: { figures?: unknown; shopping?: unknown } = {}) => answer(json({ pantry, figures: figures(), shopping: LIST, ...parts }));
 const names = (list: HTMLElement) => [...list.querySelectorAll(".item__name")].map((item) => item.textContent);
+/** How long the level bar in `part` is, or null when there is none. */
+const level = (part: Element) => part.querySelector<HTMLElement>(".level > span")?.style.width ?? null;
 const headings = () => screen.getAllByRole("heading").map((heading) => heading.textContent);
 
 describe("what is past its date", () => {
@@ -56,12 +58,19 @@ describe("what to use today", () => {
     expect(names(today)).toEqual(["Spinach", "Curd"]);
   });
 
-  it("says so on a calm day, and shows the next food once", async () => {
+  it("is one short line on a calm day, and every food stays on the shelf", async () => {
     open(shelfOf(food("Rice", null), food("Milk", 3), food("Eggs", 9)));
-    const today = await screen.findByRole("region", { name: "Nothing to use up today" });
-    expect(today).toHaveTextContent("Next: Milk");
-    expect(today).toHaveTextContent("3 days left");
-    expect(names(screen.getByRole("list", { name: "On the shelf" }))).toEqual(["Eggs", "Rice"]);
+    expect((await screen.findByText("Nothing to use up today")).tagName).toBe("P");
+    expect(document.querySelector(".hero")).toBeNull();
+    expect(names(screen.getByRole("list", { name: "On the shelf" }))).toEqual(["Milk", "Eggs"]);
+  });
+
+  it("shows how much is left as a bar, and none when that is not known", async () => {
+    open(shelfOf(food("Spinach", 0)));
+    expect(level(await screen.findByRole("region", { name: "Use today: Spinach" }))).toBe("50%");
+    cleanup();
+    open(shelfOf(food("Spinach", 0, { after_purchase: null })));
+    expect(level(await screen.findByRole("region", { name: "Use today: Spinach" }))).toBeNull();
   });
 
   it("reads the same way round in Hindi and Tamil, with the name as it was typed", async () => {
@@ -78,21 +87,41 @@ describe("what to use today", () => {
 describe("the shelf", () => {
   it("runs from soonest to go off to no date, and leaves out what is finished", async () => {
     open(shelfOf(food("Rice", null), food("Eggs", 9), food("Salt", null, { expected: 0 }), food("Milk", 1), food("Spinach", 0)));
-    expect(names(await screen.findByRole("list", { name: "On the shelf" }))).toEqual(["Milk", "Eggs", "Rice"]);
+    await screen.findByRole("list", { name: "On the shelf" });
+    expect(names(document.body)).toEqual(["Milk", "Eggs", "Rice"]);
+  });
+
+  it("says once that foods have no date, and still says it of each one to a screen reader", async () => {
+    open(shelfOf(food("Eggs", 9), food("Rice", null), food("Salt", null)));
+    const undated = await screen.findByRole("list", { name: "No dates for these foods" });
+    expect(screen.getAllByText("No dates for these foods")).toHaveLength(1);
+    expect(screen.getByText("Soonest to go off first")).toBeInTheDocument();
+    expect(names(undated)).toEqual(["Rice", "Salt"]);
+    for (const said of within(undated).getAllByText("No date")) expect(said).toHaveClass("hidden");
+    expect(within(undated).getAllByRole("link", { name: /No date/ })).toHaveLength(2);
+  });
+
+  it("does not promise an order when no food has a date", async () => {
+    open(shelfOf(food("Rice", null), food("Salt", null)));
+    expect(await screen.findByRole("list", { name: "No dates for these foods" })).toBeInTheDocument();
+    expect(screen.queryByText("Soonest to go off first")).not.toBeInTheDocument();
   });
 
   it("says how soon in words, and that a food was never checked only when there is no date to give", async () => {
     open(shelfOf(food("Spinach", 0), food("Milk", 1), food("Eggs", 9, { last_check: null }), food("Rice", null), food("Salt", null, { last_check: null })));
-    const items = within(await screen.findByRole("list", { name: "On the shelf" })).getAllByRole("listitem").map((item) => item.textContent);
-    expect(items).toEqual(["Milk500 g1 day left", "Eggs500 g9 days left", "Rice500 gNo date", "Salt500 gNot checked yet"]);
+    const shelf = await screen.findByRole("region", { name: "On the shelf" });
+    const items = within(shelf).getAllByRole("listitem").map((item) => item.textContent);
+    expect(items).toEqual(["Milk500 g1 day left", "Eggs500 g9 days left", "Rice500 gNo date", "Salt500 gNo dateNot checked yet"]);
   });
 
-  it("draws a food whose level is not known in full colour, with its amount in words", async () => {
+  it("draws a food whose level is not known in full colour, with its amount in words and no level bar", async () => {
     open(shelfOf(food("Spinach", 0), food("Milk", 2, { after_purchase: null }), food("Eggs", 3)));
     const [milk, eggs] = within(await screen.findByRole("list", { name: "On the shelf" })).getAllByRole("listitem");
     expect(milk.querySelector(".pic__used")).toBeNull();
     expect(milk).toHaveTextContent("500 g");
+    expect(level(milk)).toBeNull();
     expect(eggs.querySelector(".pic__used")).not.toBeNull();
+    expect(level(eggs)).toBe("50%");
   });
 
   const many = (n: number) => shelfOf(...Array.from({ length: n }, (_, i) => food(`Food ${i + 1}`, i - 1)));
@@ -124,6 +153,7 @@ describe("an empty shelf", () => {
     expect(screen.getByRole("link", { name: "Log a purchase" })).toHaveAttribute("href", "/bought");
     expect(screen.getByRole("link", { name: "Milk" })).toHaveAttribute("href", "/bought?food=Milk");
     expect(screen.queryByText(/₹/)).not.toBeInTheDocument();
+    expect(level(document.body)).toBeNull(); // nothing is on it yet
   });
 
   it("says when everything has been used up", async () => {
@@ -135,19 +165,20 @@ describe("an empty shelf", () => {
 describe("the month's money", () => {
   const month = () => screen.findByRole("region", { name: "thrown away this month" });
 
-  it("puts what was wasted large, with Indian grouping, and what was spent under it", async () => {
+  it("shows what was thrown away and what was spent as two plain figures, with Indian grouping", async () => {
     open(shelfOf(food("Milk", 0)), { figures: figures({ glance: glance({ wasted: 1450, spent: 126765 }) }) });
-    expect(await month()).toHaveTextContent("About ₹1,450thrown away this month₹1,26,765 spent this month");
+    expect(await month()).toHaveTextContent("About ₹1,450thrown away this month₹1,26,765spent this month");
   });
 
-  it("says no food was thrown away when that is known", async () => {
+  it("says nothing was thrown away when that is known", async () => {
     open(shelfOf(food("Milk", 0)));
-    expect(await month()).toHaveTextContent("₹0No food thrown away this month so far.");
+    expect(await month()).toHaveTextContent("₹0thrown away this month₹340spent this month");
   });
 
   it("never shows a zero it cannot stand behind: before the first check it says what to do", async () => {
     open(shelfOf(food("Milk", 0)), { figures: figures({ glance: glance({ show_waste: false, notes: [{ key: "no_check_yet", values: {} }] }) }) });
     expect(await month()).not.toHaveTextContent("₹0");
+    expect(await month()).toHaveTextContent("₹340spent this month");
     expect(await month()).toHaveTextContent("Do your first pantry check");
     expect(screen.getByRole("link", { name: "Do a pantry check" })).toHaveAttribute("href", "/pantry");
   });

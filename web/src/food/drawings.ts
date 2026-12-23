@@ -122,10 +122,9 @@ export const DRAW: Record<string, [number, string]> = {
 };
 DRAW.cat_eggs = DRAW.eggs; DRAW.cat_oil = DRAW.oil;
 
-/** Not foods: the two other drawings the screens need, by the same rules. */
-export const EXTRA: Record<"bill" | "bin", [number, string]> = {
+/** Not a food: the other drawing the screens need, by the same rules. */
+export const EXTRA: Record<"bill", [number, string]> = {
   bill: [8, p("M20 8L26 12L32 8L38 12L44 8L50 12L56 8L62 12L68 8V90L62 86L56 90L50 86L44 90L38 86L32 90L26 86L20 90Z", "#F4F7F2") + line("M29 26H46M29 38H42M29 50H48M29 62H40", "#8FA394", 3.500) + line("M55 26H60M55 38H60M55 50H60M55 62H60", "#8FA394", 3.500) + line("M29 74H60", "#2F8A4C", 4) + p("M58 10L62 12L68 8V90L62 86L58 89Z", SH, 0.08)],
-  bin: [16, r(40, 14, 16, 8, 4, "#7F9488") + r(16, 21, 64, 10, 5, "#9DB0A5") + p("M20 34H76L71 84Q70 90 64 90H32Q26 90 25 84Z", "#B9C9BF") + p("M64 34H76L71 84Q70 90 64 90H56Q66 64 64 34Z", SH, 0.13) + line("M36 44L38 80M48 44V80M60 44L58 80", "#8FA398", 3.500)],
 };
 
 /* The name a person types -> a drawing. Whole words, last word first ("Mustard oil" is oil, "Toor dal" is dal), the

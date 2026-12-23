@@ -44,18 +44,34 @@ for (const width of [320, 390, 1440]) {
     await page.getByRole("button", { name: "Show all 33" }).click();
     await expect(foods).toHaveCount(33);
     expect(await noSideScroll(page)).toBe(true);
-    const spills = await page.locator(".item__name, .item__amount, .days, .tag, .waste p, .hero h2, .past__title, .button, .shop__name, .shop__amount").evaluateAll(
+    const spills = await page.locator(".item__name, .item__amount, .days, .tag, .money > *, .due p, .calm, .hero h2, .past__title, .button, .shop__name, .shop__amount").evaluateAll(
       (els) => els.filter((el) => el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).webkitLineClamp === "none" && getComputedStyle(el).display !== "inline").map((el) => `${el.className}: ${(el.textContent ?? "").slice(0, 40)}`));
     expect(spills).toEqual([]);
     // a long name never bends a shelf: foods side by side stand on one straight plank
     const bent = await page.locator(".shelf").evaluateAll((shelves) => shelves.filter((shelf) => {
-      const columns = getComputedStyle(shelf).gridTemplateColumns.split(" ").length;
+      const { display, gridTemplateColumns } = getComputedStyle(shelf);
+      const columns = display === "grid" ? gridTemplateColumns.split(" ").length : 1; // a laptop's list: one food to a line
       const planks = [...shelf.querySelectorAll(".plank")].map((plank) => Math.round(plank.getBoundingClientRect().top));
       return new Set(planks).size !== Math.ceil(planks.length / columns);
     }).length);
     expect(bent).toBe(0);
   });
 }
+
+test("on a laptop each food is one line across, in straight columns, and a food without a level or a date moves nothing", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 800 });
+  const foods = [stock("Milk", "Dairy", "L", 1, "1 litre", 2, "2 litres", 1), { ...stock("Salt", "Spices", "kg", 1, "1 kg", 1, "1 kg", 9), after_purchase: null },
+    stock("Rice", "Grains", "kg", 3, "3 kg", 5, "5 kg", null), { ...stock("Tea", "Beverages", "kg", 0.1, "100 g", 1, "1 kg", null), after_purchase: null }];
+  await fakeApi(page, { ...ME, ...replies({ "GET /api/home/all": { ...HOME_ALL, pantry: { empty: false, foods } } }) });
+  await page.goto("/");
+  await expect(page.locator(".level")).toHaveCount(2); // only where it is known
+  const edges = (part: string, side: "left" | "right") => page.locator(`.foods ${part}`).evaluateAll((els, edge) => [...new Set(els.map((el) => Math.round(el.getBoundingClientRect()[edge])))], side);
+  for (const [part, side] of [[".item__name", "left"], [".item__amount", "right"], [".level", "left"], [":is(.days, .tag)", "left"]] as const) {
+    expect(await edges(part, side), part).toHaveLength(1);
+  }
+  const heights = await page.locator(".foods .item").evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().height)));
+  expect(Math.max(...heights)).toBeLessThan(80);
+});
 
 test("a hundred foods: nine on a phone until asked for, and no sideways scroll", async ({ page }) => {
   const foods = Array.from({ length: 100 }, (_, i) => stock(`Food ${i + 1}`, "Grains", "kg", 1, "1 kg", 1, "1 kg", i));
