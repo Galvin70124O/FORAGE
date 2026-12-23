@@ -1,14 +1,9 @@
-import type { ReactNode } from "react";
-
-/** One h1 per screen, a noun (DESIGN.md §3), and an optional line under it. */
-export function PageHeader({ title, lead, action }: { title: string; lead?: string; action?: ReactNode }) {
+/** One h1 per screen, a noun, with an optional quiet line beside it. */
+export function PageHeader({ title, lead }: { title: string; lead?: string }) {
   return (
-    <header className="page-header">
-      <div>
-        <h1>{title}</h1>
-        {lead && <p className="lead">{lead}</p>}
-      </div>
-      {action}
+    <header className="page__title">
+      <h1>{title}</h1>
+      {lead && <p className="muted">{lead}</p>}
     </header>
   );
 }

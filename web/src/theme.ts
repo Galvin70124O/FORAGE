@@ -1,13 +1,13 @@
-// Dark is the default (DESIGN.md §1); light is a choice, saved per device.
+// Light is the default (DESIGN.md §2); dark is a choice, saved per device.
 export type Theme = "dark" | "light";
 const KEY = "forage-theme";
-const GROUND: Record<Theme, string> = { dark: "#1A1410", light: "#F6EFE2" }; // --bg, for the browser's own chrome
+const GROUND: Record<Theme, string> = { dark: "#141715", light: "#ffffff" }; // --bg, for the browser's own chrome
 
 export function getTheme(): Theme {
   try {
-    return window.localStorage.getItem(KEY) === "light" ? "light" : "dark";
+    return window.localStorage.getItem(KEY) === "dark" ? "dark" : "light";
   } catch {
-    return "dark"; // storage blocked: the default still works
+    return "light"; // storage blocked: the default still works
   }
 }
 

@@ -8,10 +8,12 @@ interface Props<T> {
   resource: Resource<T>;
   /** The final layout in flat bars; defaults to three bars. */
   skeleton?: ReactNode;
+  /** Another part of the page already says the kitchen is waking up: this one keeps its bars. */
+  quiet?: boolean;
   children: (data: T) => ReactNode;
 }
 
-export function Async<T>({ resource, skeleton, children }: Props<T>) {
+export function Async<T>({ resource, skeleton, quiet, children }: Props<T>) {
   const { status, retry } = resource;
   const { expire } = useSession();
   const lastGood = useRef<Date | null>(null);
@@ -23,7 +25,7 @@ export function Async<T>({ resource, skeleton, children }: Props<T>) {
   switch (status.state) {
     case "ok": return <>{children(status.data)}</>;
     case "loading": return <>{skeleton ?? <Skeleton />}</>;
-    case "waking": return <WakingUp seconds={status.seconds} />;
+    case "waking": return quiet ? <>{skeleton ?? <Skeleton />}</> : <WakingUp seconds={status.seconds} />;
     case "asleep": return <Asleep retry={retry} />;
     case "offline": return <Offline retry={retry} />;
     case "error": return <ErrorBlock code={status.code} retry={retry} lastGood={lastGood.current} />;

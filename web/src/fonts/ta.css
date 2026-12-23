@@ -1,0 +1,4 @@
+/* Tamil, on top of en.css: Baloo Thambi 2 and Mukta Malar are the Tamil members of the same two families. */
+@font-face { font-family: "Shelf Heading"; font-weight: 400 800; font-display: swap; src: url("@fontsource-variable/baloo-thambi-2/files/baloo-thambi-2-tamil-wght-normal.woff2") format("woff2"); unicode-range: U+0964-0965, U+0B82-0BFA, U+200C-200D, U+25CC; }
+@font-face { font-family: "Shelf Text"; font-weight: 400; font-display: swap; src: url("@fontsource/mukta-malar/files/mukta-malar-tamil-400-normal.woff2") format("woff2"); unicode-range: U+0964-0965, U+0B82-0BFA, U+200C-200D, U+25CC; }
+@font-face { font-family: "Shelf Text"; font-weight: 600; font-display: swap; src: url("@fontsource/mukta-malar/files/mukta-malar-tamil-600-normal.woff2") format("woff2"); unicode-range: U+0964-0965, U+0B82-0BFA, U+200C-200D, U+25CC; }

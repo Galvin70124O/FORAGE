@@ -1,17 +1,16 @@
-import "@fontsource-variable/fraunces";
-import "@fontsource-variable/manrope";
-import "@fontsource-variable/noto-sans-devanagari";
-import "@fontsource-variable/noto-sans-tamil";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import { startLang } from "./i18n";
 import { applyTheme, getTheme } from "./theme";
+import "./fonts/en.css"; // Hindi's and Tamil's letters load with their words (src/i18n)
 import "./styles/tokens.css";
 import "./styles/base.css";
-import "./styles/app.css";
+import "./styles/controls.css";
+import "./styles/shelf.css";
+import "./styles/screens.css";
 
-applyTheme(getTheme()); // before the first render, so a light-theme visitor never sees a dark flash
+applyTheme(getTheme()); // before the first render, so a dark-theme visitor never sees a white flash
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
   // production only: a worker in the dev server would keep serving yesterday's files
   window.addEventListener("load", () => {

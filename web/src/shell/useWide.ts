@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-export const WIDE_QUERY = "(min-width: 900px)"; // DESIGN.md §4: rail and 1120 px canvas from here
+export const WIDE_QUERY = "(min-width: 900px)"; // DESIGN.md §5: a top bar and two columns from here
 
 export function useWide(): boolean {
   return useSyncExternalStore(

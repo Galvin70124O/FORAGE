@@ -15,9 +15,12 @@ const SCREENS: Record<string, ComponentType> = {
   "/": Home, "/bought": Bought, "/pantry": Pantry, "/shopping": Shopping, "/data": MyData, "/account": Account,
 };
 
+const TWO_COLUMNS = ["/", "/pantry", "/shopping"]; // these lay out both sides of a laptop themselves (Columns)
+
 function Screens() {
-  const Screen = SCREENS[useRoute()] ?? NotFound;
-  return <Screen />;
+  const route = useRoute();
+  const Screen = SCREENS[route] ?? NotFound;
+  return TWO_COLUMNS.includes(route) ? <Screen /> : <div className="page"><Screen /></div>;
 }
 
 export default function App() {

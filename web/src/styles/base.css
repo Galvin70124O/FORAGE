@@ -1,24 +1,38 @@
-/* Page-level defaults from DESIGN.md §3 to §5. Components bring their own styles. */
+/* Page-level defaults (DESIGN.md §3). Components bring their own styles. */
 html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; overscroll-behavior-y: none; }
 *, *::before, *::after { box-sizing: border-box; }
 
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--text);
-  font: 500 16px/24px var(--font-body);
-  font-variant-numeric: tabular-nums;
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.45 var(--text); -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p, ul, ol, fieldset, legend { margin: 0; padding: 0; border: 0; }
+fieldset { min-width: 0; }
+ul, ol { list-style: none; }
+h1, h2, h3 { font-family: var(--heading); font-weight: 700; line-height: 1.14; text-wrap: balance; overflow-wrap: anywhere; }
+h1 { font-size: 32px; letter-spacing: -.01em; }
+h2 { font-size: 22px; }
+h3 { font-size: 18px; }
+/* Tamil words are longer and Devanagari has marks above and below the line: smaller or looser, never clipped. */
+:lang(ta) :is(h1, h2, h3), :lang(hi) :is(h1, h2, h3) { line-height: 1.3; letter-spacing: 0; }
+:lang(ta) h1 { font-size: 26px; }
+:lang(ta) h2 { font-size: 20px; }
+@media (min-width: 900px) {
+  h1 { font-size: 40px; }
+  h2 { font-size: 25px; }
+  :lang(ta) h1 { font-size: 32px; }
+  :lang(ta) h2 { font-size: 22px; }
 }
 
-h1, h2 { font-family: var(--font-display); font-weight: 600; margin: 0; }
-h1 { font-size: 24px; line-height: 30px; letter-spacing: -0.01em; }
-h2 { font-size: 20px; line-height: 26px; }
-@media (min-width: 900px) { h1 { font-size: 28px; line-height: 34px; } }
+a { color: inherit; }
+button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; }
+input, textarea, select { font-size: 16px; } /* under 16px iOS zooms the page when one is focused */
+::placeholder { color: var(--muted); opacity: 1; }
+::selection { background: var(--green); color: var(--on-green); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+:is(h1, h2, h3, main)[tabindex="-1"]:focus-visible { outline: none; } /* a place focus is sent to, not a control */
 
-:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.muted { color: var(--muted); }
+.num { font-variant-numeric: tabular-nums; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
-
-input, textarea, select { font-size: 16px; } /* under 16px iOS zooms the page when one is focused */

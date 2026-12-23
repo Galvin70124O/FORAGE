@@ -1,72 +1,66 @@
-/* Design tokens from DESIGN.md §2. Dark is the default; light is chosen by the person (data-theme="light").
-   tokens.test.ts checks every text pair reaches 4.5:1 and every control, focus and chart mark 3:1. */
+/* The kitchen shelf's colours, corners and type (DESIGN.md §2 to §4). Light is the default; dark is chosen by the person.
+   tokens.test.ts checks that every text pair reaches 4.5:1 and every control and focus ring 3:1. */
 :root {
-  color-scheme: dark;
-  --bg: #1A1410;
-  --surface: #231B15;
-  --raised: #2E241C;
-  --border: #3D3126;
-  --control: #8A7660;
-  --text: #F2E8D5;
-  --muted: #B8A992;
-  --saffron: #E8A33D;
-  --on-saffron: #1A1410;
-  --saffron-text: #E8A33D;
-  --chili: #A8321C;
-  --on-chili: #F2E8D5;
-  --chili-text: #E8705A;
-  --chili-tint: #3A1F17;
-  --chili-ink: #E8705A;
-  --sage: #8FA37A;
-  --sage-tint: #252A1C;
-  --sage-ink: #8FA37A;
-  --focus: #E8A33D;
-  --chart-main: #E8A33D;
-  --chart-neutral: #7A6650;
-  --grid: #3D3126;
-  --float-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
-  --scrim: rgb(0 0 0 / 0.55);
+  color-scheme: light;
+  --bg: #ffffff;
+  --wash: #f0f6ee;        /* tiles, fields, the laptop's right side */
+  --wash-strong: #e0eddc; /* chosen, pressed, quiet buttons */
+  --ink: #15241b;
+  --muted: #4f6056;
+  --plank: #d3e5cf;
+  --plank-edge: #abcda6;
+  --plank-calm: #bcd9b7;  /* a shelf standing on --wash */
+  --plank-calm-edge: #97c191;
+  --green: #1f7a3d;
+  --on-green: #ffffff;
+  --green-text: #1b6d36;
+  --urgent: #c2281d;
+  --on-urgent: #ffffff;
+  --urgent-wash: #fdece8;
+  --urgent-plank: #f6cfc7;
+  --urgent-edge: #e5a598;
+  --control: #74877b;
+  --focus: #1f7a3d;
+  /* What is used up of a food: a pale tint of its own colours, never grey (checked on spinach, banana, brinjal, curd). */
+  --used: saturate(1.3) invert(1) brightness(.35) invert(1);
+  --float-shadow: 0 10px 32px rgb(21 36 27 / 0.16);
+  --scrim: rgb(21 36 27 / 0.45);
 
-  /* Space (4px base), shape and type */
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 24px;
-  --space-6: 32px;
-  --space-7: 48px;
-  --space-8: 64px;
-  --radius-control: 10px; /* buttons, fields, message bars */
-  --radius-card: 12px;
-  --radius-small: 6px; /* badges */
-  --font-display: "Fraunces Variable", "Noto Sans Devanagari Variable", "Noto Sans Tamil Variable", Georgia, serif;
-  --font-body: "Manrope Variable", "Noto Sans Devanagari Variable", "Noto Sans Tamil Variable", system-ui, sans-serif;
+  /* Soft corners, by what a thing is */
+  --radius-button: 24px;
+  --radius-panel: 24px;
+  --radius-tile: 18px;
+  --radius-control: 16px;
+  --radius-small: 8px;
+  --heading: "Shelf Heading", system-ui, sans-serif;
+  --text: "Shelf Text", system-ui, sans-serif;
+  --ease: cubic-bezier(.23, 1, .32, 1);
+  --nav: 76px; /* the laptop's top bar */
+  --tabs: 70px; /* the phone's tab bar, without the safe area */
 }
 
-:root[data-theme="light"] {
-  color-scheme: light;
-  --bg: #F6EFE2;
-  --surface: #FFFBF3;
-  --raised: #EFE6D6;
-  --border: #E2D5C1;
-  --control: #8C7861;
-  --text: #2A1F17;
-  --muted: #6B5A48;
-  --saffron: #E8A33D;
-  --on-saffron: #2A1F17;
-  --saffron-text: #8A5300;
-  --chili: #A8321C;
-  --on-chili: #FFFBF3;
-  --chili-text: #A8321C;
-  --chili-tint: #F8E1D9;
-  --chili-ink: #7E2414;
-  --sage: #4F6339;
-  --sage-tint: #E4EBD9;
-  --sage-ink: #34431F;
-  --focus: #8A5300;
-  --chart-main: #8A5300;
-  --chart-neutral: #8C7861;
-  --grid: #E2D5C1;
-  --float-shadow: 0 8px 24px rgb(42 31 23 / 0.12);
-  --scrim: rgb(42 31 23 / 0.45);
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #141715;
+  --wash: #1f2421;
+  --wash-strong: #2f3933;
+  --ink: #eef3ee;
+  --muted: #a9b6ad;
+  --plank: #3d4d43;
+  --plank-edge: #28342d;
+  --plank-calm: #45584c;
+  --plank-calm-edge: #2f3d34;
+  --green: #7fcf8a;
+  --on-green: #0e2214;
+  --green-text: #8fd899;
+  --urgent: #ff8a78;
+  --on-urgent: #2d0905;
+  --urgent-wash: #3b161f;
+  --urgent-plank: #75323b;
+  --urgent-edge: #4f1f29;
+  --control: #7b8a80;
+  --focus: #8fd899;
+  --used: saturate(1.6) invert(1) brightness(.4) invert(1) brightness(.85);
+  --float-shadow: 0 10px 32px rgb(0 0 0 / 0.5);
+  --scrim: rgb(0 0 0 / 0.6);
 }

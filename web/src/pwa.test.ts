@@ -24,9 +24,9 @@ describe("manifest", () => {
     expect(manifest.display).toBe("standalone");
   });
 
-  it("uses the Spice market ground for the splash and the status bar (DESIGN.md --bg, dark default)", () => {
-    expect(manifest.background_color).toBe("#1A1410");
-    expect(manifest.theme_color).toBe("#1A1410");
+  it("uses the kitchen shelf's white for the splash and the status bar (DESIGN.md --bg, light default)", () => {
+    expect(manifest.background_color).toBe("#ffffff");
+    expect(manifest.theme_color).toBe("#ffffff");
   });
 
   it("lists a 192, a 512 and a maskable 512 icon, each file the size it claims", () => {

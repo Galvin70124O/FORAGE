@@ -1,7 +1,8 @@
-// The app frame: bottom tab bar on a phone, a left rail from 900 px (DESIGN.md §4 and §6).
+// The app frame: a bottom tab bar on a phone, a bar along the top from 900 px (DESIGN.md §5).
 import { Ellipsis } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
-import { t } from "../i18n";
+import { todayText } from "../format";
+import { t, useLang } from "../i18n";
 import { Link, useRoute } from "../router";
 import { useSession } from "../session";
 import { MoreSheet } from "./MoreSheet";
@@ -11,25 +12,27 @@ import { useWide } from "./useWide";
 export function Shell({ children }: { children: ReactNode }) {
   const wide = useWide();
   const route = useRoute();
+  const lang = useLang();
   const { person } = useSession();
-  const [moreOpen, setMoreOpen] = useState(false);
+  const [moreAt, setMoreAt] = useState<number | null>(null); // open, and how far from the left its button stands
   const moreButton = useRef<HTMLButtonElement>(null);
+  const moreOpen = moreAt !== null;
   const closeMore = () => {
-    setMoreOpen(false);
+    setMoreAt(null);
     moreButton.current?.focus();
   };
-  const moreActive = moreOpen || MORE_PATHS.includes(route);
 
   const items = DESTINATIONS.map(({ path, label, icon: Icon }) => (
     <Link key={path} to={path} className="nav__item" aria-current={route === path ? "page" : undefined}>
-      <Icon size={wide ? 16 : 24} strokeWidth={1.5} aria-hidden="true" />
+      {!wide && <span className="nav__icon"><Icon size={24} strokeWidth={1.75} aria-hidden="true" /></span>}
       <span>{t(label)}</span>
     </Link>
   ));
   const more = (
     <button ref={moreButton} type="button" className="nav__item" aria-haspopup="dialog" aria-expanded={moreOpen}
-            aria-current={moreActive && !moreOpen ? "page" : undefined} onClick={() => setMoreOpen(true)}>
-      <Ellipsis size={wide ? 16 : 24} strokeWidth={1.5} aria-hidden="true" />
+            aria-current={!moreOpen && MORE_PATHS.includes(route) ? "page" : undefined}
+            onClick={(event) => setMoreAt(event.currentTarget.getBoundingClientRect().left)}>
+      {!wide && <span className="nav__icon"><Ellipsis size={24} strokeWidth={1.75} aria-hidden="true" /></span>}
       <span>{t("tab_more")}</span>
     </button>
   );
@@ -37,16 +40,18 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <div className={wide ? "shell shell--wide" : "shell"}>
       <a className="skip-link" href="#main">{t("skip_to_content")}</a>
-      {wide && (
-        <nav className="rail" aria-label={t("nav_main")}>
+      {wide ? (
+        <header className="nav">
           <p className="brand">{t("brand")}</p>
-          <div className="rail__items">{items}{more}</div>
-          <p className="rail__person">{person.email}</p>
-        </nav>
+          <nav className="nav__items" aria-label={t("nav_main")}>{items}{more}</nav>
+          <p className="nav__person" title={person.email}>{person.email}</p>
+        </header>
+      ) : (
+        <header className="top"><p className="brand">{t("brand")}</p><p>{todayText(lang)}</p></header>
       )}
       <main className="shell__main" id="main" tabIndex={-1}>{children}</main>
       {!wide && <nav className="tabbar" aria-label={t("nav_main")}>{items}{more}</nav>}
-      {moreOpen && <MoreSheet onClose={closeMore} />}
+      {moreOpen && <MoreSheet onClose={closeMore} left={wide ? moreAt : undefined} />}
     </div>
   );
 }

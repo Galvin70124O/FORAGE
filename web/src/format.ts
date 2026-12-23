@@ -8,7 +8,7 @@ export const rupees = (value: number): string => "₹" + indian(value);
 export type Tone = "gone" | "soon" | "quiet";
 export interface Chip { key: "chip_no_date" | "chip_expired" | "chip_today" | "chip_one_day" | "chip_days"; tone: Tone; days?: number }
 
-/** The days-left word and how loud it is (DESIGN.md food card): chili to 1 day left, turmeric for 2 to 3, quiet after. */
+/** The days-left word and how loud it is (DESIGN.md §5): a red tag to 1 day left, bold for 2 to 3, quiet after. */
 export function chipFor(daysLeft: number | null): Chip {
   if (daysLeft === null) return { key: "chip_no_date", tone: "quiet" };
   const days = Math.floor(daysLeft);
@@ -31,6 +31,10 @@ export function shortDate(iso: string, lang: Lang): string {
   const [year, month, day] = iso.split("-").map(Number);
   return new Intl.DateTimeFormat(LOCALES[lang], { day: "numeric", month: "short" }).format(new Date(year, month - 1, day));
 }
+
+/** Today as the top of the phone's screen says it: "Wed 23 Dec". */
+export const todayText = (lang: Lang): string =>
+  new Intl.DateTimeFormat(LOCALES[lang], { weekday: "short", day: "numeric", month: "short" }).format(new Date());
 
 /** A category as the person reads it: translated when there is a string, else as typed ("Other" when blank). */
 export function categoryLabel(category: string | null | undefined): string {

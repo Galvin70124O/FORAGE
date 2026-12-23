@@ -4,7 +4,8 @@ import { describe, expect, it } from "vitest";
 import en from "./en.json";
 import hi from "./hi.json";
 import ta from "./ta.json";
-import { getLang, hasChosenLang, LANGUAGES, setLang, startLang, t } from "./index";
+import { readFileSync } from "node:fs";
+import { FONTS, getLang, hasChosenLang, LANGUAGES, setLang, startLang, t } from "./index";
 
 // {s} is the English plural ending only (the same exception tests/test_kitchen.py makes)
 const placeholders = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1]).filter((name) => name !== "s").sort();
@@ -63,6 +64,18 @@ describe("the chosen language", () => {
     expect(hasChosenLang()).toBe(false);
     await setLang("klingon" as never);
     expect(getLang()).toBe("en");
+  });
+});
+
+describe("the fonts", () => {
+  const files = (lang: string) => [...readFileSync(`src/fonts/${lang}.css`, "utf8").matchAll(/files\/([\w-]+)\.woff2/g)].map((match) => match[1]);
+
+  it("bring only the chosen language's letters, on top of the Latin ones every language needs", () => {
+    expect(Object.keys(FONTS)).toEqual(["hi", "ta"]); // English needs nothing more
+    expect(files("en").filter((file) => !/-latin(-ext)?-/.test(file))).toEqual([]);
+    expect(files("hi").filter((file) => !file.includes("-devanagari-"))).toEqual([]);
+    expect(files("ta").filter((file) => !file.includes("-tamil-"))).toEqual([]);
+    for (const lang of ["en", "hi", "ta"]) expect(files(lang).length, lang).toBeGreaterThan(0);
   });
 });
 
