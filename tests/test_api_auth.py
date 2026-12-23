@@ -36,6 +36,7 @@ def test_login_sends_the_browser_to_google_with_our_callback_and_a_state(client)
     assert query["redirect_uri"] == [ORIGIN + "/api/auth/callback"]
     assert set(query["scope"][0].split()) == {"openid", "email", "profile"}
     assert query["state"][0] and query["nonce"][0]
+    assert query["prompt"] == ["select_account"]  # Google always shows the account list
     cookie = session_cookie_header(response).lower()
     assert "httponly" in cookie and "secure" in cookie and "samesite=lax" in cookie and "path=/" in cookie
 
