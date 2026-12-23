@@ -281,7 +281,7 @@
  "shelf_used_up": "Nothing is left on the shelf.",
  "shop_purpose": "What to buy this week, and how much.",
  "shopping_head": "This week's shopping",
- "should_be": "There should be about {amount} left.",
+ "should_be": "There should be {amount} left.",
  "show_all": "Show all ({n})",
  "show_all_foods": "Show all {n}",
  "show_more": "Show more",

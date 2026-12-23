@@ -170,15 +170,20 @@ def stock_after_purchase(purchases: pd.DataFrame, checks: pd.DataFrame, stock: p
     bought, no daily rate yet, purchases in different units, or more on hand now than this says there was.
     """
     as_of = pd.Timestamp(as_of).normalize()
-    full = {}
+    full = {food: np.nan for food in stock["Food"]}
+    if purchases.empty or checks.empty:  # no check, no daily rate
+        return pd.Series(full, dtype=float)
+    # Split by food once: a filter over every row for every food took most of the time.
+    bought = dict(list(purchases[purchases["date"] <= as_of].groupby("food")))
+    checked = dict(list(checks.groupby("food")))
     for item in stock.itertuples():
-        full[item.Food] = np.nan
-        buys = purchases[(purchases["food"] == item.Food) & (purchases["date"] <= as_of)] if not purchases.empty else purchases
-        if buys.empty or pd.isna(item.Daily_Rate) or buys["unit"].nunique(dropna=False) > 1:
+        buys = bought.get(item.Food)
+        if buys is None or pd.isna(item.Daily_Rate) or buys["unit"].nunique(dropna=False) > 1:
             continue
         day = buys["date"].max()
         # A check on the purchase day already counted that purchase, so only an earlier one can be the start.
-        before = checks[(checks["food"] == item.Food) & (checks["date"] < day)].sort_values("date")
+        before = checked[item.Food]  # a rate means there was a check
+        before = before[before["date"] < day].sort_values("date")
         since = before["date"].iloc[-1] if not before.empty else buys["date"].min()
         left = float(before["remaining"].iloc[-1]) if not before.empty else 0.0
         earlier = buys[(buys["date"] < day) & ((buys["date"] > since) | before.empty)]["quantity"].sum()

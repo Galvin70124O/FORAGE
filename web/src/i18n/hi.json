@@ -281,7 +281,7 @@
  "shelf_used_up": "शेल्फ़ पर कुछ नहीं बचा।",
  "shop_purpose": "इस हफ़्ते क्या और कितना खरीदना है।",
  "shopping_head": "इस हफ़्ते की खरीदारी",
- "should_be": "लगभग {amount} बचा होना चाहिए।",
+ "should_be": "{amount} बचा होना चाहिए।",
  "show_all": "सभी दिखाएँ ({n})",
  "show_all_foods": "सभी {n} दिखाएँ",
  "show_more": "और दिखाएँ",

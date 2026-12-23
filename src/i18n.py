@@ -729,8 +729,9 @@ STRINGS: dict[str, dict[str, str]] = {
                       "hi": "शेल्फ़ पर किसी चीज़ पर टैप करें, या सब जाँचें।",
                       "ta": "அலமாரியில் ஒரு பொருளைத் தட்டவும், அல்லது எல்லாவற்றையும் சரிபார்க்கவும்."},
     "full_means": {"en": "Full means {amount}.", "hi": "भरा यानी {amount}।", "ta": "முழுதாக என்றால் {amount}."},
-    "should_be": {"en": "There should be about {amount} left.", "hi": "लगभग {amount} बचा होना चाहिए।",
-                  "ta": "சுமார் {amount} மீதம் இருக்க வேண்டும்."},
+    # no "about": the amount brings its own ("about 6 eggs", "less than 1 bunch")
+    "should_be": {"en": "There should be {amount} left.", "hi": "{amount} बचा होना चाहिए।",
+                  "ta": "{amount} மீதம் இருக்க வேண்டும்."},
     "drag_level": {"en": "Drag the level down, or tap a word.", "hi": "स्तर को नीचे खींचें, या किसी शब्द पर टैप करें।",
                    "ta": "அளவைக் கீழே இழுக்கவும், அல்லது ஒரு சொல்லைத் தட்டவும்."},
     "not_saved": {"en": "Not saved yet", "hi": "अभी सेव नहीं हुआ", "ta": "இன்னும் சேமிக்கவில்லை"},
