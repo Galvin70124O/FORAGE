@@ -38,7 +38,7 @@ export const SCREENS: Screen[] = [
   { name: "waking", url: "/", api: { "GET /api/me": htmlReply(200) }, wait: 3500 },
   { name: "home-first-run", url: "/", api: { ...SIGNED_IN, ...replies(HOME_API_EMPTY) } },
   { name: "home", url: "/", api: { ...SIGNED_IN, ...replies(HOME_API) } },
-  { name: "home-worst", url: "/", api: { ...SIGNED_IN, ...replies(HOME_API_WORST) }, open: async (page) => { await page.getByRole("button", { name: /Show all/ }).click(); } },
+  { name: "home-worst", url: "/", api: { ...SIGNED_IN, ...replies(HOME_API_WORST) }, open: async (page) => { await page.getByRole("button", { name: /Show all/ }).click(); await page.evaluate(() => window.scrollTo(0, 0)); } },
   { name: "bought", url: "/bought", api: { ...SIGNED_IN, "GET /api/bought": jsonReply(BOUGHT) } },
   { name: "bought-first-run", url: "/bought", api: { ...SIGNED_IN, "GET /api/bought": jsonReply(BOUGHT_NEW) } },
   { name: "bought-amount", url: "/bought", api: { ...SIGNED_IN, "GET /api/bought": jsonReply(BOUGHT), "GET /api/bought/food": jsonReply(MILK_CHOICE) },
@@ -100,9 +100,9 @@ export const SCREENS: Screen[] = [
   { name: "account-worst", url: "/account", api: { "GET /api/me": jsonReply({ email: "bartholomew.fitzgerald@northwind-industries-holdings.example.com", name: "Bartholomew" }) } },
   { name: "account-tamil", url: "/account", api: SIGNED_IN, lang: "ta" },
   { name: "account-hindi", url: "/account", api: SIGNED_IN, lang: "hi" },
-  { name: "more", url: "/", api: SIGNED_IN, open: async (page) => { await page.getByRole("button", { name: "More" }).click(); } },
+  { name: "more", url: "/", api: { ...SIGNED_IN, ...replies(HOME_API) }, open: async (page) => { await page.getByRole("button", { name: "More" }).click(); } },
   { name: "home-hindi", url: "/", api: { ...SIGNED_IN, ...replies(HOME_API) }, lang: "hi" },
-  { name: "more-tamil", url: "/", api: SIGNED_IN, lang: "ta", open: async (page) => { await page.getByRole("button", { name: "மேலும்" }).click(); } },
+  { name: "more-tamil", url: "/", api: { ...SIGNED_IN, ...replies(HOME_API) }, lang: "ta", open: async (page) => { await page.getByRole("button", { name: "மேலும்" }).click(); } },
   { name: "signin-tamil", url: "/", api: { "GET /api/me": jsonReply({ detail: "not_signed_in" }, 401) }, lang: "ta" },
 ];
 

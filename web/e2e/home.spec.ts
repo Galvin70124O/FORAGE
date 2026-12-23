@@ -58,12 +58,16 @@ for (const width of [320, 390, 1440]) {
   });
 }
 
-/** The empty room between the first food's name and its amount. */
-const nameToAmount = (page: Page) => page.locator(".foods .item:has(.item__name)").first().evaluate((el) => {
-  const words = document.createRange();
-  words.selectNodeContents(el.querySelector(".item__name")!);
-  return el.querySelector(".item__amount")!.getBoundingClientRect().left - words.getBoundingClientRect().right;
+/** The empty room after the first food's name, and after its amount: the row must read at a glance. */
+const roomBetween = (page: Page) => page.locator(".foods .item:has(.level)").first().evaluate((el) => {
+  const wordsEnd = (part: string) => { const words = document.createRange(); words.selectNodeContents(el.querySelector(part)!); return words.getBoundingClientRect().right; };
+  const left = (part: string) => el.querySelector(part)!.getBoundingClientRect().left;
+  return { nameToAmount: left(".item__amount") - wordsEnd(".item__name"), amountToLevel: left(".level") - wordsEnd(".item__amount") };
 });
+const expectClose = ({ nameToAmount, amountToLevel }: { nameToAmount: number; amountToLevel: number }) => {
+  expect(nameToAmount).toBeLessThan(180);
+  expect(amountToLevel).toBeLessThan(140);
+};
 
 for (const width of [1440, 1920]) test(`on a laptop each food is one line across at ${width} px, in straight columns, and a food without a level or a date moves nothing`, async ({ page }) => {
   await page.setViewportSize({ width, height: 800 });
@@ -88,8 +92,8 @@ for (const width of [1440, 1920]) test(`on a laptop each food is one line across
     return [drawing, ...parts.map((part) => middle(part.getBoundingClientRect()))].filter((at) => Math.abs(at - row) > 3).map((at) => `${el.textContent}: ${Math.round(at - row)}`);
   }));
   expect(uneven).toEqual([]);
-  // the amount is read with the name, and the row leaves no hole before the shopping list
-  expect(await nameToAmount(page)).toBeLessThan(180);
+  // the amount and its bar are read with the name, and the row leaves no hole before the shopping list
+  expectClose(await roomBetween(page));
   const hole = await page.evaluate(() => document.querySelector(".side")!.getBoundingClientRect().left - document.querySelector(".foods .item")!.getBoundingClientRect().right);
   expect(hole).toBeLessThanOrEqual(40);
 });
@@ -109,7 +113,7 @@ test("a name of three lines keeps clear of the lines between the foods", async (
 
 test("a quiet day on a laptop is one block: the heading, then the two figures and the reminder in one line under it", async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
-  const foods = [stock("Rice", "Grains", "kg", 3, "3 kg", 5, "5 kg", null)];
+  const foods = [{ ...stock("Rice", "Grains", "kg", 3, "3 kg", 5, "5 kg", null), last_check: "2026-12-12" }]; // nothing in the days column
   await fakeApi(page, { ...ME, ...replies({ "GET /api/home/all": { ...HOME_ALL, pantry: { empty: false, foods } } }) });
   await page.goto("/");
   const heading = (await page.getByRole("heading", { name: "Nothing to use up today" }).boundingBox())!;
@@ -120,7 +124,7 @@ test("a quiet day on a laptop is one block: the heading, then the two figures an
   expect(Math.abs(figures[1].y - figures[0].y)).toBeLessThanOrEqual(1);
   expect(Math.abs(reminder.y + reminder.height / 2 - (figures[0].y + figures[0].height / 2))).toBeLessThanOrEqual(2);
   expect(reminder.x - (figures[1].x + figures[1].width)).toBeLessThan(80); // beside the figures, not at the far edge
-  expect(await nameToAmount(page)).toBeLessThan(180); // with no dates there is more room, and it must not go here
+  expectClose(await roomBetween(page)); // with no dates there is more room, and only the bar may take it
 });
 
 test("a hundred foods: nine on a phone until asked for, and no sideways scroll", async ({ page }) => {
