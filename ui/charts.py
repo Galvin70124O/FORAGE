@@ -2,7 +2,7 @@
 
 Rules: one y-axis per chart; axis titles carry units; hover on every mark;
 ONE accent colour for the series, bar or point that carries the finding and
-neutral shades for everything else (DESIGN.md, Colour); values labelled directly where it helps; titles that
+neutral shades for everything else (DESIGN.md, section 9); values labelled directly where it helps; titles that
 state the finding (rendered as text above the chart so they wrap on a phone);
 standard heights (ui.theme.HEIGHTS). Number formats are d3 formats (",.2f").
 """

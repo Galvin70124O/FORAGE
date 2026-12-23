@@ -88,13 +88,13 @@ tests/                     pytest suite
 
 ## Look and feel
 
-The theme is midnight navy and tangerine: three colours per mode (background, text, accent), and every other colour is
-a mix of them. The accent marks what is active or urgent: the primary button, the active nav item, selected controls,
-links, the gauge and the one highlighted chart point. Manrope is the only font, with tabular figures for quantities,
-₹ and dates. Every box-like element (buttons, inputs, tabs, cards, tags) has the same 6 px corner, the `--radius`
-token. Every colour lives in `ui/themes/slate.toml`, which `.streamlit/config.toml` names in `theme.base`;
-`tests/test_theme.py` checks that text is at least 4.5:1 against its background in light and dark mode. The app
-follows the device's light or dark setting; the switch is in the ⋮ menu, Settings, Theme. See `DESIGN.md`.
+Both apps share the "kitchen shelf" look: clean white (or near-black), leafy green for what is active, and tomato red
+only for what is urgent or wasted. The web app also has its own drawings, type and layout. The Streamlit app takes the
+colours only: Manrope is its one font, with tabular figures for quantities, ₹ and dates, and every box-like element
+(buttons, inputs, tabs, cards, tags) has the same 6 px corner, the `--radius` token. Its colours live in
+`ui/themes/shelf.toml`, which `.streamlit/config.toml` names in `theme.base`; `tests/test_theme.py` checks that text is
+at least 4.5:1 against its background in light and dark mode and that the main colours match the web app's. The
+Streamlit app follows the device's light or dark setting; the switch is in the ⋮ menu, Settings, Theme. See `DESIGN.md`.
 
 | Piece | Where |
 | --- | --- |

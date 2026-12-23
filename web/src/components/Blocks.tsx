@@ -1,4 +1,4 @@
-// The states DESIGN.md §9 asks of every block: loading (flat bars, no shimmer), waking up, still asleep, error, empty.
+// The states DESIGN.md §7 asks of every block: loading (flat bars, no shimmer), waking up, still asleep, error, empty.
 import type { ReactNode } from "react";
 import { t } from "../i18n";
 import { GIVE_UP_AFTER_MS } from "../api/resource";

@@ -4,7 +4,7 @@ Every colour comes from the palette file that .streamlit/config.toml names in th
 (ui/themes/shelf.toml): Streamlit reads its [theme.*] tables, this module reads the same file,
 so switching palettes is that one line. Injected once per run by app.py:
 
-- PALETTE: the web app's kitchen-shelf colours, light and dark (DESIGN.md, Colour). Leafy green marks what is
+- PALETTE: the web app's kitchen-shelf colours, light and dark (DESIGN.md, section 9). Leafy green marks what is
   active; tomato red is only for what is urgent or wasted (the gone tokens); every chip carries its words.
   tests/test_theme.py checks text at 4.5:1 and marks at 3:1 against their surfaces, that red stays with the
   gone tokens, and that the main colours equal web/src/styles/tokens.css.
