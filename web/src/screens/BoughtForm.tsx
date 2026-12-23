@@ -8,7 +8,7 @@ import { Async } from "../components/Async";
 import { Skeleton } from "../components/Blocks";
 import { Choice } from "../components/Choice";
 import { Picture } from "../food/Picture";
-import { categoryLabel, indian, isoDate } from "../format";
+import { categoryLabel, indian, isoDate, unitLabel } from "../format";
 import { t, useLang } from "../i18n";
 
 type FoodChoice =components["schemas"]["FoodChoice"];
@@ -53,7 +53,7 @@ function Fields({ choice, onDone, onChange }: { choice: FoodChoice; onDone: Prop
     const quantity = custom ? Number(other) : picked;
     if (!(quantity > 0)) return setProblem(t(custom ? "amount_positive" : "choose_amount_first"));
     const paid = Number(price) > 0 ? Number(price) : null;
-    const amount = custom ? `${other.trim()} ${otherUnit}` : presets.find((preset) => preset.value === picked)?.label ?? String(picked);
+    const amount = custom ? `${other.trim()} ${unitLabel(otherUnit)}` : presets.find((preset) => preset.value === picked)?.label ?? String(picked);
     const outcome = await send("POST", "/api/purchases", {
       date: day || isoDate(new Date()), food: choice.food, quantity, unit: custom ? otherUnit : choice.unit, total_price: paid,
       ...(choice.known ? {} : { category, shelf_life_days: Math.max(0, Math.round(Number(shelf) || 0)) }),
@@ -91,7 +91,7 @@ function Fields({ choice, onDone, onChange }: { choice: FoodChoice; onDone: Prop
           </label>
           <label className="field">{t("unit")}
             <select value={otherUnit} onChange={(event) => setOtherUnit(event.target.value)}>
-              {UNITS.map((unit) => <option key={unit} value={unit}>{unit}</option>)}
+              {UNITS.map((unit) => <option key={unit} value={unit}>{unitLabel(unit)}</option>)}
             </select>
           </label>
         </div>

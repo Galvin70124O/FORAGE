@@ -9,7 +9,7 @@ import { failureText, useWrite } from "../api/useWrite";
 import type { components } from "../api/schema";
 import { Choice } from "../components/Choice";
 import { Picture } from "../food/Picture";
-import { isoDate } from "../format";
+import { isoDate, unitLabel } from "../format";
 import { t, type Key } from "../i18n";
 import { useSession } from "../session";
 import { base64Of, shrink } from "./billPhoto";
@@ -243,7 +243,7 @@ function Review({ reading, text, working, onLock, onDone }: ReviewProps) {
                     </label>
                     <label className="field">{t("unit")}
                       <select value={row.unit} onChange={(event) => edit(i, { unit: event.target.value })}>
-                        {UNITS.map((unit) => <option key={unit} value={unit}>{unit}</option>)}
+                        {UNITS.map((unit) => <option key={unit} value={unit}>{unitLabel(unit)}</option>)}
                       </select>
                     </label>
                     <label className="field">{t("price_label")}

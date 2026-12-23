@@ -5,6 +5,7 @@ import { failureText, useWrite } from "../api/useWrite";
 import { Choice } from "../components/Choice";
 import type { PantryFood } from "../components/ShelfItem";
 import { LevelGauge, type Level } from "../food/LevelGauge";
+import { unitLabel } from "../format";
 import { t } from "../i18n";
 
 export const WASTES = ["nothing", "a_little", "about_half"] as const;
@@ -29,7 +30,7 @@ export function PantryCheck({ food, day, onSaved, onStop, queue }: Props) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { heading.current?.focus({ preventScroll: true }); }, []); // the keyboard and screen reader follow to each food
 
-  const unit = food.unit && food.unit !== "unit" ? food.unit : "";
+  const unit = food.unit === "unit" ? "" : unitLabel(food.unit);
   const exact = left.trim() !== "";
   const ready = level !== null || exact;
   const pickLevel = (next: Level) => { setLevel(next); setLeft(""); setThrown(""); setProblem(null); };

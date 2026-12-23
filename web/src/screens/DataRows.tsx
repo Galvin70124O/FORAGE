@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { failureText, useWrite } from "../api/useWrite";
 import { Picture } from "../food/Picture";
-import { rupees, shortDate } from "../format";
+import { rupees, shortDate, unitLabel } from "../format";
 import { t, useLang, type Key } from "../i18n";
 
 export type Kind = "purchases" | "checks";
@@ -14,7 +14,7 @@ export interface Row {
 
 const PAGE = 50;
 const amount = (n: number): string => String(Math.round(n * 100) / 100);
-const withUnit = (n: number, unit: string | null): string => `${amount(n)}${unit ? " " + unit : ""}`;
+const withUnit = (n: number, unit: string | null): string => `${amount(n)} ${unitLabel(unit)}`.trim();
 
 export function newestFirst(rows: Row[]): Row[] {
   return [...rows].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);

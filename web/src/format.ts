@@ -42,3 +42,9 @@ export function categoryLabel(category: string | null | undefined): string {
   const key = `cat_${raw.toLowerCase()}`;
   return has(key) ? t(key) : raw;
 }
+
+/** A unit as the person reads it: "loaf" in their language; kg, g, L, ml and one typed by hand stay as they are. */
+export function unitLabel(unit: string | null | undefined): string {
+  const key = `unit_${unit}`;
+  return has(key) ? t(key) : unit ?? "";
+}
