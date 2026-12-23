@@ -15,7 +15,8 @@ sign-in or saved data. Three languages, offline screens and the typed confirmati
 
 Also:
 - What gets saved stays as it is; "Full means 2 L" beside the control; Save is off until a level is chosen.
-- Home's three requests run together; "Use today" appears as soon as its data arrives.
+- Home's three requests run together; "Use today" appears as soon as its data arrives. (Replaced later that day: one
+  request for everything, decision 61.)
 - Only the chosen language's fonts load.
 - No reliable level: full colour with the amount in words. Never guess.
 - Test Hindi and 100 foods. One table of all new Hindi and Tamil wording.
@@ -36,6 +37,9 @@ Also:
 - [x] 11. Streamlit: colours only
 - [x] 12. Checks: all tests, axe, contrast, 44 px, 320 px, long names, 0 and 100 foods, Hindi, both themes
 - [x] 13. break-ui, mobile-native, ai-code-auditor, reality-checker
+- [x] 14. Speed: `periods` and `expected_stock` split by food once; `GET /api/home/all`; Home uses that one request
+- [x] 15. Laptop: shopping list beside I bought; two short types share a row in Pantry and Shopping
+- [x] 16. A turned tablet keeps a half-filled form; Tamil tab labels at 320 px; units in Hindi and Tamil on screen
 
 ## Tests changed because the look changed
 
@@ -46,26 +50,28 @@ Also:
 - Python: `test_theme.py` (navy-and-tangerine rules became kitchen-shelf rules), two tests in `test_api_bills.py`
   (bill rows now carry a type), one name and one comment in `test_kitchen.py`. Added to for the new fields: `test_api_bought.py`, `test_api_pantry.py`,
   `test_pantry.py`.
+- Steps 14 to 16: `Home.test.tsx`, `home.spec.ts`, `account.spec.ts` and `fixtures.ts` (one request instead of three);
+  added to: `Bought`, `Pantry`, `Shopping` and `format` tests, `src/test/setup.ts`, `bought.spec.ts`, `pantry.spec.ts`,
+  `shell-breaks.spec.ts`, `test_kitchen.py`, `test_api_bought.py`; new: `test_pantry_same_figures.py` with
+  `pantry_reference.py` (the old versions), `test_api_home_all.py`.
 
 ## Checks on the final build (23 Dec)
 
-- 791 Python tests (7 Postgres ones need a test database and were not run), 300 web unit tests, 143 browser tests
+- 834 Python tests and 7 Postgres tests (on a throwaway PostgreSQL 17 on this PC), 305 web unit tests, 152 browser tests
   (the 400 or so `@shots` screenshot scenes were not run; the screens were looked at on the real API instead).
 - Accessibility sweep: 192 scenes, no violations. Real API with 0, 24 and 100 foods and with worst-case names.
+- `data/precomputed/demo_results.pkl` rebuilt, because `src/kitchen.py` changed. Every value is the same as before.
+
+Home on a PC held to 0.1 CPU, like Render's free plan (indicative, SQLite, no network):
+
+| | 24 foods | 100 foods |
+| --- | --- | --- |
+| Before the redesign | 7.6 s | 36 s |
+| Three requests: first part shown / all three | 19 / 24 s | 90 / 106 s, past the 90 s give-up |
+| One request, each figure worked out once | 2.2 to 3.0 s | 6.8 to 7.2 s |
+
+What is left of the time is mostly `stock_batches`, `buy_list` and `likely_wasted`, which still filter a table per food.
 
 ## Left for later
 
-- Amounts such as "bunch", "packet" and "loaf" are in English in the Hindi and Tamil screens (`src/kitchen.py`
-  `amount_text`, older than this branch, shared with Streamlit).
-- **Home is slower on a small server than before the redesign**, because it asks for three answers at once instead of
-  one. Measured on a PC held to 0.1 CPU, like Render's free plan (indicative, SQLite, no network):
-
-  | | 24 foods | 100 foods |
-  | --- | --- | --- |
-  | Before: the one request | 7.6 s | 36 s |
-  | Now: first part shown / all three | 19 / 24 s | 90 / 106 s, past the 90 s give-up |
-  | Now, with `periods` and `expected_stock` splitting the rows by food once | 10 / 12 s | 46 / 57 s |
-
-  The last row is a trial outside the repo. It gave identical figures on 750 random kitchens. It is not in the app
-  because it edits the calculation code, which the owner asked to leave alone.
 - A Hindi and a Tamil reader should check the new wording. Not tried on a real phone or with a screen reader.

@@ -63,7 +63,7 @@ Light is the default. Dark is a full theme with its own values, chosen by the pe
 - Everything you tap is at least 44px in both directions.
 - **Phone:** one column, tab bar at the bottom (70px plus the safe area). Works from 320px wide.
 - **Laptop (900px and up):** a top bar (76px) and two columns: the shelf on the left; on the right, on a wash, what goes
-  with it (the shopping list, the pantry check or the purchase form).
+  with it (the shopping list, the pantry check or the purchase form). Turning a tablet keeps a half-filled form.
 
 ## 5. Parts
 
@@ -71,6 +71,8 @@ Light is the default. Dark is a full theme with its own values, chosen by the pe
 The tag is red up to 1 day left, bold for 2 to 3 days, and quiet after that.
 Home's shelf is ordered by days left. It shows the 9 most urgent foods on a phone and 24 on a laptop, then "Show all".
 The pantry's shelves go by type. A type starts its own shelf; types with a single food share the last one, each labelled.
+On a laptop two types with up to six foods between them stand side by side, each under its own heading. On a phone it is always one
+type per row. "Skip this week" in Shopping follows the same rule.
 
 **Past its date.** First on Home, above everything: "Past its date. Check before using." Never tell anyone to use or eat
 these foods.
@@ -89,6 +91,7 @@ empty and Finished. Nothing is chosen at the start, and nothing saves until Save
 check, so the screen says "Full means 2 L". The exact amount and "Thrown any away?" stay.
 
 **I bought.** Scanning a bill comes first, as a large picture button. Foods are tiles with their drawings.
+On a laptop the right side shows the shopping list until a food is picked, then the form.
 
 **Shopping.** Large ticks, with the whole row as the target. Ticked food sinks to the bottom. "Skip this week" and the
 note on how amounts are worked out stay on every size. Sharing to WhatsApp sits in a bar at the bottom.
@@ -110,9 +113,8 @@ with reduced motion on nothing travels.
 Every screen that loads data has all of these. `web/e2e/states.ts` lists them, and the browser and accessibility tests
 use that list.
 
-- **Loading:** an empty shelf where the shelf will be, no shimmer. Each part of Home appears as soon as it has its data.
-- **Waking up:** after 3 seconds, once per page, never a blank area. Once any part has loaded the server is awake, so
-  slower parts keep their bars and don't say it.
+- **Loading:** an empty shelf where the shelf will be, no shimmer. Home loads with one request.
+- **Waking up:** after 3 seconds, once per page, never a blank area.
 - **Error and offline:** what happened and a "Try again" button, in the place of the part that failed. What was typed stays.
 - **Empty:** one drawing, one sentence, one button that starts things off.
 
@@ -120,6 +122,7 @@ use that list.
 
 - Short, plain words in English, Hindi and Tamil, all from `src/i18n.py`. No emojis.
 - Amounts the way a kitchen says them: "½ loaf", "1¼ L", "less than 1 bunch". "About" when it is worked out, not counted.
+  Units are named in the chosen language on screen only. What gets saved is still the English code, such as "bunch".
 - Say what a button does ("Save", "Read the bill"), and what happened after it.
 
 ## 9. The Streamlit app
