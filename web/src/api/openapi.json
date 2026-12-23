@@ -40,6 +40,17 @@
       },
       "BillRow": {
         "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
           "food": {
             "title": "Food",
             "type": "string"
@@ -61,7 +72,8 @@
           "food",
           "quantity",
           "unit",
-          "total_price"
+          "total_price",
+          "category"
         ],
         "title": "BillRow",
         "type": "object"
@@ -107,6 +119,20 @@
       },
       "BoughtScreen": {
         "properties": {
+          "categories": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Categories",
+            "type": "object"
+          },
           "names": {
             "items": {
               "type": "string"
@@ -149,6 +175,7 @@
         "required": [
           "tiles",
           "names",
+          "categories",
           "repeat_last",
           "repeat_week",
           "recent"
@@ -846,6 +873,17 @@
       },
       "PantryFood": {
         "properties": {
+          "after_purchase": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After Purchase"
+          },
           "available": {
             "title": "Available",
             "type": "number"
@@ -888,6 +926,17 @@
             "title": "Full Text",
             "type": "string"
           },
+          "last_check": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Check"
+          },
           "unit": {
             "anyOf": [
               {
@@ -908,7 +957,9 @@
           "expected_text",
           "available",
           "full_text",
-          "days_left"
+          "days_left",
+          "after_purchase",
+          "last_check"
         ],
         "title": "PantryFood",
         "type": "object"

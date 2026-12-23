@@ -75,6 +75,18 @@ def test_foods_outside_the_usual_tiles_are_offered_for_search(ana_and_ben):
     assert not set(body["names"]) & set(body["tiles"])
 
 
+def test_every_food_on_the_screen_has_its_type_the_persons_own_first(ana_and_ben):
+    store, ana, ben = ana_and_ben
+    buy(store, ANA, "2026-12-02", "Murukku", 1, "pack", category="Snacks")
+    buy(store, ANA, "2026-12-03", "Zorbo", 1, "pack")
+    buy(store, BEN, "2026-12-03", "Murukku", 1, "pack", category="Bakery")
+    body = screen(ana).json()
+    kinds = body["categories"]
+    assert set(kinds) == {*body["tiles"], *body["names"], *(row["food"] for row in body["recent"])}
+    assert (kinds["Murukku"], kinds["Milk"], kinds["Zorbo"]) == ("Snacks", "Dairy", None)
+    assert screen(ben).json()["categories"]["Murukku"] == "Bakery"
+
+
 def test_the_day_must_be_close_to_the_servers(ana_and_ben):
     _, ana, _ = ana_and_ben
     assert screen(ana, today="2026-12-16").status_code == 200

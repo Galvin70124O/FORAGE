@@ -162,6 +162,33 @@ def expected_stock(purchases: pd.DataFrame, checks: pd.DataFrame, as_of) -> pd.D
                                        "Daily_Rate", "Shelf_Life_Days"])
 
 
+def stock_after_purchase(purchases: pd.DataFrame, checks: pd.DataFrame, stock: pd.DataFrame, as_of) -> pd.Series:
+    """How much of each food there was right after its last purchase: what a full picture of it stands for.
+
+    `stock` is expected_stock's table for the same day. Worked out the same way, but on the purchase day: what was left
+    at the check before it, plus what was bought since, less the estimated use. NaN when that can't be known: never
+    bought, no daily rate yet, purchases in different units, or more on hand now than this says there was.
+    """
+    as_of = pd.Timestamp(as_of).normalize()
+    full = {}
+    for item in stock.itertuples():
+        full[item.Food] = np.nan
+        buys = purchases[(purchases["food"] == item.Food) & (purchases["date"] <= as_of)] if not purchases.empty else purchases
+        if buys.empty or pd.isna(item.Daily_Rate) or buys["unit"].nunique(dropna=False) > 1:
+            continue
+        day = buys["date"].max()
+        # A check on the purchase day already counted that purchase, so only an earlier one can be the start.
+        before = checks[(checks["food"] == item.Food) & (checks["date"] < day)].sort_values("date")
+        since = before["date"].iloc[-1] if not before.empty else buys["date"].min()
+        left = float(before["remaining"].iloc[-1]) if not before.empty else 0.0
+        earlier = buys[(buys["date"] < day) & ((buys["date"] > since) | before.empty)]["quantity"].sum()
+        kept = max(left + float(earlier) - item.Daily_Rate * (day - since).days, 0.0)
+        after = round(kept + float(buys[buys["date"] == day]["quantity"].sum()), 2)
+        if item.Expected <= after + TOLERANCE:
+            full[item.Food] = after
+    return pd.Series(full, dtype=float)
+
+
 def stock_batches(purchases: pd.DataFrame, stock: pd.DataFrame) -> pd.DataFrame:
     """Split each food's expected stock into purchase batches, newest first (FIFO use leaves the newest).
 

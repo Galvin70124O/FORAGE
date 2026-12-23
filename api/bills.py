@@ -26,6 +26,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field, ValidationError
 from starlette.concurrency import run_in_threadpool
 
+from api.bought import categories_of
 from api.kitchen import Db, Strict, User
 from pantry import parse_bill
 
@@ -57,6 +58,7 @@ class BillRow(BaseModel):
     quantity: float
     unit: str
     total_price: float
+    category: str | None  # for the food's picture; None: not known
 
 
 class BillRows(BaseModel):
@@ -140,9 +142,11 @@ async def uploaded_photo(request: Request) -> bytes:
     return data
 
 
-def rows_for(text: str, known) -> BillRows:
-    rows, skipped = parse_bill(text, list(known))
-    return BillRows(rows=rows.to_dict("records"), skipped=[line.strip() for line in skipped])
+def rows_for(text: str, stored) -> BillRows:
+    rows, skipped = parse_bill(text, list(stored["name"]))
+    kinds = categories_of(rows["food"], stored)
+    return BillRows(rows=[{**row, "category": kinds[row["food"]]} for row in rows.to_dict("records")],
+                    skipped=[line.strip() for line in skipped])
 
 
 @router.post("/read")
@@ -167,10 +171,10 @@ async def read_bill(request: Request, user: User, store: Db) -> BillReading:
     failed = next((warning for warning in result.warnings if warning in FAILED), None)
     if failed:
         raise refuse(FAILED[failed], failed)
-    known = await run_in_threadpool(lambda: store.foods(user.user_id)["name"])
-    return BillReading(text=result.text, warnings=result.warnings, **rows_for(result.text, known).model_dump())
+    stored = await run_in_threadpool(store.foods, user.user_id)
+    return BillReading(text=result.text, warnings=result.warnings, **rows_for(result.text, stored).model_dump())
 
 
 @router.post("/parse")
 def parse(body: BillText, user: User, store: Db) -> BillRows:
-    return rows_for(body.text, store.foods(user.user_id)["name"])
+    return rows_for(body.text, store.foods(user.user_id))

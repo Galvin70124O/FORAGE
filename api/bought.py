@@ -13,7 +13,7 @@ from pydantic import BaseModel
 
 from api.home import plain
 from api.kitchen import Db, Name, Strict, User, resolve_day
-from kitchen import amount_text, frequent_foods, guess, last_purchase, last_week, preset_for, presets
+from kitchen import amount_text, food_category, frequent_foods, guess, last_purchase, last_week, preset_for, presets
 from store import clean_name, name_key
 
 RECENT_SHOWN = 5
@@ -41,6 +41,7 @@ class Preset(BaseModel):
 class BoughtScreen(BaseModel):
     tiles: list[str]  # the usual foods, or common ones for a new account
     names: list[str]  # every other food she has bought: the search list
+    categories: dict[str, str | None]  # the type of every food named here, for its picture; None: not known
     repeat_last: Repeatable | None
     repeat_week: list[Repeatable]
     recent: list[Recent]
@@ -84,6 +85,12 @@ def repeatable(row, lang: str) -> Repeatable:
     return Repeatable(food=row["food"], amount=describe(row, lang))
 
 
+def categories_of(names, stored: pd.DataFrame) -> dict[str, str | None]:
+    """Each food's type: the one this person stored, else the one kitchen.py knows for that word."""
+    own = {name_key(name): category for name, category in zip(stored["name"], stored["category"])}
+    return {name: food_category(name, own.get(name_key(name))) for name in names}
+
+
 @router.get("")
 def bought_screen(user: User, store: Db, today: Annotated[dt.date | None, Query()] = None,
                   lang: Annotated[Lang, Query()] = "en") -> BoughtScreen:
@@ -91,11 +98,12 @@ def bought_screen(user: User, store: Db, today: Annotated[dt.date | None, Query(
     buys = store.purchases(user.user_id)
     tiles = frequent_foods(buys)
     shown = {name_key(food) for food in tiles}
-    names = [name for name in store.foods(user.user_id)["name"] if name_key(name) not in shown]
+    stored = store.foods(user.user_id)
+    names = [name for name in stored["name"] if name_key(name) not in shown]
     last, week = last_purchase(buys), last_week(buys, day)
     newest = buys.sort_values(["date", "id"], ascending=False).head(RECENT_SHOWN)
     return BoughtScreen(
-        tiles=tiles, names=sorted(names),
+        tiles=tiles, names=sorted(names), categories=categories_of([*tiles, *names, *newest["food"]], stored),
         repeat_last=None if last is None else repeatable(last, lang),
         repeat_week=[repeatable(row, lang) for _, row in week.iterrows()],
         recent=[Recent(id=int(row["id"]), date=row["date"].strftime("%Y-%m-%d"), price=price_of(row["total_price"]),

@@ -71,6 +71,18 @@ def test_full_means_what_was_left_at_the_last_check_plus_what_was_bought_since(a
     assert milk["available"] == 2.0  # 1 L left + 1 L bought since
 
 
+def test_each_food_says_when_it_was_last_checked_and_how_much_there_was_after_the_last_purchase(ana_and_ben):
+    store, ana, ben = ana_and_ben
+    seed(store)
+    buy(store, BEN, "2026-12-10", "Milk", 9, "L", 500)
+    assert check(ben, "Milk", "2026-12-14", left=3).status_code == 201  # Ben's check is not Ana's
+    milk = next(food for food in pantry(ana).json()["foods"] if food["food"] == "Milk")
+    assert milk["last_check"] is None and milk["after_purchase"] is None  # never checked: unknown, not full
+    assert check(ana, "Milk", "2026-12-14", left=1).status_code == 201
+    milk = next(food for food in pantry(ana, day="2026-12-14").json()["foods"] if food["food"] == "Milk")
+    assert (milk["last_check"], milk["after_purchase"], milk["expected"]) == ("2026-12-14", 2.0, 1.0)
+
+
 @pytest.mark.parametrize("level, left", [("full", 2.0), ("half", 1.0), ("almost_empty", 0.2), ("finished", 0.0)])
 def test_a_level_saves_that_share_of_what_was_available(ana_and_ben, level, left):
     store, ana, _ = ana_and_ben

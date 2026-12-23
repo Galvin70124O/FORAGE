@@ -14,7 +14,7 @@ from api.bought import Lang
 from api.home import plain
 from api.kitchen import Amount, Db, Name, Strict, User, check_day
 from kitchen import LEVELS, WASTE_LEVELS, amount_text, food_category, pantry_amounts
-from pantry import TOLERANCE, expected_stock, stock_batches
+from pantry import TOLERANCE, expected_stock, stock_after_purchase, stock_batches
 from store import name_key
 
 router = APIRouter(prefix="/api/pantry")
@@ -33,6 +33,8 @@ class PantryFood(BaseModel):
     available: float  # "full": what was left at the last check plus what was bought since
     full_text: str
     days_left: float | None  # until the soonest batch goes off; None when nothing is left or no date is known
+    after_purchase: float | None  # on hand right after the last purchase, for drawing the level; None: not known
+    last_check: str | None  # the day of the last pantry check; None: never checked
 
 
 class PantryScreen(BaseModel):
@@ -76,7 +78,7 @@ def pantry_screen(user: User, store: Db, day: Annotated[dt.date | None, Query()]
     stock = expected_stock(buys, checks, when)
     if stock.empty:
         return PantryScreen(empty=True, foods=[])
-    batches = stock_batches(buys, stock)
+    batches, full = stock_batches(buys, stock), stock_after_purchase(buys, checks, stock, when)
     expiry = batches.groupby("Food")["Expiry"].min() if not batches.empty else pd.Series(dtype="datetime64[ns]")
     units = stock.set_index("Food")["Unit"].to_dict()
     recent = buys.sort_values(["date", "id"], ascending=False)["food"].drop_duplicates().tolist() if not buys.empty else []
@@ -89,7 +91,9 @@ def pantry_screen(user: User, store: Db, day: Annotated[dt.date | None, Query()]
             food=food, category=food_category(food, by_food.at[food, "Category"]), unit=plain(units[food]) if pd.notna(units[food]) else None,
             expected=expected, expected_text=text(units[food], expected, food, lang), available=available,
             full_text=text(units[food], available, food, lang),
-            days_left=float((soonest - when).days) if expected > 0 and pd.notna(soonest) else None))
+            days_left=float((soonest - when).days) if expected > 0 and pd.notna(soonest) else None,
+            after_purchase=None if pd.isna(full[food]) else float(full[food]),
+            last_check=None if pd.isna(by_food.at[food, "Last_Check"]) else by_food.at[food, "Last_Check"].strftime("%Y-%m-%d")))
     return PantryScreen(empty=False, foods=foods)
 
 

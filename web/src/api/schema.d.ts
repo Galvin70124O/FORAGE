@@ -510,6 +510,8 @@ export interface components {
         };
         /** BillRow */
         BillRow: {
+            /** Category */
+            category: string | null;
             /** Food */
             food: string;
             /** Quantity */
@@ -533,6 +535,10 @@ export interface components {
         };
         /** BoughtScreen */
         BoughtScreen: {
+            /** Categories */
+            categories: {
+                [key: string]: string | null;
+            };
             /** Names */
             names: string[];
             /** Recent */
@@ -764,6 +770,8 @@ export interface components {
         };
         /** PantryFood */
         PantryFood: {
+            /** After Purchase */
+            after_purchase: number | null;
             /** Available */
             available: number;
             /** Category */
@@ -778,6 +786,8 @@ export interface components {
             food: string;
             /** Full Text */
             full_text: string;
+            /** Last Check */
+            last_check: string | null;
             /** Unit */
             unit: string | null;
         };
