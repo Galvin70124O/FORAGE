@@ -37,13 +37,13 @@ const GROUNDS = ["bg", "wash", "wash-strong", "urgent-wash"];
 const PAIRS: [string, string[], number, string][] = [
   ["ink", GROUNDS, TEXT, "running text"],
   ["muted", GROUNDS, TEXT, "amounts and secondary text"],
-  ["green-text", ["bg", "wash", "wash-strong"], TEXT, "links and what is chosen"],
+  ["green-text", ["bg", "wash", "wash-strong"], TEXT, "links and the current page"],
   ["on-green", ["green"], TEXT, "primary button label"],
   ["urgent", ["bg", "wash", "urgent-wash"], TEXT, "past-its-date words"],
   ["on-urgent", ["urgent"], TEXT, "red tag and delete button label"],
-  ["bg", ["ink"], TEXT, "the Undo bar"],
+  ["bg", ["ink"], TEXT, "the Undo bar and a tick"],
   ["control", ["bg", "wash"], UI, "field outlines and empty ticks"],
-  ["green", ["bg", "wash"], UI, "ticks and the chosen outline"],
+  ["green", ["bg", "wash", "urgent-wash", "track"], UI, "how much is left, on a level bar"],
   ["focus", GROUNDS, UI, "focus ring"],
 ];
 

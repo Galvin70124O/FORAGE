@@ -28,7 +28,6 @@ test("Tamil: chosen in More, kept after a reload, drawn in a Tamil typeface, and
 
   const files = await fontFiles(page);
   expect(files).toMatch(/mukta-malar-tamil/);
-  expect(files).toMatch(/baloo-thambi-2-tamil/);
   expect(files).not.toMatch(/devanagari/);
 
   await page.setViewportSize({ width: 320, height: 640 });
@@ -50,6 +49,5 @@ test("Hindi reads in Devanagari type", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "होम" })).toBeVisible();
   const files = await fontFiles(page);
   expect(files).toMatch(/mukta-devanagari/);
-  expect(files).toMatch(/baloo-2-devanagari/);
   expect(files).not.toMatch(/tamil/);
 });

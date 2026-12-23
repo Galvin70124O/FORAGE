@@ -14,8 +14,6 @@
     "shots": "npm run build && playwright test --grep @shots"
   },
   "dependencies": {
-    "@fontsource-variable/baloo-2": "^5.3.1",
-    "@fontsource-variable/baloo-thambi-2": "^5.3.1",
     "@fontsource/mukta": "^5.3.1",
     "@fontsource/mukta-malar": "^5.3.1",
     "lucide-react": "^1.93.0",

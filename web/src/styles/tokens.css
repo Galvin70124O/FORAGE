@@ -1,65 +1,72 @@
 /* The kitchen shelf's colours, corners and type (DESIGN.md §2 to §4). Light is the default; dark is chosen by the person.
-   tokens.test.ts checks that every text pair reaches 4.5:1 and every control and focus ring 3:1. */
+   Green marks main buttons, links, the current page and how much is left; red only what is urgent; the rest is neutral.
+   tokens.test.ts checks that every text pair reaches 4.5:1 and every control, level and focus ring 3:1. */
 :root {
   color-scheme: light;
   --bg: #ffffff;
-  --wash: #f0f6ee;        /* tiles, fields, the laptop's right side */
-  --wash-strong: #e0eddc; /* chosen, pressed, quiet buttons */
+  --wash: #f4f6f4;        /* tiles, fields, the laptop's right side */
+  --wash-strong: #e4e8e5; /* chosen, pressed, quiet buttons */
   --ink: #15241b;
   --muted: #4f6056;
-  --plank: #d3e5cf;
-  --plank-edge: #abcda6;
-  --plank-calm: #bcd9b7;  /* a shelf standing on --wash */
-  --plank-calm-edge: #97c191;
+  --plank: #cdd4cf;       /* the one thin line a shelf is */
   --green: #1f7a3d;
   --on-green: #ffffff;
   --green-text: #1b6d36;
+  --track: #d3dad5;       /* the part of a level bar that is used up */
   --urgent: #c2281d;
   --on-urgent: #ffffff;
   --urgent-wash: #fdece8;
-  --urgent-plank: #f6cfc7;
-  --urgent-edge: #e5a598;
-  --control: #74877b;
-  --focus: #1f7a3d;
+  --urgent-plank: #e5a598;
+  --control: #78827c;
+  --focus: #15241b;
+  /* A food's drawing: its own colours, a little quieter. */
+  --drawing: saturate(.8);
   /* What is used up of a food: a pale tint of its own colours, never grey (checked on spinach, banana, brinjal, curd). */
   --used: saturate(1.3) invert(1) brightness(.35) invert(1);
   --float-shadow: 0 10px 32px rgb(21 36 27 / 0.16);
   --scrim: rgb(21 36 27 / 0.45);
 
-  /* Soft corners, by what a thing is */
-  --radius-button: 24px;
-  --radius-panel: 24px;
-  --radius-tile: 18px;
-  --radius-control: 16px;
-  --radius-small: 8px;
-  --heading: "Shelf Heading", system-ui, sans-serif;
+  /* Corners, by what a thing is */
+  --radius-button: 8px;
+  --radius-panel: 12px;
+  --radius-tile: 12px;
+  --radius-control: 8px;
+  --radius-small: 6px;
+
+  /* One typeface, two weights (400 and 600), one scale */
   --text: "Shelf Text", system-ui, sans-serif;
+  --size-tab: 13px;
+  --size-small: 14px;
+  --size-text: 16px;
+  --size-large: 18px;
+  --size-title: 22px;
+  --size-head: 28px;
   --ease: cubic-bezier(.23, 1, .32, 1);
   --nav: 76px; /* the laptop's top bar */
   --tabs: 70px; /* the phone's tab bar, without the safe area */
 }
+/* Tamil words are longer. */
+:root:lang(ta) { --size-tab: 12px; --size-large: 17px; --size-title: 20px; --size-head: 24px; }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
   --bg: #141715;
-  --wash: #1f2421;
-  --wash-strong: #2f3933;
+  --wash: #1e2220;
+  --wash-strong: #303633;
   --ink: #eef3ee;
   --muted: #a9b6ad;
-  --plank: #3d4d43;
-  --plank-edge: #28342d;
-  --plank-calm: #45584c;
-  --plank-calm-edge: #2f3d34;
+  --plank: #424a45;
   --green: #7fcf8a;
   --on-green: #0e2214;
   --green-text: #8fd899;
+  --track: #424a45;
   --urgent: #ff8a78;
   --on-urgent: #2d0905;
   --urgent-wash: #3b161f;
   --urgent-plank: #75323b;
-  --urgent-edge: #4f1f29;
-  --control: #7b8a80;
-  --focus: #8fd899;
+  --control: #818b85;
+  --focus: #eef3ee;
+  --drawing: saturate(.8);
   --used: saturate(1.6) invert(1) brightness(.4) invert(1) brightness(.85);
   --float-shadow: 0 10px 32px rgb(0 0 0 / 0.5);
   --scrim: rgb(0 0 0 / 0.6);
