@@ -10,9 +10,9 @@
 .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(12px + env(safe-area-inset-top)) var(--gutter) 8px; color: var(--muted); }
 .nav__item { display: flex; align-items: center; min-width: 0; min-height: 44px; color: var(--muted); text-decoration: none; cursor: pointer; }
 .nav__item[aria-current="page"] { color: var(--ink); font-weight: 600; }
-.tabbar { position: fixed; inset: auto 0 0; z-index: 10; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 6px 4px calc(8px + env(safe-area-inset-bottom)); background: var(--bg); box-shadow: 0 -1px 0 var(--wash-strong); }
+.tabbar { position: fixed; inset: auto 0 0; z-index: 10; display: grid; grid-template-columns: repeat(5, minmax(min-content, 1fr)); padding: 6px 4px calc(8px + env(safe-area-inset-bottom)); background: var(--bg); box-shadow: 0 -1px 0 var(--wash-strong); }
 .tabbar .nav__item { flex-direction: column; justify-content: flex-start; gap: 2px; min-height: 54px; padding-top: 2px; font-size: 13px; line-height: 1.2; text-align: center; }
-.tabbar .nav__item > span { max-width: 100%; overflow-wrap: anywhere; }
+.tabbar .nav__item > span { max-width: 100%; overflow-wrap: break-word; } /* a tab is at least as wide as its longest word */
 :lang(ta) .tabbar .nav__item { font-size: 12px; }
 .nav__icon { display: grid; place-items: center; width: 56px; height: 30px; border-radius: var(--radius-button); }
 .nav__item[aria-current="page"] .nav__icon, .tabbar .nav__item:active .nav__icon { background: var(--wash-strong); color: var(--green-text); }
