@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The pantry check: shelves by type, one food's level, "thrown any away?", exact amounts, check everything. Nothing saves
 // until Save is tapped, and Save is off until something says how much is left.
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "../App";
@@ -186,5 +186,36 @@ describe("on a laptop", () => {
     await api.user.click(level("Half"));
     await tap(api, "Save check");
     expect(await within(side).findByText("Saved: Milk, 1 L left.")).toHaveFocus();
+  });
+
+  it("lets two short types share a row, each under its own name, and gives a phone one per row", async () => {
+    setMedia(true);
+    const some = (n: number, category: string) => Array.from({ length: n }, (_, i) => food({ food: `${category} ${i + 1}`, category }));
+    open({}, { empty: false, foods: [...some(4, "Dairy"), ...some(2, "Fruits"), ...some(3, "Grains"), ...some(7, "Vegetables"), ...some(1, "Snacks")] });
+    await screen.findByRole("region", { name: "Dairy" });
+    const rows = () => [...document.querySelectorAll(".pair")].map((row) => within(row as HTMLElement).getAllByRole("region").map((one) => one.querySelector("h2")?.textContent));
+    expect(rows()).toEqual([["Dairy", "Fruits"]]); // four and two fill a row; three and seven do not fit in one
+    expect(screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual(["Dairy", "Fruits", "Grains", "Vegetables"]);
+    act(() => setMedia(false));
+    expect(rows()).toEqual([]);
+    expect(screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual(["Dairy", "Fruits", "Grains", "Vegetables"]);
+  });
+
+  it("keeps a half-filled check, and the place in the queue, when a tablet is turned", async () => {
+    setMedia(true);
+    const api = open();
+    await tap(api, "Check everything (3 foods)");
+    await tap(api, "Skip this food");
+    await api.user.click(level("Half"));
+    await tap(api, "A little");
+    for (const wide of [false, true]) {
+      act(() => setMedia(wide));
+      expect(screen.getByRole("heading", { level: 1, name: "Pantry check" })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Rice" })).toBeInTheDocument();
+      expect(screen.getByText("2 of 3")).toBeInTheDocument();
+      expect(level("Half")).toBeChecked();
+      expect(screen.getByRole("button", { name: "A little" })).toHaveAttribute("aria-pressed", "true");
+    }
+    expect(checks(api)).toHaveLength(0);
   });
 });

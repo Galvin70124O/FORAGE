@@ -1,7 +1,7 @@
 // BUILD_PLAN 2.6: log two foods in a few taps and see them on Home; the screen survives the worst realistic data (break-ui).
 import { expect, test, type Page } from "@playwright/test";
-import { ANA, fakeApi, jsonReply, replies, type Handler } from "./api";
-import { BOUGHT, BOUGHT_NEW, BOUGHT_WORST, BREAD_CHOICE, HOME_API, LONG_CHOICE, MILK_CHOICE, NEW_CHOICE, stock } from "./fixtures";
+import { ANA, fakeApi, jsonReply, type Handler } from "./api";
+import { BOUGHT, BOUGHT_NEW, BOUGHT_WORST, BREAD_CHOICE, HOME_ALL, LONG_CHOICE, MILK_CHOICE, NEW_CHOICE, SHOP, SHOP_WORST, stock } from "./fixtures";
 
 const noSideScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 
@@ -14,8 +14,8 @@ test("two purchases logged in a few taps show up on Home", async ({ page }) => {
     "GET /api/bought/food": (route) => jsonReply(choices[new URL(route.request().url()).searchParams.get("name") ?? ""])(route),
     "POST /api/purchases": (route) => { saved.push(route.request().postDataJSON()); return jsonReply({ id: saved.length }, 201)(route); },
     // Home answers from what was saved, as the real API would
-    ...replies(HOME_API),
-    "GET /api/pantry": (route) => jsonReply({ empty: false, foods: saved.map((row) => stock(row.food, null, row.unit, row.quantity, `${row.quantity} ${row.unit}`, row.quantity, "", 4)) })(route),
+    "GET /api/home/all": (route) => jsonReply({ ...HOME_ALL, pantry: { empty: false,
+      foods: saved.map((row) => stock(row.food, null, row.unit, row.quantity, `${row.quantity} ${row.unit}`, row.quantity, "", 4)) } })(route),
   });
   await page.goto("/bought");
   await page.getByRole("button", { name: "Milk" }).click();
@@ -66,4 +66,37 @@ test("a food the app has not seen asks for its type and how long it stays good",
   await page.getByRole("button", { name: "Use this food" }).click();
   await expect(page.getByLabel("Type of food")).toBeVisible();
   await expect(page.getByLabel("Days it stays good")).toHaveValue("7");
+});
+
+test("turning a tablet keeps a half-filled form, its focus and its place on screen", async ({ page }) => {
+  await page.setViewportSize({ width: 1180, height: 820 });
+  await fakeApi(page, { "GET /api/me": jsonReply(ANA), "GET /api/bought": jsonReply(BOUGHT), "GET /api/bought/food": jsonReply(NEW_CHOICE), "GET /api/shopping": jsonReply(SHOP) });
+  await page.goto("/bought");
+  await expect(page.getByRole("complementary", { name: "Shopping list" }).getByRole("checkbox")).toHaveCount(6);
+  await page.getByLabel(/Another food/).fill("Quinoa");
+  await page.getByRole("button", { name: "Use this food" }).click();
+  await page.getByText("Other amount").click();
+  await page.getByLabel("Amount").fill("3");
+  await page.getByLabel("Unit").selectOption("bunch");
+  await page.getByLabel("Type of food").selectOption("Grains");
+  await page.getByLabel(/Price paid/).fill("118");
+  for (const [width, height] of [[820, 1180], [1180, 820]]) {
+    await page.setViewportSize({ width, height });
+    await expect(page.getByRole("button", { name: /^Scan a bill/ })).toBeVisible({ visible: width > 900 }); // upright: the form alone
+    await expect(page.getByLabel("Amount")).toHaveValue("3");
+    await expect(page.getByLabel("Unit")).toHaveValue("bunch");
+    await expect(page.getByLabel("Type of food")).toHaveValue("Grains");
+    await expect(page.getByLabel(/Price paid/)).toHaveValue("118");
+    await expect(page.getByLabel(/Price paid/)).toBeFocused();
+    expect(await noSideScroll(page)).toBe(true);
+  }
+});
+
+test("a very long shopping list beside the foods scrolls on its own and pushes nothing off a laptop", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 700 });
+  await fakeApi(page, { "GET /api/me": jsonReply(ANA), "GET /api/bought": jsonReply(BOUGHT_WORST), "GET /api/shopping": jsonReply(SHOP_WORST) });
+  await page.goto("/bought");
+  await expect(page.getByRole("link", { name: "Send on WhatsApp" })).toBeInViewport();
+  await expect(page.getByRole("button", { name: /^Scan a bill/ })).toBeInViewport();
+  expect(await noSideScroll(page)).toBe(true);
 });

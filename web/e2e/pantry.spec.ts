@@ -1,7 +1,7 @@
 // BUILD_PLAN 2.7: "check everything" walks the foods, nothing saves before Save, and a double tap saves once; the screen survives the worst data (break-ui).
 import { expect, test, type Page } from "@playwright/test";
 import { ANA, fakeApi, jsonReply } from "./api";
-import { PANTRY, PANTRY_WORST } from "./fixtures";
+import { PANTRY, PANTRY_WORST, SHOP, stock } from "./fixtures";
 
 const noSideScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 
@@ -56,6 +56,30 @@ test("the level can be dragged down, and the keyboard moves it too", async ({ pa
   await page.getByRole("button", { name: /^Save/ }).click();
   await expect.poll(() => saved.map((row) => [row.food, row.level])).toEqual([["Milk", "half"]]);
 });
+
+// Dairy 3 and Grains 2, Fruits 4 and Oils 2, Vegetables 7: two shared rows and one shelf of its own
+const SHORT_TYPES = [["Dairy", 3], ["Fruits", 4], ["Grains", 2], ["Oils and other long names of a type", 2], ["Vegetables", 7], ["Snacks", 1]] as const;
+for (const { path, width, shared } of [
+  { path: "/pantry", width: 1440, shared: true }, { path: "/shopping", width: 1440, shared: true },
+  { path: "/pantry", width: 900, shared: false }, { path: "/pantry", width: 390, shared: false },
+]) {
+  test(`short types ${shared ? "share a row" : "keep a row each"} on ${path} at ${width} px, every food on a straight plank`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const foods = SHORT_TYPES.flatMap(([type, n]) => Array.from({ length: n }, (_, i) => stock(`${type} ${i + 1}`, type, "kg", 1, "1 kg", 1, "1 kg", i + 2)));
+    await fakeApi(page, { "GET /api/me": jsonReply(ANA), "GET /api/pantry": jsonReply({ empty: false, foods }),
+      "GET /api/shopping": jsonReply({ ...SHOP, enough: foods.map(({ food, category }) => ({ food, category })) }) });
+    await page.goto(path);
+    const top = async (name: string) => Math.round((await page.getByRole("list", { name, exact: true }).locator(".plank").first().boundingBox())!.y);
+    await expect(page.getByRole("list", { name: "Dairy" })).toBeVisible();
+    expect(await top("Dairy") === await top("Grains")).toBe(shared);
+    expect(await top("Fruits") === await top("Oils and other long names of a type")).toBe(shared);
+    expect(await top("Vegetables")).toBeGreaterThan(await top("Fruits"));
+    if (shared) for (const name of ["Dairy", "Fruits"]) { // a shared row is one plank high
+      expect(new Set(await page.getByRole("list", { name, exact: true }).locator(".plank").evaluateAll((planks) => planks.map((plank) => Math.round(plank.getBoundingClientRect().top)))).size).toBe(1);
+    }
+    expect(await noSideScroll(page)).toBe(true);
+  });
+}
 
 for (const width of [320, 390]) {
   test(`the worst realistic data does not break Pantry at ${width} px`, async ({ page }) => {

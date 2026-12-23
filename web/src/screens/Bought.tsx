@@ -1,14 +1,16 @@
 // I bought: scan a bill, or tap a food and say how much. Repeat the last purchase or last week in one tap. On a laptop the
-// foods stay on the left while the amount is chosen on the right. The API (GET /api/bought) runs src/kitchen.py.
+// foods stay on the left; the right holds the shopping list until a food is picked, then its amount. The API
+// (GET /api/bought) runs src/kitchen.py.
 import { ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useResource } from "../api/resource";
+import { useResource, type Status } from "../api/resource";
 import { failureText, useWrite } from "../api/useWrite";
 import type { components } from "../api/schema";
 import { Async } from "../components/Async";
 import { Skeleton } from "../components/Blocks";
 import { Columns } from "../components/Columns";
 import { PageHeader } from "../components/PageHeader";
+import { ShopList } from "../components/ShopList";
 import { Extra, Picture } from "../food/Picture";
 import { isoDate, rupees, shortDate } from "../format";
 import { t, useLang } from "../i18n";
@@ -18,6 +20,7 @@ import { BillReader } from "./BoughtBill";
 import { FoodForm } from "./BoughtForm";
 
 type Data = components["schemas"]["BoughtScreen"];
+type List = components["schemas"]["ShoppingList"];
 
 /** An empty shelf on Home opens one food here: /bought?food=Milk. */
 const firstFood = () => new URLSearchParams(window.location.search).get("food");
@@ -25,7 +28,9 @@ const firstFood = () => new URLSearchParams(window.location.search).get("food");
 export function Bought() {
   const lang = useLang();
   const wide = useWide();
-  const data = useResource<Data>(`/api/bought?today=${isoDate(new Date())}&lang=${lang}`);
+  const day = isoDate(new Date());
+  const data = useResource<Data>(`/api/bought?today=${day}&lang=${lang}`);
+  const list = useResource<List>(wide ? `/api/shopping?today=${day}&lang=${lang}` : null); // a phone has no room for it
   const [food, setFood] = useState<string | null>(firstFood);
   const [bill, setBill] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -33,9 +38,10 @@ export function Bought() {
   useEffect(() => { if (!wide || bill) window.scrollTo(0, 0); }, [food, bill, wide]); // what opens starts at the top of the page
   useEffect(() => { if (notice) noticeAt.current?.focus({ preventScroll: true }); }, [notice]); // the form that had the focus is gone
   const choose = (name: string | null) => { setFood(name); setNotice(null); };
-  const done = (message: string) => { setNotice(message); setFood(null); setBill(false); data.refresh(); };
+  const reload = () => { data.refresh(); list.refresh(); };
+  const done = (message: string) => { setNotice(message); setFood(null); setBill(false); reload(); };
   const openBill = () => { setBill(true); setNotice(null); };
-  const closeBill = () => { setBill(false); data.refresh(); }; // some of its rows may be saved
+  const closeBill = () => { setBill(false); reload(); }; // some of its rows may be saved
 
   // The bill stands outside Async: this screen loading again (a change of language) must not throw away its rows.
   if (bill) return <div className="page"><h1 className="hidden">{t("title_bought")}</h1><BillReader onDone={done} onClose={closeBill} /></div>;
@@ -43,17 +49,20 @@ export function Bought() {
   const said = notice && <p className="notice" role="status" tabIndex={-1} ref={noticeAt}>{notice}</p>;
   const form = food !== null && <FoodForm key={food} food={food} onDone={done} onChange={() => choose(null)} />;
   return (
-    <Columns label={t("how_much")} side={form || <div className="stack">{said}<p>{t("pick_to_add")}</p></div>}>
-      {!wide && form ? <><h1 className="hidden">{t("title_bought")}</h1>{form}</> : (
-        <>
-          <PageHeader title={t("title_bought")} />
-          <Async resource={data} skeleton={<Skeleton rows={6} />}>
-            {(screen) => <div className="stack">{!wide && said}<Picker data={screen} current={food} onFood={choose} onDone={done} onBill={openBill} /></div>}
-          </Async>
-        </>
-      )}
+    <Columns label={t(form ? "how_much" : "title_shopping")} inHand={form && t("title_bought")}
+             side={form || <div className="stack">{said}<ToBuy list={list.status} day={day} /></div>}>
+      <PageHeader title={t("title_bought")} />
+      <Async resource={data} skeleton={<Skeleton rows={6} />}>
+        {(screen) => <div className="stack">{!wide && said}<Picker data={screen} current={food} onFood={choose} onDone={done} onBill={openBill} /></div>}
+      </Async>
     </Columns>
   );
+}
+
+/** The laptop's right side before a food is picked. The list is a help here, not the task: without it, what to do in words. */
+function ToBuy({ list, day }: { list: Status<List>; day: string }) {
+  if (list.state === "loading" || list.state === "waking") return <Skeleton rows={6} />;
+  return list.state === "ok" && list.data.shown ? <ShopList data={list.data} day={day} /> : <p>{t("pick_to_add")}</p>;
 }
 
 interface PickerProps { data: Data; current: string | null; onFood: (food: string) => void; onDone: (message: string) => void; onBill: () => void }
@@ -72,7 +81,7 @@ function Picker({ data, current, onFood, onDone, onBill }: PickerProps) {
       ? t("saved_purchase", { food: data.repeat_last.food, amount: data.repeat_last.amount, price: "" })
       : t("saved_many", { n: outcome.data.added }));
   }
-  const search = (event: FormEvent) => { event.preventDefault(); if (typed.trim()) onFood(typed.trim()); };
+  const search = (event: FormEvent) => { event.preventDefault(); if (typed.trim()) { onFood(typed.trim()); setTyped(""); } };
   const weekCount = data.repeat_week.length;
 
   return (

@@ -9,8 +9,9 @@ import { EmptyBlock, ShelfSkeleton } from "../components/Blocks";
 import { Columns } from "../components/Columns";
 import { PageHeader } from "../components/PageHeader";
 import { NotChecked, ShelfItem, When, type PantryFood } from "../components/ShelfItem";
+import { Shelves } from "../components/Shelves";
 import { shareLeft } from "../food/Picture";
-import { categoryLabel, isoDate, shortDate } from "../format";
+import { isoDate, shortDate } from "../format";
 import { t, useLang } from "../i18n";
 import { Link } from "../router";
 import { useWide } from "../shell/useWide";
@@ -62,26 +63,29 @@ export function Pantry() {
             onClick={() => open({ kind: "queue", foods: screen.foods.map((food) => food.food), at: 0, done: 0 })}>{t("check_everything", { n: screen.foods.length })}</button>
   );
   const side = check || <div className="stack">{said}{all && <><p>{t("pick_to_check")}</p>{all}</>}</div>;
+  const item = (food: PantryFood, type?: string) => (
+    <ShelfItem key={food.food} food={food.food} category={food.category} share={shareLeft(food)} amount={food.expected_text} type={type}
+               current={food.food === current?.food} onOpen={() => open({ kind: "one", food: food.food })}>
+      {food.expected > 0 && food.days_left !== null && <When daysLeft={food.days_left} />}
+      <NotChecked food={food} />
+    </ShelfItem>
+  );
   return (
-    <Columns label={t("title_pantry")} side={side}>
-      {!wide && check ? <><h1 className="hidden">{t("title_pantry")}</h1>{check}</> : (
-        <>
-          <PageHeader title={t("title_pantry")} lead={lastCheck(screen, lang)} />
-          <Async resource={data} skeleton={<ShelfSkeleton />}>
-            {(loaded) => loaded.empty
-              ? <EmptyBlock title={t("nothing_to_check")} body={t("nothing_to_check_body")}
-                            action={<Link className="button button--primary" to="/bought">{t("log_purchase")}</Link>} />
-              : (
-                <>
-                  {!wide && <div className="stack">{said}{all}<p className="muted">{t("check_one")}</p></div>}
-                  <Shelves foods={loaded.foods} current={current?.food} onOpen={(food) => open({ kind: "one", food })} />
-                  <AnotherDay day={day} onDay={setDay} />
-                  <details className="more"><summary>{t("how_it_works")}</summary><p className="hint">{t("how_it_works_body")}</p></details>
-                </>
-              )}
-          </Async>
-        </>
-      )}
+    <Columns label={t("title_pantry")} side={side} inHand={current !== null && t("title_pantry")}>
+      <PageHeader title={t("title_pantry")} lead={lastCheck(screen, lang)} />
+      <Async resource={data} skeleton={<ShelfSkeleton />}>
+        {(loaded) => loaded.empty
+          ? <EmptyBlock title={t("nothing_to_check")} body={t("nothing_to_check_body")}
+                        action={<Link className="button button--primary" to="/bought">{t("log_purchase")}</Link>} />
+          : (
+            <>
+              {!wide && <div className="stack">{said}{all}<p className="muted">{t("check_one")}</p></div>}
+              <Shelves foods={loaded.foods} item={item} />
+              <AnotherDay day={day} onDay={setDay} />
+              <details className="more"><summary>{t("how_it_works")}</summary><p className="hint">{t("how_it_works_body")}</p></details>
+            </>
+          )}
+      </Async>
     </Columns>
   );
 }
@@ -103,35 +107,5 @@ function AnotherDay({ day, onDay }: { day: string; onDay: (day: string) => void 
         </label>
       </div>
     </details>
-  );
-}
-
-/** Each type of food starts a new shelf; types with only one food share the last one, each under its own label. */
-function Shelves({ foods, current, onOpen }: { foods: PantryFood[]; current?: string; onOpen: (food: string) => void }) {
-  const types = new Map<string, PantryFood[]>();
-  for (const food of foods) {
-    const type = categoryLabel(food.category);
-    types.set(type, [...(types.get(type) ?? []), food]);
-  }
-  const sorted = [...types].sort(([a], [b]) => a.localeCompare(b));
-  const own = sorted.filter(([, its]) => its.length > 1);
-  const alone = sorted.filter(([, its]) => its.length === 1);
-  const item = (food: PantryFood, type?: string) => (
-    <ShelfItem key={food.food} food={food.food} category={food.category} share={shareLeft(food)} amount={food.expected_text} type={type}
-               current={food.food === current} onOpen={() => onOpen(food.food)}>
-      {food.expected > 0 && food.days_left !== null && <When daysLeft={food.days_left} />}
-      <NotChecked food={food} />
-    </ShelfItem>
-  );
-  return (
-    <>
-      {own.map(([type, its], i) => (
-        <section key={type} aria-labelledby={`type-${i}`}>
-          <div className="shelf-head"><h2 id={`type-${i}`}>{type}</h2></div>
-          <ul className="shelf" aria-labelledby={`type-${i}`}>{its.map((food) => item(food))}</ul>
-        </section>
-      ))}
-      {alone.length > 0 && <ul className="shelf shelf--mixed">{alone.map(([type, [food]]) => item(food, type))}</ul>}
-    </>
   );
 }

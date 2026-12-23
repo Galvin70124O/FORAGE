@@ -103,6 +103,15 @@
   .waste__sum { font-size: 38px; }
   .due { margin-top: 20px; }
 }
+/* Two short types in one row (Shelves.tsx): six columns between them, on the same planks. Stacked where that is too tight. */
+.shelves { container-type: inline-size; }
+@container (min-width: 720px) {
+  .pair { display: grid; grid-template: auto auto / repeat(6, minmax(0, 1fr)); }
+  .pair > section { display: grid; grid-column: span var(--columns); grid-row: span 2; grid-template-rows: subgrid; }
+  .pair .shelf-head { align-content: end; }
+  .pair .shelf { grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); align-content: start; padding-right: 0; } /* start: a neighbour's longer words must not stretch this shelf */
+  .pair > :first-child .shelf { margin-right: 28px; }
+}
 @media (min-width: 1240px) {
   .home__top { display: grid; grid-template-columns: minmax(0, 1fr) 264px; gap: 20px; }
   .waste { flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 10px; margin-top: 0; }

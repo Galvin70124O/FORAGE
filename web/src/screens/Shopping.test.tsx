@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
 // BUILD_PLAN 2.8: the shopping list: tick items off, clear them, copy the text or send it on WhatsApp.
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "../App";
 import { isoDate } from "../format";
 import { ANA, json, mockApi } from "../test/mockApi";
+import { setMedia } from "../test/setup";
 
-afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); setMedia(false); });
 
 const LIST = {
   empty: false, shown: true, reliable: true, weeks_to_go: null,
@@ -65,6 +66,21 @@ describe("the list", () => {
     render(<App />);
     expect(await screen.findByText("1.5 kg")).toBeInTheDocument();
     expect((await skipped()).querySelector(".pic__used")).not.toBeNull();
+  });
+
+  it("sorts what to skip by type on a laptop, two short types to a row, and keeps a phone's on one shelf", async () => {
+    setMedia(true);
+    const enough = [["Curd", "Dairy"], ["Onion", "Vegetables"], ["Milk", "Dairy"], ["Potato", "Vegetables"], ["Rice", "Grains"]].map(([food, category]) => ({ food, category }));
+    open({ ...LIST, enough });
+    render(<App />);
+    const types = () => screen.queryAllByRole("heading", { level: 3 }).map((heading) => heading.textContent);
+    expect(await screen.findByRole("heading", { name: "Skip this week" })).toBeInTheDocument();
+    expect(types()).toEqual(["Dairy", "Vegetables"]);
+    expect(document.querySelectorAll(".pair")).toHaveLength(1);
+    expect(screen.getByRole("link", { name: /Grains\s*Rice/ })).toBeInTheDocument();
+    act(() => setMedia(false));
+    expect(types()).toEqual([]);
+    expect(within(screen.getByRole("list", { name: "Skip this week" })).getAllByRole("listitem")).toHaveLength(5);
   });
 
   it("says how long until the amounts are reliable when they are not yet", async () => {

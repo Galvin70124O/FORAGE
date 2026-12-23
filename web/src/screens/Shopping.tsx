@@ -7,6 +7,7 @@ import { EmptyBlock, Skeleton } from "../components/Blocks";
 import { Columns } from "../components/Columns";
 import { PageHeader } from "../components/PageHeader";
 import { ShelfItem, checkLink } from "../components/ShelfItem";
+import { Shelves } from "../components/Shelves";
 import { ShopList } from "../components/ShopList";
 import { shareLeft } from "../food/Picture";
 import { isoDate } from "../format";
@@ -41,15 +42,14 @@ export function Shopping() {
       {data.weeks_to_go !== null && <p className="hint">{t("smarter_after", { weeks: data.weeks_to_go, s: data.weeks_to_go === 1 ? "" : "s" })}</p>}
     </>
   );
+  const item = ({ food, category }: List["enough"][number], type?: string) => {
+    const held = levels.find((one) => one.food === food); // not loaded, or not found: in full colour, nothing guessed
+    return <ShelfItem key={food} food={food} category={category} type={type} share={held && shareLeft(held)} amount={held?.expected_text} to={checkLink(food)} />;
+  };
   const skip = data.enough.length > 0 && (
     <section aria-labelledby="skip">
       <div className="shelf-head"><h2 id="skip">{t("skip_these")}</h2></div>
-      <ul className="shelf" aria-labelledby="skip">
-        {data.enough.map(({ food, category }) => {
-          const held = levels.find((one) => one.food === food); // not loaded, or not found: in full colour, nothing guessed
-          return <ShelfItem key={food} food={food} category={category} share={held && shareLeft(held)} amount={held?.expected_text} to={checkLink(food)} />;
-        })}
-      </ul>
+      {wide ? <Shelves foods={data.enough} heading="h3" item={item} /> : <ul className="shelf" aria-labelledby="skip">{data.enough.map((food) => item(food))}</ul>}
     </section>
   );
   return <Columns list label={t("title_shopping")} side={buy}>{!wide && buy}{skip}</Columns>;
