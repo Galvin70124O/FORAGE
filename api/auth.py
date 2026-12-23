@@ -94,7 +94,7 @@ def back_to_app(request: Request, outcome: str | None = None) -> RedirectRespons
 async def login(request: Request) -> Response:
     callback = request.app.state.settings.public_origin + "/api/auth/callback"
     try:
-        return await google(request.app).authorize_redirect(request, callback)
+        return await google(request.app).authorize_redirect(request, callback, prompt="select_account")
     except Exception:  # Google's metadata unreachable: tell the app, keep the details in the log
         log.exception("Sign-in could not start")
         return back_to_app(request, "failed")
