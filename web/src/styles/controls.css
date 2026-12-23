@@ -16,6 +16,7 @@
 .button--secondary { background: var(--wash-strong); color: var(--ink); }
 .button--tertiary { min-width: 44px; min-height: 44px; padding: 10px 0; color: var(--green-text); } /* words only, in line with the text above */
 .button--destructive { background: var(--urgent); color: var(--on-urgent); }
+.button--delete { color: var(--urgent); } /* with --tertiary: the same red, words only */
 .button--wide { width: 100%; }
 .button:disabled { background: var(--wash-strong); color: var(--muted); cursor: not-allowed; }
 .button--tertiary:disabled { background: none; }

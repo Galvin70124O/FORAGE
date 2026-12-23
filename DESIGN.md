@@ -39,7 +39,7 @@ Light is the default. Dark is a full theme with its own values, chosen by the pe
 
 - **Green is only for** main buttons, links, the current page and level bars. The one exception is the FORAGE name.
   Ticks, chosen tiles, tabs and headings are neutral.
-- **Tomato red is only for** urgent food, error messages, and the buttons that reset or delete an account. Money wasted,
+- **Tomato red is only for** urgent food, error messages, and buttons that delete: an account, or a row on My data. Money wasted,
   prices and ordinary buttons are never red.
 - **`--used`** makes the used-up tint: a filter that turns the food's own colours into a pale tint, a little dimmer
   in the dark theme so it doesn't glare.
