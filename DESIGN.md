@@ -35,7 +35,8 @@ Light is the default. Dark is a full theme with its own values, chosen by the pe
 | `--focus` | `#1f7a3d` | `#8fd899` | the keyboard focus ring |
 
 - **Tomato red is only for urgent.** Money wasted, prices and ordinary buttons are never red.
-- **`--used`** makes the used-up tint: a filter that lightens the food's own colours (light) or deepens them (dark).
+- **`--used`** makes the used-up tint: a filter that turns the food's own colours into a pale tint, a little dimmer
+  in the dark theme so it doesn't glare.
   It must stay solid, never grey and never see-through. Grey makes bananas and spinach look rotten.
 - Words reach 4.5:1 on their ground; controls, ticks and focus rings reach 3:1. `tokens.test.ts` checks every pair.
 - No colour is written into a rule; it comes from a token (`shape.test.ts`). Only the food drawings have their own.
@@ -110,14 +111,15 @@ Every screen that loads data has all of these. `web/e2e/states.ts` lists them, a
 use that list.
 
 - **Loading:** an empty shelf where the shelf will be, no shimmer. Each part of Home appears as soon as it has its data.
-- **Waking up:** after 3 seconds, once per page, never a blank area.
+- **Waking up:** after 3 seconds, once per page, never a blank area. Once any part has loaded the server is awake, so
+  slower parts keep their bars and don't say it.
 - **Error and offline:** what happened and a "Try again" button, in the place of the part that failed. What was typed stays.
 - **Empty:** one drawing, one sentence, one button that starts things off.
 
 ## 8. Words
 
 - Short, plain words in English, Hindi and Tamil, all from `src/i18n.py`. No emojis.
-- Amounts the way a kitchen says them: "half a bunch", "1¼ L". "About" when it is worked out, not counted.
+- Amounts the way a kitchen says them: "½ loaf", "1¼ L", "less than 1 bunch". "About" when it is worked out, not counted.
 - Say what a button does ("Save", "Read the bill"), and what happened after it.
 
 ## 9. The Streamlit app

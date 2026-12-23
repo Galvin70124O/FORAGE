@@ -8,7 +8,7 @@ interface Props<T> {
   resource: Resource<T>;
   /** The final layout in flat bars; defaults to three bars. */
   skeleton?: ReactNode;
-  /** Another part of the page already says the kitchen is waking up: this one keeps its bars. */
+  /** Another part of the page has said the kitchen is waking up, or has loaded: this one keeps its bars. */
   quiet?: boolean;
   children: (data: T) => ReactNode;
 }

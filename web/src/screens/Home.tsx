@@ -36,12 +36,12 @@ export function Home() {
   const list = useResource<List>(`/api/shopping?today=${day}&lang=${lang}`);
   const parts: Resource<unknown>[] = [shelf, figures, list];
   const started = parts.some((part) => part.status.state === "ok");
-  // Until something has loaded, one message for the whole page and not the same one three times.
+  // Until something has loaded, one message for the whole page. After that the server is awake, so slow parts keep their bars.
   const waiting: Resource<unknown> = { ...(parts.find((part) => part.status.state === "signed_out") ?? shelf), retry: () => parts.forEach((part) => part.retry()) };
   const coming = waiting.status.state === "loading" || waiting.status.state === "waking";
   const side = started
     ? (
-      <Async resource={list} skeleton={<Skeleton rows={6} />} quiet={[shelf, figures].some((part) => part.status.state === "waking")}>
+      <Async resource={list} skeleton={<Skeleton rows={6} />} quiet>
         {(data) => <ShopList data={data} day={day} />}
       </Async>
     )
@@ -81,10 +81,10 @@ function Kitchen({ shelf, figures, list }: { shelf: Resource<Shelf>; figures: Re
         </section>
       )}
       <div className="home__top">
-        <Async resource={shelf} skeleton={<ShelfSkeleton />}>
+        <Async resource={shelf} skeleton={<ShelfSkeleton />} quiet>
           {() => (foods.length === 0 ? <UsedUp /> : <Today foods={today} count={dueToday} next={next} />)}
         </Async>
-        <Async resource={figures} skeleton={<Skeleton rows={2} />} quiet={shelf.status.state === "waking"}>{(data) => <Month figures={data} />}</Async>
+        <Async resource={figures} skeleton={<Skeleton rows={2} />} quiet>{(data) => <Month figures={data} />}</Async>
       </div>
       {numbers !== null && numbers.check_due_days !== null && (
         <div className="due">

@@ -244,7 +244,7 @@ describe("requests and states", () => {
     expect(screen.getAllByText("Waking up the kitchen…")).toHaveLength(1);
   });
 
-  it("still says it once on a laptop when the shelf is in and both other parts are slow", async () => {
+  it("does not say it once any part has loaded: the server is awake, the rest is only slow", async () => {
     vi.useFakeTimers();
     setMedia(true);
     const never = () => new Promise<Response>(() => {});
@@ -252,6 +252,7 @@ describe("requests and states", () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(10); });
     await act(async () => { await vi.advanceTimersByTimeAsync(3500); });
     expect(screen.getByRole("region", { name: "Use today: Spinach" })).toBeInTheDocument();
-    expect(screen.getAllByText("Waking up the kitchen…")).toHaveLength(1);
+    expect(screen.queryByText("Waking up the kitchen…")).toBeNull();
+    expect(document.querySelectorAll(".skeleton")).toHaveLength(2); // the money wasted and the shopping list
   });
 });
