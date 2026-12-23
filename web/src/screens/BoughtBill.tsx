@@ -7,6 +7,8 @@ import { useEffect, useRef, useState } from "react";
 import { call, unclear } from "../api/outcome";
 import { failureText, useWrite } from "../api/useWrite";
 import type { components } from "../api/schema";
+import { Choice } from "../components/Choice";
+import { Picture } from "../food/Picture";
 import { isoDate } from "../format";
 import { t, type Key } from "../i18n";
 import { useSession } from "../session";
@@ -15,7 +17,7 @@ import { UNITS } from "./BoughtForm";
 
 type Reading = components["schemas"]["BillReading"];
 type Rows = components["schemas"]["BillRows"];
-interface Row { food: string; quantity: string; unit: string; price: string; keep: boolean }
+interface Row { food: string; category?: string | null; quantity: string; unit: string; price: string; keep: boolean }
 /** "saving" while rows are sent; "kept" for good once one is, or may be, saved: a new reading would forget which. */
 type Lock = "none" | "saving" | "kept";
 type Failure = Exclude<Awaited<ReturnType<typeof call>>, { kind: "ok" }>;
@@ -30,7 +32,7 @@ const REFUSALS: Record<string, Key> = {
 
 const why = (outcome: Failure) => (outcome.kind === "error" && REFUSALS[outcome.code] ? t(REFUSALS[outcome.code]) : failureText(outcome));
 const editable = (rows: Rows["rows"]): Row[] => rows.map((row) => ({
-  food: row.food, quantity: String(row.quantity), unit: UNITS.includes(row.unit) ? row.unit : "unit",
+  food: row.food, category: row.category, quantity: String(row.quantity), unit: UNITS.includes(row.unit) ? row.unit : "unit",
   price: row.total_price > 0 ? String(row.total_price) : "", keep: true,
 }));
 const valid = (row: Row) => {
@@ -52,6 +54,8 @@ export function BillReader({ onDone, onClose }: { onDone: (message: string) => v
   const closed = working || lock !== "none";
   const alert = useRef<HTMLParagraphElement>(null);
   const status = useRef<HTMLDivElement>(null);
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { title.current?.focus({ preventScroll: true }); }, []); // the button that opened this is gone
   useEffect(() => {
     if (!photo) return undefined;
     return () => URL.revokeObjectURL(photo.url);
@@ -106,13 +110,15 @@ export function BillReader({ onDone, onClose }: { onDone: (message: string) => v
 
   return (
     <section className="stack bill" aria-labelledby="bill-title">
-      <div className="form__head">
-        <h2 id="bill-title">{t("bill_area")}</h2>
-        <button className="button button--tertiary" type="button" disabled={lock === "saving"} onClick={onClose}>{t("cancel")}</button>
-      </div>
-      <div className="pills" role="group" aria-label={t("bill_area")}>
-        <button className="choice" type="button" aria-pressed={mode === "photo"} onClick={() => pick("photo")}>{t("scan_bill")}</button>
-        <button className="choice" type="button" aria-pressed={mode === "text"} onClick={() => pick("text")}>{t("paste_text")}</button>
+      <div className="bill__head">
+        <div className="page__title">
+          <h2 className="check__food" id="bill-title" tabIndex={-1} ref={title}>{t("bill_area")}</h2>
+          <button className="button button--tertiary" type="button" disabled={lock === "saving"} onClick={onClose}>{t("cancel")}</button>
+        </div>
+        <div className="choices" role="group" aria-label={t("bill_area")}>
+          <Choice pressed={mode === "photo"} onClick={() => pick("photo")}>{t("scan_bill")}</Choice>
+          <Choice pressed={mode === "text"} onClick={() => pick("text")}>{t("paste_text")}</Choice>
+        </div>
       </div>
       {mode === "photo" ? (
         <fieldset className="form bill__source" disabled={closed}>
@@ -226,7 +232,8 @@ function Review({ reading, text, working, onLock, onDone }: ReviewProps) {
                     <input type="checkbox" checked={row.keep} onChange={(event) => edit(i, { keep: event.target.checked })} />
                     {t("save_this_row")}
                   </label>
-                  <label className="field">{t("food_label")}
+                  <Picture food={row.food} category={row.category} />
+                  <label className="field bill__name">{t("food_label")}
                     <input value={row.food} maxLength={120} autoCapitalize="words" onChange={(event) => edit(i, { food: event.target.value })} />
                   </label>
                   <div className="fields">
@@ -252,7 +259,7 @@ function Review({ reading, text, working, onLock, onDone }: ReviewProps) {
       )}
       {problem && <p className="error" role="alert">{problem}</p>}
       {rows.length > 0 && (
-        <button className="button button--primary" type="button" disabled={saving || working || waiting.length === 0} onClick={() => void save()}>
+        <button className="button button--primary button--wide" type="button" disabled={saving || working || waiting.length === 0} onClick={() => void save()}>
           {t("save_n", { n: waiting.length })}
         </button>
       )}

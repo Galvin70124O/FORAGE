@@ -15,7 +15,7 @@ const SCREENS: Record<string, ComponentType> = {
   "/": Home, "/bought": Bought, "/pantry": Pantry, "/shopping": Shopping, "/data": MyData, "/account": Account,
 };
 
-const TWO_COLUMNS = ["/", "/pantry", "/shopping"]; // these lay out both sides of a laptop themselves (Columns)
+const TWO_COLUMNS = ["/", "/bought", "/pantry", "/shopping"]; // these lay out both sides of a laptop themselves (Columns)
 
 function Screens() {
   const route = useRoute();

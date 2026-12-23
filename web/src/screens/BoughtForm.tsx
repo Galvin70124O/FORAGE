@@ -1,15 +1,17 @@
 // How much of one food, what it cost, and Save (BUILD_PLAN 2.6). The API (GET /api/bought/food) says the food's unit,
 // everyday amounts and last price; a food it has not seen asks for its type and shelf life, as the Streamlit page does.
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useWrite, failureText } from "../api/useWrite";
 import { useResource } from "../api/resource";
 import type { components } from "../api/schema";
 import { Async } from "../components/Async";
 import { Skeleton } from "../components/Blocks";
+import { Choice } from "../components/Choice";
+import { Picture } from "../food/Picture";
 import { categoryLabel, indian, isoDate } from "../format";
 import { t, useLang } from "../i18n";
 
-type Choice = components["schemas"]["FoodChoice"];
+type FoodChoice =components["schemas"]["FoodChoice"];
 
 export const UNITS = ["kg", "g", "L", "ml", "piece", "dozen", "loaf", "pack", "bunch", "unit"];
 export const CATEGORIES = ["Dairy", "Vegetables", "Fruits", "Grains", "Pulses", "Bakery", "Protein", "Snacks", "Essentials", "Other"];
@@ -22,7 +24,7 @@ interface Props { food: string; onDone: (message: string) => void; onChange: () 
 
 export function FoodForm({ food, onDone, onChange }: Props) {
   const lang = useLang();
-  const choice = useResource<Choice>(`/api/bought/food?name=${encodeURIComponent(food)}&lang=${lang}`);
+  const choice = useResource<FoodChoice>(`/api/bought/food?name=${encodeURIComponent(food)}&lang=${lang}`);
   return (
     <Async resource={choice} skeleton={<Skeleton rows={5} />}>
       {(data) => <Fields choice={data} onDone={onDone} onChange={onChange} />}
@@ -30,7 +32,7 @@ export function FoodForm({ food, onDone, onChange }: Props) {
   );
 }
 
-function Fields({ choice, onDone, onChange }: { choice: Choice; onDone: Props["onDone"]; onChange: () => void }) {
+function Fields({ choice, onDone, onChange }: { choice: FoodChoice; onDone: Props["onDone"]; onChange: () => void }) {
   const presets = choice.presets;
   const [picked, setPicked] = useState(choice.default_value ?? presets[Math.min(1, presets.length - 1)]?.value ?? 0);
   const [other, setOther] = useState("");
@@ -41,6 +43,8 @@ function Fields({ choice, onDone, onChange }: { choice: Choice; onDone: Props["o
   const [shelf, setShelf] = useState(String(choice.shelf_life_days));
   const [problem, setProblem] = useState<string | null>(null);
   const { pending, send } = useWrite();
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { heading.current?.focus({ preventScroll: true }); }, []); // the tile that was tapped may be gone
   const tomorrow = useRef(isoDate(new Date(Date.now() + ONE_DAY_MS))).current;
 
   async function save(event: FormEvent) {
@@ -61,16 +65,22 @@ function Fields({ choice, onDone, onChange }: { choice: Choice; onDone: Props["o
 
   return (
     <form className="form" onSubmit={save} noValidate>
-      <div className="form__head">
-        <h2>{choice.food}</h2>
-        <button className="button button--tertiary" type="button" onClick={onChange}>{t("change_food")}</button>
+      <div className="subject">
+        <Picture food={choice.food} category={choice.known ? choice.category : category} />
+        <div className="subject__words">
+          <h2 className="check__food" tabIndex={-1} ref={heading}>{choice.food}</h2>
+          <button className="button button--tertiary" type="button" onClick={onChange}>{t("change_food")}</button>
+        </div>
       </div>
-      <fieldset className="pills">
-        <legend>{t("how_much")}</legend>
-        {presets.map(({ label, value }) => (
-          <button key={label} className="choice" type="button" aria-pressed={other.trim() === "" && picked === value}
-                  onClick={() => { setPicked(value); setOther(""); setProblem(null); }}>{label}</button>
-        ))}
+      <span className="plank" />
+      <fieldset>
+        <legend className="legend">{t("how_much")}</legend>
+        <div className="choices">
+          {presets.map(({ label, value }) => (
+            <Choice key={label} pressed={other.trim() === "" && picked === value}
+                    onClick={() => { setPicked(value); setOther(""); setProblem(null); }}>{label}</Choice>
+          ))}
+        </div>
       </fieldset>
       <details className="more" open={other !== ""}>
         <summary>{t("other_amount")}</summary>
@@ -115,7 +125,7 @@ function Fields({ choice, onDone, onChange }: { choice: Choice; onDone: Props["o
         </div>
       )}
       {problem && <p className="error" role="alert">{problem}</p>}
-      <button className="button button--primary" type="submit" disabled={pending}>{t("save")}</button>
+      <button className="button button--primary button--wide" type="submit" disabled={pending}>{t("save")}</button>
     </form>
   );
 }
