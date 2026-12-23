@@ -92,6 +92,19 @@ for (const width of [1440, 1920]) test(`on a laptop each food is one line across
   expect(hole).toBeLessThanOrEqual(40);
 });
 
+test("a name of three lines keeps clear of the lines between the foods", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 800 });
+  const foods = ["Organic cold-pressed coconut oil from a small family farm", "Rice"].map((name) => stock(name, "Oil", "kg", 1, "1 kg", 2, "2 kg", 9));
+  await fakeApi(page, { ...ME, ...replies({ "GET /api/home/all": { ...HOME_ALL, pantry: { empty: false, foods } } }) });
+  await page.goto("/");
+  const room = await page.locator(".foods .item:has(.item__name)").first().evaluate((el) => {
+    const row = el.getBoundingClientRect(), name = el.querySelector(".item__name")!.getBoundingClientRect();
+    return { lines: Math.round(name.height / 24), above: name.top - row.top, below: row.bottom - name.bottom };
+  });
+  expect(room.lines).toBe(3);
+  expect(Math.min(room.above, room.below)).toBeGreaterThanOrEqual(7);
+});
+
 test("a quiet day on a laptop is one block: the heading, then the two figures and the reminder in one line under it", async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
   const foods = [stock("Rice", "Grains", "kg", 3, "3 kg", 5, "5 kg", null)];
