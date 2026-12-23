@@ -1,5 +1,6 @@
 // Foods sorted by type, for Pantry and for what Shopping says to skip. A type with two foods or more starts its own shelf;
-// types with a single food share the last one, each under its own label. On a laptop two short types stand side by side.
+// types with a single food share the last one, each under its own label. On a laptop two short types stand side by side,
+// and so does a type with a single food when it is the only one.
 import type { CSSProperties, ReactNode } from "react";
 import { categoryLabel } from "../format";
 import { useWide } from "../shell/useWide";
@@ -31,8 +32,9 @@ export function Shelves<T extends Sortable>({ foods, heading: Heading = "h2", it
     byName.set(name, [...(byName.get(name) ?? []), food]);
   }
   const types = [...byName].map(([name, its]) => ({ name, foods: its })).sort((a, b) => a.name.localeCompare(b.name));
-  const own = types.filter((type) => type.foods.length > 1);
-  const alone = types.filter((type) => type.foods.length === 1);
+  const single = types.filter((type) => type.foods.length === 1);
+  const alone = wide && single.length === 1 ? [] : single; // one food alone on the shared shelf would leave a laptop's row empty
+  const own = types.filter((type) => !alone.includes(type));
 
   const shelf = ({ name, foods: its }: Type<T>, columns?: number) => {
     const id = `type-${own.findIndex((type) => type.name === name)}`;

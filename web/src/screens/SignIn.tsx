@@ -28,11 +28,13 @@ export function SignIn() {
       </div>
       <section className="welcome__shelf" aria-labelledby="sample">
         <p className="sample" id="sample">{t("sample_shelf")}</p>
-        <ul className="shelf">
-          {SAMPLE.map(({ food, share, amount, daysLeft }) => (
-            <ShelfItem key={food} food={food} share={share} amount={amount}><When daysLeft={daysLeft} /></ShelfItem>
-          ))}
-        </ul>
+        <div className="foods">
+          <ul className="shelf">
+            {SAMPLE.map(({ food, share, amount, daysLeft }) => (
+              <ShelfItem key={food} food={food} share={share} amount={amount}><When daysLeft={daysLeft} /></ShelfItem>
+            ))}
+          </ul>
+        </div>
       </section>
     </main>
   );

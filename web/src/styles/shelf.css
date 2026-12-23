@@ -69,8 +69,8 @@
    column, so a food without a level or a date leaves a gap and never moves the others. */
 @container foods (min-width: 600px) {
   .foods .shelf { display: block; margin-inline: 0; padding: 0; overflow: visible; }
-  .foods li.item { display: block; }
-  .foods :is(.item__go, span.item) {
+  .foods .item:has(> .item__go) { display: block; } /* the line is the link inside it, or the food itself where there is none */
+  .foods :is(.item__go, .item:not(:has(> .item__go))) {
     position: relative; display: grid; grid-template: minmax(68px, auto) / 52px minmax(8em, .8fr) minmax(0, .6fr) minmax(0, 1.2fr) var(--when);
     align-items: center; column-gap: 20px; text-align: left;
   }

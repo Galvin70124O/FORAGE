@@ -75,9 +75,9 @@ describe("the list", () => {
     render(<App />);
     const types = () => screen.queryAllByRole("heading", { level: 3 }).map((heading) => heading.textContent);
     expect(await screen.findByRole("heading", { name: "Skip this week" })).toBeInTheDocument();
-    expect(types()).toEqual(["Dairy", "Vegetables"]);
+    expect(types()).toEqual(["Dairy", "Grains", "Vegetables"]); // the only lone food stands beside Dairy
     expect(document.querySelectorAll(".pair")).toHaveLength(1);
-    expect(screen.getByRole("link", { name: /Grains\s*Rice/ })).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "Grains" })).getByRole("link", { name: /Rice/ })).toBeInTheDocument();
     act(() => setMedia(false));
     expect(types()).toEqual([]);
     expect(within(screen.getByRole("list", { name: "Skip this week" })).getAllByRole("listitem")).toHaveLength(5);

@@ -52,11 +52,9 @@
 .sharetext { margin: 0; padding: 14px 16px; border-radius: var(--radius-control); background: var(--wash); font: 400 var(--size-text)/1.45 var(--text); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
 
 /* ---- I bought: tiles, scanning a bill, the form ------------------------------------------------------------------ */
-.scan { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 14px; width: 100%; padding: 12px 16px 0; border-radius: var(--radius-panel); background: var(--green); color: var(--on-green); text-align: left; overflow: hidden; transition: transform 140ms var(--ease); }
-.scan .pic { align-self: end; }
-.scan__text { padding-bottom: 12px; line-height: 1.3; }
+.scan { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 14px; width: 100%; padding: 12px 16px; border-radius: var(--radius-panel); background: var(--green); color: var(--on-green); text-align: left; overflow: hidden; transition: transform 140ms var(--ease); }
+.scan__text { line-height: 1.3; }
 .scan b { display: block; font-size: var(--size-large); font-weight: 600; line-height: 1.25; }
-.scan > svg { margin-bottom: 12px; }
 .quick { display: grid; gap: 12px; }
 .quick .button { justify-content: flex-start; min-height: 52px; text-align: left; }
 .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
@@ -127,27 +125,27 @@
 
 /* ================= laptop: the shelf on the left, the list (or the food in hand) on the right ===================== */
 @media (min-width: 900px) {
-  .shell--wide { --gutter: 40px; --spare: max(0px, (100vw - var(--frame)) / 2); display: flex; flex-direction: column; } /* what a wider screen leaves on each side */
+  .shell--wide, .welcome { --gutter: 40px; --spare: max(0px, (100vw - var(--frame)) / 2); } /* what a wider screen leaves on each side */
+  .shell--wide { display: flex; flex-direction: column; }
   .nav { display: flex; align-items: center; gap: 32px; height: var(--nav); padding: 0 calc(var(--gutter) + var(--spare)); }
   .nav__items { display: flex; flex: 1; gap: 24px; min-width: 0; }
   .nav .nav__item { padding: 8px 0; box-shadow: inset 0 -2px 0 var(--line, transparent); line-height: 1.25; white-space: nowrap; }
   .nav__person { min-width: 0; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: var(--size-small); }
-  .welcome { --gutter: 40px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(416px, 520px); padding: 0; }
-  .welcome__words { order: 2; align-content: center; padding: 40px 56px; background: var(--wash); }
+  .welcome { display: grid; grid-template-columns: minmax(0, 1fr) calc(clamp(416px, 36vw, 520px) + var(--spare)); padding: 0 0 0 var(--spare); }
+  .welcome__words { order: 2; align-content: center; padding: 40px calc(56px + var(--spare)) 40px 56px; background: var(--wash); }
   .welcome__shelf { align-self: center; padding: 40px var(--gutter) 20px; overflow-x: clip; }
-  .welcome .shelf { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); margin-inline: calc(-1 * var(--gutter)); padding: 0; }
   .shell--wide .shell__main { flex: 1; display: grid; padding: 0; }
-  .shell--wide .page { width: 100%; max-width: 1040px; margin: 0 auto; padding: 20px 40px 56px; }
+  .shell--wide .page { width: 100%; max-width: var(--frame); margin: 0 auto; padding: 12px var(--gutter) 56px; }
+  .shell--wide .page__title { justify-content: flex-start; gap: 0 24px; }
+  .shell--wide .page .state { max-width: 720px; }
   .cols { --side: 432px; display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--side) + var(--spare)); padding-left: var(--spare); } /* the side's ground runs on to the window's edge */
-  .cols--list { --side: clamp(416px, 40vw, 560px); }
-  .shell--wide .cols > .page { max-width: none; padding-top: 12px; }
+  .shell--wide .cols > .page { max-width: none; }
   .shell--wide .side { --gutter: 28px; --ground: var(--wash); --field: var(--bg); padding: 0; background: var(--wash); }
   .side .choice, .side .state, .side .sharetext, .side .card { background: var(--bg); }
   .side .choice[aria-pressed="true"] { background: var(--wash-strong); }
   .side__in { position: sticky; top: 0; max-height: calc(100dvh - var(--nav)); padding: 26px calc(40px + var(--spare)) 32px var(--gutter); overflow: hidden auto; } /* the food in hand stays in view while the shelf scrolls */
   .side .shelf-head { padding-top: 0; }
-  .side .shop__row { min-height: 52px; }
-  .cols--list .shop__row { min-height: 60px; }
+  .side .shop__row { min-height: 52px; box-shadow: 0 1px 0 var(--plank); }
   .side .send { bottom: -32px; padding-bottom: 32px; } /* over the panel's own bottom padding, always in view */
   .subject .pic { width: 80px; }
   .quick { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
@@ -157,7 +155,8 @@
   .tile .pic { width: 56px; }
   .bill__rows { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
   .bill .button--wide, .bill__head { max-width: 460px; }
-  .account { grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); align-items: start; }
+  .account { grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 480px)); align-items: start; }
+  .recent { grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px 48px; } /* a price stays near its food */
   .files { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .datarows { grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); column-gap: 48px; align-items: start; }
   .undo { bottom: 24px; }

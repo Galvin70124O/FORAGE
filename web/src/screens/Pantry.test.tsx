@@ -191,7 +191,7 @@ describe("on a laptop", () => {
   it("lets two short types share a row, each under its own name, and gives a phone one per row", async () => {
     setMedia(true);
     const some = (n: number, category: string) => Array.from({ length: n }, (_, i) => food({ food: `${category} ${i + 1}`, category }));
-    open({}, { empty: false, foods: [...some(4, "Dairy"), ...some(2, "Fruits"), ...some(3, "Grains"), ...some(7, "Vegetables"), ...some(1, "Snacks")] });
+    open({}, { empty: false, foods: [...some(4, "Dairy"), ...some(2, "Fruits"), ...some(3, "Grains"), ...some(7, "Vegetables"), ...some(1, "Snacks"), ...some(1, "Spices")] }); // two lone foods share the last shelf
     await screen.findByRole("region", { name: "Dairy" });
     const rows = () => [...document.querySelectorAll(".pair")].map((row) => within(row as HTMLElement).getAllByRole("region").map((one) => one.querySelector("h2")?.textContent));
     expect(rows()).toEqual([["Dairy", "Fruits"]]); // four and two fill a row; three and seven do not fit in one
@@ -199,6 +199,18 @@ describe("on a laptop", () => {
     act(() => setMedia(false));
     expect(rows()).toEqual([]);
     expect(screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual(["Dairy", "Fruits", "Grains", "Vegetables"]);
+  });
+
+  it("lets the only lone food stand beside a short type on a laptop, under its own name, and on the shared shelf on a phone", async () => {
+    setMedia(true);
+    const one = (name: string, category: string) => food({ food: name, category });
+    open({}, { empty: false, foods: [one("Spinach", "Vegetables"), one("Onion", "Vegetables"), one("Bread", "Bakery")] });
+    const bakery = await screen.findByRole("region", { name: "Bakery" });
+    expect(bakery.closest(".pair")).toContainElement(screen.getByRole("region", { name: "Vegetables" }));
+    expect(document.querySelector(".shelf--mixed")).toBeNull();
+    act(() => setMedia(false));
+    expect(screen.queryByRole("region", { name: "Bakery" })).toBeNull();
+    expect(screen.getByRole("button", { name: /Bakery\s*Bread/ })).toBeInTheDocument();
   });
 
   it("keeps a half-filled check, and the place in the queue, when a tablet is turned", async () => {

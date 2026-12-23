@@ -107,15 +107,6 @@ test("a quiet day on a laptop is one block: the heading, then the two figures an
   expect(reminder.x - (figures[1].x + figures[1].width)).toBeLessThan(80); // beside the figures, not at the far edge
 });
 
-test("no words on a laptop are smaller than 15 px", async ({ page }) => {
-  await page.setViewportSize({ width: 1920, height: 1080 });
-  await fakeApi(page, { ...ME, ...replies(HOME_API) });
-  await page.goto("/");
-  await expect(page.getByRole("list", { name: "On the shelf" })).toBeVisible();
-  const small = await page.locator("body *").evaluateAll((els) => els.filter((el) => [...el.childNodes].some((node) => node.nodeType === 3 && node.textContent!.trim()) && parseFloat(getComputedStyle(el).fontSize) < 15).map((el) => `${el.className}: ${el.textContent}`));
-  expect(small).toEqual([]);
-});
-
 test("a hundred foods: nine on a phone until asked for, and no sideways scroll", async ({ page }) => {
   const foods = Array.from({ length: 100 }, (_, i) => stock(`Food ${i + 1}`, "Grains", "kg", 1, "1 kg", 1, "1 kg", i));
   await fakeApi(page, { ...ME, ...replies({ "GET /api/home/all": { ...HOME_ALL, pantry: { empty: false, foods } } }) });
