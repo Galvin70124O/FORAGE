@@ -40,7 +40,7 @@ test("deep links load the app, signed in and signed out", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Pantry" })).toHaveAttribute("aria-current", "page");
 });
 
-test("the tab bar and the rail do not move while a screen changes", async ({ page }) => {
+test("the tab bar does not move while a screen changes", async ({ page }) => {
   await fakeApi(page, { "GET /api/me": jsonReply(ANA) });
   await page.goto("/");
   const bar = page.getByRole("navigation", { name: "Main" });

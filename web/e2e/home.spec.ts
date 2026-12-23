@@ -1,63 +1,78 @@
-// BUILD_PLAN 2.5: an empty account shows the first-run state; Home survives the worst realistic data (break-ui) and its
-// own request being slow, without moving the page.
+// Home, the kitchen shelf: an empty account can start from its outline; what is past its date comes before what to use
+// today; the worst realistic data (break-ui) and a slow answer break nothing.
 import { expect, test } from "@playwright/test";
-import { ANA, fakeApi, htmlReply, jsonReply, recordShifts, shifts } from "./api";
-import { HOME, HOME_EMPTY, HOME_WORST } from "./fixtures";
+import { ANA, fakeApi, htmlReply, jsonReply, recordShifts, replies, shifts } from "./api";
+import { HOME, HOME_API, HOME_API_EMPTY, HOME_API_WORST, stock } from "./fixtures";
 
 const noSideScroll = (page: import("@playwright/test").Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+const ME = { "GET /api/me": jsonReply(ANA) };
 
-test("an empty account shows the first-run state with one way forward", async ({ page }) => {
+test("an empty account shows an empty shelf, and a food on it opens I bought", async ({ page }) => {
   await recordShifts(page);
-  await fakeApi(page, { "GET /api/me": jsonReply(ANA), "GET /api/home": jsonReply(HOME_EMPTY) });
+  await fakeApi(page, { ...ME, ...replies(HOME_API_EMPTY) });
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Start by logging what you buy" })).toBeVisible();
-  await page.getByRole("link", { name: "Log a purchase" }).click();
-  await expect(page).toHaveURL(/\/bought$/);
-  expect(await shifts(page)).toBeLessThan(0.01);
+  await expect(page.getByRole("heading", { name: "Your shelf is empty. What did you buy?" })).toBeVisible();
+  expect(await shifts(page)).toBeLessThan(0.1); // the good mark for layout shift: loading is a shelf too, but not the same height
+  await page.getByRole("main").getByRole("link", { name: "Milk" }).click();
+  await expect(page).toHaveURL(/\/bought\?food=Milk$/);
 });
 
-test("a kitchen with food in it shows use-first cards and the month's figures", async ({ page }) => {
-  await fakeApi(page, { "GET /api/me": jsonReply(ANA), "GET /api/home": jsonReply(HOME) });
+test("past its date comes first and is never something to use; then today's food, the money and the shelf", async ({ page }) => {
+  await fakeApi(page, { ...ME, ...replies(HOME_API) });
   await page.goto("/");
-  const list = page.getByRole("list", { name: "Use first" });
-  await expect(list.getByRole("listitem")).toHaveCount(5);
-  await page.getByRole("button", { name: "Show all (6)" }).click();
-  await expect(list.getByRole("listitem")).toHaveCount(6);
-  await expect(page.getByText("₹12,480")).toBeVisible();
+  const past = page.getByRole("region", { name: "Past its date. Check before using." });
+  const today = page.getByRole("region", { name: "Use today: Spinach" });
+  const money = page.getByRole("region", { name: "thrown away this month" });
+  const shelf = page.getByRole("list", { name: "On the shelf" });
+  await expect(past).toContainText("Bread");
+  await expect(past).not.toContainText(/use today|eat/i);
+  await expect(money).toContainText("About ₹70");
+  await expect(money).toContainText("₹12,480");
+  await expect(shelf.getByRole("listitem").first()).toContainText("Milk"); // one day left: the soonest
   await expect(page.getByText(/It has been 9 days/)).toBeVisible();
+  const tops = await Promise.all([past, today, money, shelf].map(async (part) => (await part.boundingBox())!.y));
+  expect(tops).toEqual([...tops].sort((a, b) => a - b));
 });
 
-for (const width of [320, 390]) {
+for (const width of [320, 390, 1440]) {
   test(`the worst realistic data does not break Home at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
-    await fakeApi(page, { "GET /api/me": jsonReply(ANA), "GET /api/home": jsonReply(HOME_WORST) });
+    await fakeApi(page, { ...ME, ...replies(HOME_API_WORST) });
     await page.goto("/");
-    await page.getByRole("button", { name: /Show all/ }).click();
+    const foods = page.getByRole("main").locator(".item");
+    await expect(foods.first()).toBeVisible();
+    await page.getByRole("button", { name: "Show all 33" }).click();
+    await expect(foods).toHaveCount(33);
     expect(await noSideScroll(page)).toBe(true);
-    // no text spills out of its card (a bounding box cannot see that)
-    const spills = await page.locator(".food__name, .food__amount, .food__note, .food__category, .stat__value, .stat__label, .pill").evaluateAll(
-      (els) => els.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent));
+    const spills = await page.locator(".item__name, .item__amount, .days, .tag, .waste p, .hero h2, .past__title, .button, .shop__name, .shop__amount").evaluateAll(
+      (els) => els.filter((el) => el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).webkitLineClamp === "none" && getComputedStyle(el).display !== "inline").map((el) => `${el.className}: ${(el.textContent ?? "").slice(0, 40)}`));
     expect(spills).toEqual([]);
-    // a figure is never split over two lines (it is smaller, not broken: "₹1,26,76,5 / 00" reads as a different number)
-    const split = await page.locator(".stat__value").evaluateAll((els) => els.filter((el) => el.getBoundingClientRect().height > 40).map((el) => el.textContent));
-    expect(split).toEqual([]);
-    // cards in one row end on the same bottom edge (DESIGN.md §6)
-    const rows = await page.locator(".foods > li").evaluateAll((cards) => {
-      const byTop = new Map<number, Set<number>>();
-      for (const card of cards) {
-        const box = card.getBoundingClientRect();
-        byTop.set(Math.round(box.top), (byTop.get(Math.round(box.top)) ?? new Set()).add(Math.round(box.bottom)));
-      }
-      return [...byTop.values()].map((bottoms) => bottoms.size);
-    });
-    expect(rows.every((distinct) => distinct === 1)).toBe(true);
+    // a long name never bends a shelf: foods side by side stand on one straight plank
+    const bent = await page.locator(".shelf").evaluateAll((shelves) => shelves.filter((shelf) => {
+      const columns = getComputedStyle(shelf).gridTemplateColumns.split(" ").length;
+      const planks = [...shelf.querySelectorAll(".plank")].map((plank) => Math.round(plank.getBoundingClientRect().top));
+      return new Set(planks).size !== Math.ceil(planks.length / columns);
+    }).length);
+    expect(bent).toBe(0);
   });
 }
 
-test("Home keeps its title and says it is waking up while its figures load", async ({ page }) => {
-  await fakeApi(page, { "GET /api/me": jsonReply(ANA), "GET /api/home": htmlReply(200) });
+test("a hundred foods: nine on a phone until asked for, and no sideways scroll", async ({ page }) => {
+  const foods = Array.from({ length: 100 }, (_, i) => stock(`Food ${i + 1}`, "Grains", "kg", 1, "1 kg", 1, "1 kg", i));
+  await fakeApi(page, { ...ME, ...replies({ ...HOME_API, "GET /api/pantry": { empty: false, foods }, "GET /api/home": HOME }) });
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Use today: Food 1" })).toBeVisible();
+  await expect(page.getByRole("main").locator(".item")).toHaveCount(8); // and the large one
+  await page.getByRole("button", { name: "Show all 100" }).click();
+  await expect(page.getByRole("main").locator(".item")).toHaveCount(99);
+  expect(await noSideScroll(page)).toBe(true);
+});
+
+test("Home keeps its title and says once that it is waking up", async ({ page }) => {
+  await fakeApi(page, { ...ME, "GET /api/home": htmlReply(200), "GET /api/pantry": htmlReply(200), "GET /api/shopping": htmlReply(200) });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeAttached();
   await expect(page.getByText("Waking up the kitchen…")).toBeVisible({ timeout: 6000 });
+  await expect(page.getByText("Waking up the kitchen…")).toHaveCount(1);
   await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
 });

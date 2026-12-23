@@ -54,6 +54,7 @@
 .hero .shelf { margin-top: 16px; }
 .hero .item__pic .pic { width: 100px; max-width: 90%; }
 .waste { display: flex; align-items: center; gap: 14px; padding-top: 16px; }
+.waste > div { min-width: 0; overflow-wrap: anywhere; }
 .waste__pic { flex: none; width: 54px; }
 .waste__sum { font: 700 28px/1.05 var(--heading); }
 .due { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; margin-top: 16px; padding: 8px 16px; border-radius: var(--radius-control); background: var(--wash); }

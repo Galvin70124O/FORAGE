@@ -34,7 +34,7 @@ test("the five tab labels stay on one line each at 320 px, every tab at least 44
     const box = (await item.boundingBox())!;
     expect(box.width).toBeGreaterThanOrEqual(44);
     expect(box.height).toBeGreaterThanOrEqual(44);
-    expect(await item.locator("span").evaluate((el) => el.getBoundingClientRect().height)).toBeLessThanOrEqual(16);
+    expect(await item.locator("span").last().evaluate((el) => el.getBoundingClientRect().height)).toBeLessThanOrEqual(16);
   }
 });
 

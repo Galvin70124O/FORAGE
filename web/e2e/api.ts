@@ -6,6 +6,9 @@ export const jsonReply = (body: unknown, status = 200): Handler => (route) =>
   route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
 export const htmlReply = (status = 200): Handler => (route) =>
   route.fulfill({ status, contentType: "text/html", body: "<html><body>Service waking up</body></html>" });
+/** Several answers at once: `{ "GET /api/home": HOME }` as handlers. */
+export const replies = (answers: Record<string, unknown>): Record<string, Handler> =>
+  Object.fromEntries(Object.entries(answers).map(([key, body]) => [key, jsonReply(body)]));
 export const down: Handler = (route) => route.abort("connectionrefused");
 
 export const ANA = { email: "ana@example.invalid", name: "Ana" };

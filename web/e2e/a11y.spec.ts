@@ -1,9 +1,9 @@
 // BUILD_PLAN 5.3: axe on every screen and state, light and dark, phone and desktop. A violation of any impact fails.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { ANA, fakeApi, jsonReply, type Handler } from "./api";
+import { ANA, fakeApi, jsonReply, replies, type Handler } from "./api";
 import { apiFor, DATA_SCREENS, STATES } from "./states";
-import { BOUGHT, DATA_CHECKS, DATA_PURCHASES, DATA_WORST, HOME, HOME_EMPTY, HOME_WORST, MILK_CHOICE, PANTRY_WORST, SHOP_WORST, BOUGHT_WORST } from "./fixtures";
+import { BOUGHT, DATA_CHECKS, DATA_PURCHASES, DATA_WORST, HOME_API, HOME_API_EMPTY, HOME_API_WORST, MILK_CHOICE, PANTRY_WORST, SHOP_WORST, BOUGHT_WORST } from "./fixtures";
 
 const BILL_ROWS = { skipped: ["THANK YOU, VISIT AGAIN"], rows: [{ food: "Milk", quantity: 2, unit: "L", total_price: 120 }, { food: "Eggs", quantity: 12, unit: "piece", total_price: 84 }] };
 const SIGNED_IN = { "GET /api/me": jsonReply(ANA) };
@@ -14,20 +14,20 @@ interface Scene { name: string; url: string; api: Record<string, Handler>; befor
 const SCENES: Scene[] = [
   { name: "sign in", url: "/", api: SIGNED_OUT },
   { name: "not allowed", url: "/?signin=not_allowed", api: SIGNED_OUT },
-  { name: "home first run", url: "/", api: { ...SIGNED_IN, "GET /api/home": jsonReply(HOME_EMPTY) } },
-  { name: "home worst case", url: "/", api: { ...SIGNED_IN, "GET /api/home": jsonReply(HOME_WORST) } },
+  { name: "home first run", url: "/", api: { ...SIGNED_IN, ...replies(HOME_API_EMPTY) } },
+  { name: "home worst case", url: "/", api: { ...SIGNED_IN, ...replies(HOME_API_WORST) } },
   { name: "bought worst case", url: "/bought", api: { ...SIGNED_IN, "GET /api/bought": jsonReply(BOUGHT_WORST) } },
   { name: "pantry worst case", url: "/pantry", api: { ...SIGNED_IN, "GET /api/pantry": jsonReply(PANTRY_WORST) } },
   { name: "shopping worst case", url: "/shopping", api: { ...SIGNED_IN, "GET /api/shopping": jsonReply(SHOP_WORST) } },
   { name: "my data worst case", url: "/data", api: { ...SIGNED_IN, "GET /api/purchases": jsonReply(DATA_WORST), "GET /api/checks": jsonReply(DATA_CHECKS) } },
-  { name: "more sheet", url: "/", api: { ...SIGNED_IN, "GET /api/home": jsonReply(HOME) }, open: async (page) => { await page.getByRole("button", { name: "More" }).click(); } },
+  { name: "more sheet", url: "/", api: { ...SIGNED_IN, ...replies(HOME_API) }, open: async (page) => { await page.getByRole("button", { name: "More" }).click(); } },
   { name: "bought amount", url: "/bought", api: { ...SIGNED_IN, "GET /api/bought": jsonReply(BOUGHT), "GET /api/bought/food": jsonReply(MILK_CHOICE) },
     open: async (page) => { await page.getByRole("button", { name: "Milk" }).click(); await page.getByText("Other amount").click(); } },
   { name: "bill photo", url: "/bought", api: { ...SIGNED_IN, "GET /api/bought": jsonReply(BOUGHT) },
-    open: async (page) => { await page.getByRole("button", { name: "Add from a shopping bill" }).click(); } },
+    open: async (page) => { await page.getByRole("button", { name: /^Scan a bill/ }).click(); } },
   { name: "bill review", url: "/bought", api: { ...SIGNED_IN, "GET /api/bought": jsonReply(BOUGHT), "POST /api/bills/parse": jsonReply(BILL_ROWS) },
     open: async (page) => {
-      await page.getByRole("button", { name: "Add from a shopping bill" }).click();
+      await page.getByRole("button", { name: /^Scan a bill/ }).click();
       await page.getByRole("button", { name: "Paste text" }).click();
       await page.getByLabel("Paste a shopping bill").fill("Milk 2 L 120");
       await page.getByRole("button", { name: "Read the text" }).click();

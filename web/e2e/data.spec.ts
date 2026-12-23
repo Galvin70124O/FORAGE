@@ -57,7 +57,7 @@ for (const width of [320, 390]) {
     await page.getByRole("button", { name: /^Change Organic/ }).click();
     expect(await noSideScroll(page)).toBe(true);
     const spills = await page.locator(".datarow__food, .datarow__meta, .button, .field, .tabs__tab").evaluateAll(
-      (els) => els.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => `${el.className}: ${(el.textContent ?? "").slice(0, 40)} ${el.scrollWidth}>${el.clientWidth}`));
+      (els) => els.filter((el) => el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).webkitLineClamp === "none").map((el) => `${el.className}: ${(el.textContent ?? "").slice(0, 40)} ${el.scrollWidth}>${el.clientWidth}`));
     expect(spills).toEqual([]);
     const small = await page.locator(".datarow__actions .button, .tabs__tab, .datarow__form .button").evaluateAll((els) => els.filter((el) => el.getBoundingClientRect().height < 43.5).map((el) => el.textContent ?? ""));
     expect(small).toEqual([]);

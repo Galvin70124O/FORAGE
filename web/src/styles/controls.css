@@ -91,6 +91,7 @@
 .sheet__head { display: flex; align-items: center; justify-content: space-between; }
 .sheet__list { margin: 4px 0 8px; }
 .sheet__row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 50px; padding: 4px 8px; border-radius: var(--radius-control); font-size: 17px; line-height: 1.25; text-align: left; text-decoration: none; cursor: pointer; }
+@media (max-height: 600px) { .sheet__row { min-height: 44px; } .sheet__foot { padding-top: 8px; } } /* Sign out in view on the smallest phone */
 .sheet__row svg { flex: none; color: var(--green-text); }
 .sheet__row small { display: block; font-size: 14px; color: var(--muted); }
 .sheet__details summary { list-style: none; }

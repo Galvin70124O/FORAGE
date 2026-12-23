@@ -33,6 +33,7 @@ export const HOME_WORST = {
 // ---- I bought -------------------------------------------------------------------------------------------------
 export const BOUGHT = {
   tiles: ["Milk", "Paneer", "Bread", "Eggs", "Rice", "Onion", "Tomato", "Banana", "Curd"], names: ["Quinoa", "Ragi"],
+  categories: { Milk: "Dairy", Paneer: "Dairy", Bread: "Bakery", Eggs: "Eggs", Rice: "Grains", Onion: "Vegetables", Tomato: "Vegetables", Banana: "Fruits", Curd: "Dairy" },
   repeat_last: { food: "Paneer", amount: "250 g" },
   repeat_week: [{ food: "Milk", amount: "1 litre" }, { food: "Paneer", amount: "250 g" }, { food: "Bread", amount: "1 loaf" }],
   recent: [
@@ -68,14 +69,16 @@ export const LONG_CHOICE = { ...NEW_CHOICE, food: LONG, presets: [
   { label: "250 g", value: 0.25 }, { label: "½ kg", value: 0.5 }, { label: "1 kg", value: 1 }, { label: "2 kg", value: 2 }, { label: "5 kg", value: 5 }, { label: "10 kg", value: 10 }] };
 
 // ---- Pantry ---------------------------------------------------------------------------------------------------
-const stock = (food: string, category: string | null, unit: string | null, expected: number, text: string, available: number, full: string, days: number | null) =>
-  ({ food, category, unit, expected, expected_text: text, available, full_text: full, days_left: days });
+// after_purchase is a little more than what a check could have left (available), as after a purchase in the real app
+export const stock = (food: string, category: string | null, unit: string | null, expected: number, text: string, available: number, full: string, days: number | null) =>
+  ({ food, category, unit, expected, expected_text: text, available, full_text: full, days_left: days, after_purchase: available * 1.2, last_check: days === null ? null : "2026-12-12" });
 export const PANTRY = { empty: false, foods: [
   stock("Milk", "Dairy", "L", 1.5, "1½ L", 2, "2 L", 1), stock("Curd", "Dairy", "kg", 0.5, "500 g", 1, "1 kg", 3),
   stock("Paneer", "Dairy", "kg", 0.25, "250 g", 0.25, "250 g", 5), stock("Rice", "Grains", "kg", 4, "4 kg", 5, "5 kg", null),
   stock("Atta", "Grains", "kg", 0, "0 g", 5, "5 kg", null), stock("Spinach", "Vegetables", "kg", 0.3, "300 g", 0.5, "500 g", 0),
   stock("Onion", "Vegetables", "kg", 2, "2 kg", 3, "3 kg", 21), stock("Bread", "Bakery", "loaf", 1, "1 loaf", 1, "1 loaf", -1),
 ] };
+export const PANTRY_EMPTY = { empty: true, foods: [] };
 const LONG_FOOD = "Organic cold-pressed extra virgin coconut oil from a small family farm in Kerala";
 export const PANTRY_WORST = { empty: false, foods: [
   stock(LONG_FOOD, "Frozen pizza and other freezer things", "L", 12676.5, "about 1 pieces of something unusually long", 12676.5, "12,676 litres and a bit more", -3),
@@ -122,3 +125,8 @@ export const DATA_WORST = Array.from({ length: 60 }, (_, i) => ({
   food: i === 0 ? "Organic cold-pressed extra virgin coconut oil from a small family farm in Kerala" : i === 1 ? "Supercalifragilisticexpialidociouslongunbrokenfoodname" : i === 2 ? "Jo" : `Food number ${i + 1}`,
   category: "Grains", quantity: i === 0 ? 12676.5 : 1 + i, unit: i === 1 ? "pieces of something unusually long" : "kg", total_price: i === 0 ? 9_999_999 : i % 5 === 0 ? null : 10 * i, shelf_life_days: 30,
 }));
+
+// ---- Home: three answers, one screen ----------------------------------------------------------------------------
+export const HOME_API = { "GET /api/home": HOME, "GET /api/pantry": PANTRY, "GET /api/shopping": SHOP };
+export const HOME_API_EMPTY = { "GET /api/home": HOME_EMPTY, "GET /api/pantry": PANTRY_EMPTY, "GET /api/shopping": SHOP_EMPTY };
+export const HOME_API_WORST = { "GET /api/home": HOME_WORST, "GET /api/pantry": PANTRY_WORST, "GET /api/shopping": SHOP_WORST };

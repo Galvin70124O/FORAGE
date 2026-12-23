@@ -1,12 +1,12 @@
-// BUILD_PLAN 5.1: the states DESIGN.md §9 asks of every block, for every screen that loads data. One table feeds both the
+// BUILD_PLAN 5.1: the states every block has (DESIGN.md), for every screen that loads data. One table feeds both the
 // assertions (states.spec.ts) and the screenshots (shots.spec.ts), so what is checked is what is looked at.
 import type { Page } from "@playwright/test";
 import { ANA, down, htmlReply, jsonReply, type Handler } from "./api";
-import { BOUGHT, DATA_CHECKS, DATA_PURCHASES, HOME, PANTRY, SHOP } from "./fixtures";
+import { BOUGHT, DATA_CHECKS, DATA_PURCHASES, HOME_API, PANTRY, SHOP } from "./fixtures";
 
 export interface DataScreen { name: string; url: string; heading: string; ok: Record<string, unknown> }
 export const DATA_SCREENS: DataScreen[] = [
-  { name: "home", url: "/", heading: "Home", ok: { "GET /api/home": HOME } },
+  { name: "home", url: "/", heading: "Home", ok: HOME_API },
   { name: "bought", url: "/bought", heading: "I bought", ok: { "GET /api/bought": BOUGHT } },
   { name: "pantry", url: "/pantry", heading: "Pantry check", ok: { "GET /api/pantry": PANTRY } },
   { name: "shopping", url: "/shopping", heading: "Shopping list", ok: { "GET /api/shopping": SHOP } },
@@ -31,7 +31,7 @@ const never: Handler = () => new Promise<void>(() => undefined); // a request th
 const fakeClock = async (page: Page) => { await page.clock.install(); };
 /** Let the screen start its request (its timers begin then), and only then move the clock. */
 const jumpAhead = (ms: number) => async (page: Page) => {
-  await page.locator(".skeleton").first().waitFor();
+  await page.getByRole("status", { name: "Loading" }).first().waitFor();
   await page.clock.fastForward(ms);
 };
 const FOR_WAKING_MS = 3_500, FOR_ASLEEP_MS = 91_000; // resource.ts: waking after 3 s, gives up after 90 s

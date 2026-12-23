@@ -26,6 +26,7 @@
 
 /* ---- before the app: sign-in, not allowed, goodbye, the first wait ---------------------------------------------- */
 .fullscreen { --gutter: 20px; display: grid; place-items: center; min-height: 100dvh; padding: 24px var(--gutter); }
+.fullscreen:has(.state, .skeleton) { align-items: start; padding-top: 22dvh; } /* the wait grows from bars to words: the name above it stays put */
 .fullscreen__panel { display: grid; gap: 18px; justify-items: start; width: 100%; max-width: 460px; }
 .fullscreen__panel > * { max-width: 100%; }
 .fullscreen__panel > .state, .fullscreen__panel > .skeleton { width: 100%; }
@@ -44,7 +45,7 @@
 .shop__row input:checked { border-color: var(--green); background: var(--green); }
 .shop__row input:checked::after { content: ""; width: 16px; height: 8px; margin-top: -4px; border: solid var(--on-green); border-width: 0 0 3.5px 3.5px; transform: rotate(-45deg); }
 .shop__name { font: 600 20px/1.2 var(--heading); overflow-wrap: anywhere; }
-.shop__amount { max-width: 34vw; font-size: 18px; font-weight: 600; line-height: 1.2; text-align: right; overflow-wrap: anywhere; }
+.shop__amount { max-width: min(34vw, 150px); font-size: 18px; font-weight: 600; line-height: 1.2; text-align: right; overflow-wrap: anywhere; }
 .shop__row:has(:checked) .shop__name { text-decoration: line-through; text-decoration-thickness: 2px; }
 .shop__row:has(:checked) :is(.shop__name, .shop__amount) { color: var(--muted); font-weight: 400; }
 .shop__row:has(:checked) .pic { opacity: .45; }

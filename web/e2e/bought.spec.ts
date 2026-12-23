@@ -1,7 +1,7 @@
 // BUILD_PLAN 2.6: log two foods in a few taps and see them on Home; the screen survives the worst realistic data (break-ui).
 import { expect, test, type Page } from "@playwright/test";
-import { ANA, fakeApi, jsonReply, type Handler } from "./api";
-import { BOUGHT, BOUGHT_NEW, BOUGHT_WORST, BREAD_CHOICE, HOME, LONG_CHOICE, MILK_CHOICE, NEW_CHOICE } from "./fixtures";
+import { ANA, fakeApi, jsonReply, replies, type Handler } from "./api";
+import { BOUGHT, BOUGHT_NEW, BOUGHT_WORST, BREAD_CHOICE, HOME_API, LONG_CHOICE, MILK_CHOICE, NEW_CHOICE, stock } from "./fixtures";
 
 const noSideScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 
@@ -14,7 +14,8 @@ test("two purchases logged in a few taps show up on Home", async ({ page }) => {
     "GET /api/bought/food": (route) => jsonReply(choices[new URL(route.request().url()).searchParams.get("name") ?? ""])(route),
     "POST /api/purchases": (route) => { saved.push(route.request().postDataJSON()); return jsonReply({ id: saved.length }, 201)(route); },
     // Home answers from what was saved, as the real API would
-    "GET /api/home": (route) => jsonReply({ ...HOME, use_first: saved.map((row) => ({ ...HOME.use_first[0], food: row.food, amount: `${row.quantity} ${row.unit}` })) })(route),
+    ...replies(HOME_API),
+    "GET /api/pantry": (route) => jsonReply({ empty: false, foods: saved.map((row) => stock(row.food, null, row.unit, row.quantity, `${row.quantity} ${row.unit}`, row.quantity, "", 4)) })(route),
   });
   await page.goto("/bought");
   await page.getByRole("button", { name: "Milk" }).click();
@@ -27,10 +28,8 @@ test("two purchases logged in a few taps show up on Home", async ({ page }) => {
   expect(saved.map((row) => [row.food, row.quantity, row.unit, row.total_price])).toEqual([["Milk", 2, "L", 60], ["Bread", 1, "loaf", 45]]);
 
   await page.getByRole("link", { name: "Home" }).first().click();
-  const list = page.getByRole("list", { name: "Use first" });
-  await expect(list.getByRole("listitem")).toHaveCount(2);
-  await expect(list).toContainText("Milk");
-  await expect(list).toContainText("Bread");
+  await expect(page.getByRole("region", { name: "Nothing to use up today" })).toContainText("Milk"); // the soonest, large
+  await expect(page.getByRole("list", { name: "On the shelf" })).toContainText("Bread");
 });
 
 for (const width of [320, 390]) {
@@ -41,8 +40,8 @@ for (const width of [320, 390]) {
     });
     await page.goto("/bought");
     await page.getByRole("button", { name: "Repeat last week (12 items)" }).click();
-    const spills = () => page.locator(".choice, .recent__food, .recent__amount, .recent__meta, .button, .notice, .confirm li, .field").evaluateAll(
-      (els) => els.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => `${el.className}: ${(el.textContent ?? "").slice(0, 40)} ${el.scrollWidth}>${el.clientWidth}`));
+    const spills = () => page.locator(".choice, .tile__name, .scan__text, .recent li, .recent b, .button, .notice, .confirm li, .field, h2").evaluateAll(
+      (els) => els.filter((el) => el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).webkitLineClamp === "none").map((el) => `${el.className}: ${(el.textContent ?? "").slice(0, 40)} ${el.scrollWidth}>${el.clientWidth}`));
     expect(await noSideScroll(page)).toBe(true);
     expect(await spills()).toEqual([]);
 

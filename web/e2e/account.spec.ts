@@ -17,7 +17,7 @@ async function openAccount(page: Page, handlers: Record<string, Handler> = {}, p
 /** On screen and not under the fixed tab bar. */
 const seen = (target: Locator) => target.evaluate((el) => {
   const box = el.getBoundingClientRect();
-  return box.bottom <= window.innerHeight && el.contains(document.elementFromPoint(box.left + 8, box.bottom - 4));
+  return box.bottom <= window.innerHeight && el.contains(document.elementFromPoint(box.left + box.width / 2, box.bottom - 4));
 });
 
 /** The shopping list's ticks kept on this device. */
@@ -84,7 +84,7 @@ test("a session that ended elsewhere sends the person to sign in, not to the goo
   await openAccount(page, { "DELETE /api/account": jsonReply({ detail: "sign_in" }, 401) });
   await page.getByLabel(/Type your email/).fill(ANA.email);
   await page.getByRole("button", { name: "Delete my account and data" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Sign in to FORAGE" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Know what to use before it goes off" })).toBeVisible();
 });
 
 test("a delete that fails says so on screen, and the person is still in the app", async ({ page }) => {

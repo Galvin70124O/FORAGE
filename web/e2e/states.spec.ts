@@ -1,4 +1,4 @@
-// BUILD_PLAN 5.1: every screen that loads data shows each §9 state in its own block: the heading and the navigation stay,
+// BUILD_PLAN 5.1: every screen that loads data shows each state in its own block: the heading and the navigation stay,
 // the block says what is happening in plain words, nothing runs off the side, and Retry (where there is one) works.
 import { expect, test } from "@playwright/test";
 import { fakeApi, jsonReply } from "./api";
@@ -16,8 +16,8 @@ for (const screen of DATA_SCREENS) {
 
         await expect(page.getByRole("heading", { level: 1, name: screen.heading })).toBeVisible(); // the frame stays
         await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
-        if (state.name === "loading") await expect(page.locator(".skeleton").first()).toBeVisible();
-        else await expect(page.getByRole("heading", { level: 2, name: state.title })).toBeVisible();
+        if (state.name === "loading") await expect(page.getByRole("status", { name: "Loading" }).first()).toBeVisible();
+        else await expect(page.getByRole("heading", { level: 2, name: state.title }).first()).toBeVisible();
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
         const small = await page.locator(".state .button").evaluateAll((els) => els.filter((el) => el.getBoundingClientRect().height < 43.5).map((el) => el.textContent ?? ""));
         expect(small).toEqual([]);
