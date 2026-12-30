@@ -101,6 +101,8 @@
 .sheet .choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .sheet .choice { padding-inline: 6px; font-family: system-ui, sans-serif; } /* each name in its own script: no font is loaded just for this */
 .sheet__foot { display: grid; gap: 10px; padding-top: 16px; }
+.sheet__legal { display: flex; gap: 24px; }
+.sheet__legal a { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; color: var(--muted); }
 @media (min-width: 900px) { .sheet { inset: calc(var(--nav) - 4px) auto auto 40px; width: 360px; max-height: calc(100dvh - var(--nav) - 12px); border-radius: var(--radius-panel); } }
 
 /* Hover only where a mouse can hover, so a tap never leaves a hover state behind. Touch gets :active. */

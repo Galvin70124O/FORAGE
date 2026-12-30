@@ -77,6 +77,10 @@ export function MoreSheet({ onClose, left }: { onClose: () => void; left?: numbe
           <button className="button button--secondary" type="button" onClick={() => void signOut()}>
             <LogOut size={20} strokeWidth={1.5} />{t("more_sign_out")}
           </button>
+          <p className="sheet__legal">
+            <a href={`${INSIGHTS_URL}/privacy`} target="_blank" rel="noopener noreferrer">{t("nav_privacy")}</a>
+            <a href={`${INSIGHTS_URL}/terms`} target="_blank" rel="noopener noreferrer">{t("nav_terms")}</a>
+          </p>
         </div>
       </div>
     </div>
