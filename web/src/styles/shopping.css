@@ -1,1 +1,19 @@
 /* Your own shopping items. Tokens only: shape.test.ts checks this file too. */
+.shop__own { display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: center; margin-right: -12px; } /* the cross ends where the amounts do */
+.shop__own .shop__row { grid-template-columns: 28px 28px minmax(0, 1fr); } /* no amount, so the name has its room */
+.shop__own .icon-button { color: var(--muted); }
+.shop__own .icon-button[aria-disabled="true"] { opacity: .45; }
+.button[aria-disabled="true"] { color: var(--muted); cursor: not-allowed; }
+.state--empty + ul { margin-top: 10px; }
+.shop__add { padding: 14px 0 6px; }
+.shop__add .field { flex-basis: 150px; } /* the button stays beside it at 320 px */
+.shop__add .button { min-height: 50px; } /* as high as the field */
+.shop__add > p { flex: 1 1 100%; }
+/* The bar with WhatsApp in it (two lines on a small phone) and the tabs lie over the page: what is reached stops above them. */
+.shop__add :is(input, .error) { scroll-margin-bottom: calc(var(--tabs) + env(safe-area-inset-bottom) + 140px); }
+
+@media (min-width: 900px) { /* the line under a row runs under its remove control too, and ends with the others */
+  .side .shop__own { position: relative; }
+  .side .shop__own .shop__row { box-shadow: none; }
+  .side .shop__own::after { content: ""; position: absolute; inset: auto 12px -1px 0; height: 1px; background: var(--plank); }
+}

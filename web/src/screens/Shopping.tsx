@@ -25,19 +25,20 @@ export function Shopping() {
   const day = isoDate(new Date());
   const screen = useResource<Screen>(`/api/shopping/all?today=${day}&lang=${lang}`);
 
-  if (screen.status.state !== "ok" || !screen.status.data.shopping.shown) {
+  if (screen.status.state !== "ok") {
     return (
       <div className="page">
         <PageHeader title={t("title_shopping")} />
-        <Async resource={screen} skeleton={<Skeleton rows={6} />}>{({ shopping }) => <NoListYet empty={shopping.empty} />}</Async>
+        <Async resource={screen} skeleton={<Skeleton rows={6} />}>{() => null}</Async>
       </div>
     );
   }
   const { shopping: data, pantry } = screen.status.data;
+  const start = !data.shown && <NoListYet empty={data.empty} />; // a laptop has room for it on the left, where the shelf will be
   const buy = (
     <>
-      <ShopList data={data} day={day} heading="h1" />
-      <p className="hint">{t("list_note")}</p>
+      <ShopList data={data} day={day} heading="h1" notYet={wide ? null : start} />
+      {data.shown && <p className="hint">{t("list_note")}</p>}
       {data.weeks_to_go !== null && <p className="hint">{t("smarter_after", { weeks: data.weeks_to_go, s: data.weeks_to_go === 1 ? "" : "s" })}</p>}
     </>
   );
@@ -51,7 +52,7 @@ export function Shopping() {
       {wide ? <Shelves foods={data.enough} heading="h3" item={item} /> : <ul className="shelf" aria-labelledby="skip">{data.enough.map((food) => item(food))}</ul>}
     </section>
   );
-  return <Columns label={t("title_shopping")} side={buy}>{!wide && buy}{skip}</Columns>;
+  return <Columns label={t("title_shopping")} side={buy}>{wide ? start : buy}{skip}</Columns>;
 }
 
 function NoListYet({ empty }: { empty: boolean }) {
