@@ -9,30 +9,40 @@ import { Skeleton } from "../components/Blocks";
 import { Choice } from "../components/Choice";
 import { Picture } from "../food/Picture";
 import { categoryLabel, indian, isoDate, unitLabel } from "../format";
-import { t, useLang } from "../i18n";
+import { t, useLang, type Key } from "../i18n";
 
 type FoodChoice =components["schemas"]["FoodChoice"];
 
 export const UNITS = ["kg", "g", "L", "ml", "piece", "dozen", "loaf", "pack", "bunch", "unit"];
 export const CATEGORIES = ["Dairy", "Vegetables", "Fruits", "Grains", "Pulses", "Bakery", "Protein", "Snacks", "Essentials", "Other"];
-const ONE_DAY_MS = 86_400_000;
+export const EARLIEST_DAY = "2000-01-01"; // the API's: before this a date is a typing slip
 const MAX_AMOUNT = 100_000; // the API's limits, so the browser stops a typo before the request does
 const MAX_PRICE = 10_000_000;
 const MAX_SHELF_LIFE = 3650;
+
+/** Why nothing can be bought on this day of the phone's calendar, or null. ISO days compare as text. */
+export function dayProblem(day: string): Key | null {
+  if (day === "") return "bill_day_missing";
+  if (day < EARLIEST_DAY) return "too_old";
+  return day > isoDate(new Date()) ? "future_date" : null;
+}
 
 interface Props { food: string; onDone: (message: string) => void; onChange: () => void }
 
 export function FoodForm({ food, onDone, onChange }: Props) {
   const lang = useLang();
+  // This form's name for its purchase: when a reply is lost, Save sends it again under the same name and the API saves it
+  // once. It is kept here because a change of language draws the fields anew.
+  const [key] = useState(() => crypto.randomUUID());
   const choice = useResource<FoodChoice>(`/api/bought/food?name=${encodeURIComponent(food)}&lang=${lang}`);
   return (
     <Async resource={choice} skeleton={<Skeleton rows={5} />}>
-      {(data) => <Fields choice={data} onDone={onDone} onChange={onChange} />}
+      {(data) => <Fields choice={data} purchase={key} onDone={onDone} onChange={onChange} />}
     </Async>
   );
 }
 
-function Fields({ choice, onDone, onChange }: { choice: FoodChoice; onDone: Props["onDone"]; onChange: () => void }) {
+function Fields({ choice, purchase, onDone, onChange }: { choice: FoodChoice; purchase: string; onDone: Props["onDone"]; onChange: () => void }) {
   const presets = choice.presets;
   const [picked, setPicked] = useState(choice.default_value ?? presets[Math.min(1, presets.length - 1)]?.value ?? 0);
   const [other, setOther] = useState("");
@@ -45,17 +55,18 @@ function Fields({ choice, onDone, onChange }: { choice: FoodChoice; onDone: Prop
   const { pending, send } = useWrite();
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { heading.current?.focus({ preventScroll: true }); }, []); // the tile that was tapped may be gone
-  const tomorrow = useRef(isoDate(new Date(Date.now() + ONE_DAY_MS))).current;
 
   async function save(event: FormEvent) {
     event.preventDefault();
     const custom = other.trim() !== "";
     const quantity = custom ? Number(other) : picked;
     if (!(quantity > 0)) return setProblem(t(custom ? "amount_positive" : "choose_amount_first"));
+    const wrongDay = dayProblem(day);
+    if (wrongDay) return setProblem(t(wrongDay));
     const paid = Number(price) > 0 ? Number(price) : null;
     const amount = custom ? `${other.trim()} ${unitLabel(otherUnit)}` : presets.find((preset) => preset.value === picked)?.label ?? String(picked);
     const outcome = await send("POST", "/api/purchases", {
-      date: day || isoDate(new Date()), food: choice.food, quantity, unit: custom ? otherUnit : choice.unit, total_price: paid,
+      date: day, food: choice.food, quantity, unit: custom ? otherUnit : choice.unit, total_price: paid, key: purchase,
       ...(choice.known ? {} : { category, shelf_life_days: Math.max(0, Math.round(Number(shelf) || 0)) }),
     });
     if (outcome === null) return; // a save is already on its way
@@ -105,7 +116,8 @@ function Fields({ choice, onDone, onChange }: { choice: FoodChoice; onDone: Prop
         <summary>{t("another_day")}</summary>
         <div className="fields">
           <label className="field">{t("date")}
-            <input type="date" value={day} max={tomorrow} onChange={(event) => setDay(event.target.value)} />
+            <input type="date" value={day} min={EARLIEST_DAY} max={isoDate(new Date())}
+                   onChange={(event) => { setDay(event.target.value); setProblem(null); }} />
           </label>
         </div>
       </details>

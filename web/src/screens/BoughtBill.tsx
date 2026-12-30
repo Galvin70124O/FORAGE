@@ -2,28 +2,32 @@
 // pasted text is read by /api/bills/parse. The person checks and corrects every row, and only the rows they keep are
 // saved, one POST /api/purchases each. A row that saved is never sent again: a double tap, or Save after a save that
 // failed half way, sends only the rows still missing. A row whose reply was lost is sent again under the same key, and
-// the API saves a key once.
+// the API saves a key once. The whole bill has one date: the one read from it, or today, for the person to check.
 import { useEffect, useRef, useState } from "react";
 import { call, unclear } from "../api/outcome";
 import { failureText, useWrite } from "../api/useWrite";
 import type { components } from "../api/schema";
 import { Choice } from "../components/Choice";
 import { Picture } from "../food/Picture";
-import { isoDate, unitLabel } from "../format";
-import { t, type Key } from "../i18n";
+import { isoDate, shortDate, unitLabel } from "../format";
+import { t, useLang, type Key } from "../i18n";
 import { useSession } from "../session";
 import { base64Of, shrink } from "./billPhoto";
-import { UNITS } from "./BoughtForm";
+import { dayProblem, EARLIEST_DAY, UNITS } from "./BoughtForm";
 
 type Reading = components["schemas"]["BillReading"];
 type Rows = components["schemas"]["BillRows"];
 interface Row { food: string; category?: string | null; quantity: string; unit: string; price: string; keep: boolean }
 /** "saving" while rows are sent; "kept" for good once one is, or may be, saved: a new reading would forget which. */
 type Lock = "none" | "saving" | "kept";
+/** The whole bill's date and where it came from; `sure`: the person ticked that a date long ago is right. */
+interface Day { value: string; from: "read" | "today" | "typed"; sure: boolean }
 type Failure = Exclude<Awaited<ReturnType<typeof call>>, { kind: "ok" }>;
 
 const MAX_AMOUNT = 100_000; // the API's limits, so a typo is caught before the request
 const MAX_PRICE = 10_000_000;
+const ONE_DAY_MS = 86_400_000;
+const OLD_DAYS = 60; // a bill older than this is more often a misread date than a late entry
 const REFUSALS: Record<string, Key> = {
   image_too_large: "image_too_large", image_unreadable: "image_unreadable", unsupported_image: "image_unreadable",
   bad_image: "image_unreadable", ocr_too_slow: "ocr_too_slow", ocr_unavailable: "ocr_unavailable", busy: "bill_busy",
@@ -41,11 +45,16 @@ const valid = (row: Row) => {
   return row.food.trim() !== "" && quantity > 0 && quantity <= MAX_AMOUNT && price >= 0 && price <= MAX_PRICE;
 };
 
+const daysAgo = (day: string) => (Date.parse(isoDate(new Date())) - Date.parse(day)) / ONE_DAY_MS; // both are midnight UTC
+const longAgo = (day: string) => dayProblem(day) === null && daysAgo(day) > OLD_DAYS;
+
 export function BillReader({ onDone, onClose }: { onDone: (message: string) => void; onClose: () => void }) {
   const [mode, setMode] = useState<"photo" | "text">("photo");
   const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(null);
   const [text, setText] = useState("");
   const [reading, setReading] = useState<{ rows: Row[]; skipped: string[]; warnings: string[] } | null>(null);
+  const [day, setDay] = useState<Day | null>(null); // kept here: a new reading draws the rows below anew
+  const lastRead = useRef<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [opening, setOpening] = useState(false);
   const [lock, setLock] = useState<Lock>("none");
@@ -76,6 +85,8 @@ export function BillReader({ onDone, onClose }: { onDone: (message: string) => v
       const blob = await shrink(file);
       setPhoto({ blob, url: URL.createObjectURL(blob) });
       setReading(null);
+      setDay(null); // another bill, another date
+      lastRead.current = null;
     } catch {
       setProblem(t("image_unreadable"));
     }
@@ -105,7 +116,17 @@ export function BillReader({ onDone, onClose }: { onDone: (message: string) => v
     show(outcome.data, reading?.warnings ?? []);
   }
 
-  const show = (rows: Rows, warnings: string[]) => setReading({ rows: editable(rows.rows), skipped: rows.skipped, warnings });
+  function show(rows: Rows, warnings: string[]) {
+    const read = rows.date && dayProblem(rows.date) === null ? rows.date : null; // an older API sends no date
+    if (read && read !== lastRead.current) {
+      lastRead.current = read;
+      setDay({ value: read, from: "read", sure: false });
+    } else { // no date, or the one the person may have corrected since: what is there stays
+      const known = lastRead.current;
+      setDay((now) => (now?.value ? now : { value: known ?? isoDate(new Date()), from: known ? "read" : "today", sure: false }));
+    }
+    setReading({ rows: editable(rows.rows), skipped: rows.skipped, warnings });
+  }
   const pick = (next: "photo" | "text") => { setMode(next); setProblem(null); };
 
   return (
@@ -147,23 +168,61 @@ export function BillReader({ onDone, onClose }: { onDone: (message: string) => v
         </fieldset>
       )}
       {problem && <p className="error" role="alert" ref={alert}>{problem}</p>}
-      {reading && (
-        <Review key={JSON.stringify(reading.rows)} reading={reading} working={working} onLock={setLock} onDone={onDone}
+      {reading && day && (
+        <Review key={JSON.stringify(reading.rows)} reading={reading} day={day} onDay={setDay} lock={lock} working={working} onLock={setLock} onDone={onDone}
                 text={mode === "photo" && lock !== "kept" ? { value: text, set: setText, reread: () => void readText() } : null} />
       )}
     </section>
   );
 }
 
+interface BillDayProps { day: Day; onDay: (day: Day) => void; locked: boolean; refused: { reason: Key } | null }
+
+/** The one date for every row. A refusal shows here and takes the person here: the rows can be a long way to scroll. */
+function BillDay({ day, onDay, locked, refused }: BillDayProps) {
+  const lang = useLang();
+  const block = useRef<HTMLDivElement>(null);
+  const note = day.from === "read" ? t("bill_day_read") : day.from === "today" ? t("bill_day_today") : null;
+  const unsure = refused?.reason === "bill_day_confirm";
+  useEffect(() => {
+    if (!refused) return;
+    block.current?.querySelector<HTMLInputElement>(unsure ? "[type=checkbox]" : "[type=date]")?.focus({ preventScroll: true });
+    block.current?.scrollIntoView?.({ block: "center" });
+  }, [refused, unsure]);
+  return (
+    <div className="bill__day" ref={block}>
+      <label className="field">{t("bill_day")}
+        <input type="date" value={day.value} min={EARLIEST_DAY} max={isoDate(new Date())} disabled={locked} aria-invalid={refused !== null && !unsure}
+               aria-describedby={note ? "bill-day-note" : undefined} onChange={(event) => onDay({ value: event.target.value, from: "typed", sure: false })} />
+      </label>
+      {note && <p className="hint" id="bill-day-note">{note}</p>}
+      {longAgo(day.value) && (
+        <div className="notice">
+          <p id="bill-day-old">{t("bill_day_old", { date: shortDate(day.value, lang), days: daysAgo(day.value) })}</p>
+          <label className="bill__keep">
+            <input type="checkbox" checked={day.sure} disabled={locked} aria-describedby="bill-day-old"
+                   onChange={(event) => onDay({ ...day, sure: event.target.checked })} />
+            {t("bill_day_old_yes")}
+          </label>
+        </div>
+      )}
+      {refused && <p className="error" role="alert">{t(refused.reason)}</p>}
+    </div>
+  );
+}
+
 interface ReviewProps {
   reading: { rows: Row[]; skipped: string[]; warnings: string[] };
+  day: Day;
+  onDay: (day: Day) => void;
+  lock: Lock;
   text: { value: string; set: (text: string) => void; reread: () => void } | null;
   working: boolean; // the bill is being read again
   onLock: (lock: Lock) => void;
   onDone: (message: string) => void;
 }
 
-function Review({ reading, text, working, onLock, onDone }: ReviewProps) {
+function Review({ reading, day, onDay, lock, text, working, onLock, onDone }: ReviewProps) {
   const { expire } = useSession();
   const [rows, setRows] = useState(reading.rows);
   const [keys] = useState(() => reading.rows.map(() => crypto.randomUUID()));
@@ -171,6 +230,7 @@ function Review({ reading, text, working, onLock, onDone }: ReviewProps) {
   const [saving, setSaving] = useState(false);
   const maybeSaved = useRef(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const [refused, setRefused] = useState<{ day: Day; reason: Key } | null>(null); // about that date only: a change clears it
   const busy = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
   // A new reading takes the person to its rows, past the photo; a screen reader hears the heading.
@@ -183,6 +243,12 @@ function Review({ reading, text, working, onLock, onDone }: ReviewProps) {
 
   async function save() {
     if (busy.current || waiting.length === 0) return;
+    // Once a row may be saved the date is locked, so it isn't judged again: midnight could make it a day too old.
+    const wrongDay = lock === "kept" ? null : dayProblem(day.value) ?? (longAgo(day.value) && !day.sure ? "bill_day_confirm" : null);
+    if (wrongDay) {
+      setProblem(null);
+      return setRefused({ day, reason: wrongDay });
+    }
     const wrong = waiting.find((i) => !valid(rows[i]));
     if (wrong !== undefined) return setProblem(t("bill_row_problem", { n: wrong + 1 }));
     busy.current = true;
@@ -195,7 +261,7 @@ function Review({ reading, text, working, onLock, onDone }: ReviewProps) {
       const row = rows[i];
       const price = Number(row.price);
       const outcome = await call("POST", "/api/purchases", {
-        date: isoDate(new Date()), food: row.food.trim(), quantity: Number(row.quantity), unit: row.unit, total_price: price > 0 ? price : null,
+        date: day.value, food: row.food.trim(), quantity: Number(row.quantity), unit: row.unit, total_price: price > 0 ? price : null,
         key: keys[i],
       });
       if (outcome.kind !== "ok") {
@@ -217,6 +283,7 @@ function Review({ reading, text, working, onLock, onDone }: ReviewProps) {
       <h3 className="bill__heading" tabIndex={-1} ref={heading}>{t("check_rows")}</h3>
       {reading.warnings.includes("ocr_low_confidence") && <p className="notice">{t("ocr_low_confidence")} {t("ocr_tips")}</p>}
       {reading.skipped.length > 0 && <p className="hint">{t("not_read", { lines: reading.skipped.join("; ") })}</p>}
+      {rows.length > 0 && <BillDay day={day} onDay={onDay} locked={lock !== "none"} refused={refused?.day === day ? refused : null} />}
       {rows.length === 0 ? <p>{t("nothing_recognised")}</p> : (
         <ul className="bill__rows">
           {rows.map((row, i) => {

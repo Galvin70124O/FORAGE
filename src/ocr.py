@@ -19,6 +19,7 @@ from pathlib import Path
 
 from PIL import Image, ImageFilter, ImageOps
 
+from bill_date import bill_date
 from pantry import UNIT_ALIASES, parse_bill
 
 MAX_BYTES = 10 * 1024 * 1024
@@ -189,8 +190,8 @@ def read_bill_image(image_bytes: bytes) -> OcrResult:
     At most 10 MB and 6000 px a side; 24 MP for a JPG, 8 MP for a PNG or WebP, which can't be decoded smaller.
 
     Runs Tesseract with --psm 6 (one block) and --psm 4 (one column) and keeps the reading with more lines
-    parse_bill accepts. Warnings: image_too_large, image_unreadable, ocr_too_slow, ocr_unavailable,
-    ocr_low_confidence.
+    parse_bill accepts. The bill's date may come from either; if they disagree there is none.
+    Warnings: image_too_large, image_unreadable, ocr_too_slow, ocr_unavailable, ocr_low_confidence.
     """
     if len(image_bytes) > MAX_BYTES:
         return OcrResult("", warnings=["image_too_large"])
@@ -204,9 +205,11 @@ def read_bill_image(image_bytes: bytes) -> OcrResult:
         return OcrResult("", warnings=["image_unreadable"])
     png = _png(image)
     best = ("", 0.0, -1)
+    dates = set()
     try:
         for psm in ("6", "4"):
             raw, confidence = _read(png, psm, deadline)
+            dates.add(bill_date(raw, dt.date.today()))  # from the raw text: the clean-up drops the date line
             text = clean_ocr_text(raw)
             found = len(parse_bill(text)[0])
             if found > best[2]:
@@ -216,4 +219,6 @@ def read_bill_image(image_bytes: bytes) -> OcrResult:
     except (OSError, ValueError, subprocess.SubprocessError):  # ValueError: TSV Tesseract did not write as expected
         return OcrResult("", warnings=["ocr_unavailable"])
     text, confidence, _ = best
-    return OcrResult(text, round(confidence, 1), [] if confidence >= LOW_CONFIDENCE else ["ocr_low_confidence"])
+    dates.discard(None)
+    return OcrResult(text, round(confidence, 1), [] if confidence >= LOW_CONFIDENCE else ["ocr_low_confidence"],
+                     date=dates.pop() if len(dates) == 1 else None)

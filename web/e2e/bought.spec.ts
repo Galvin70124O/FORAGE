@@ -1,6 +1,6 @@
 // BUILD_PLAN 2.6: log two foods in a few taps and see them on Home; the screen survives the worst realistic data (break-ui).
 import { expect, test, type Page } from "@playwright/test";
-import { ANA, fakeApi, jsonReply, type Handler } from "./api";
+import { ANA, down, fakeApi, jsonReply, type Handler } from "./api";
 import { BOUGHT, BOUGHT_NEW, BOUGHT_WORST, BREAD_CHOICE, HOME_ALL, LONG_CHOICE, MILK_CHOICE, NEW_CHOICE, SHOP, SHOP_WORST, stock } from "./fixtures";
 
 const noSideScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
@@ -29,6 +29,48 @@ test("two purchases logged in a few taps show up on Home", async ({ page }) => {
 
   await page.getByRole("link", { name: "Home" }).first().click();
   for (const food of ["Milk", "Bread"]) await expect(page.getByRole("list", { name: "On the shelf" })).toContainText(food);
+});
+
+test("a purchase whose reply was lost is sent again under the same key, even corrected, and the next one gets its own", async ({ page }) => {
+  const stored = new Map<string, number>(); // the API saves a key once and corrects its row (tests/test_api_bought.py)
+  let lost = false;
+  await fakeApi(page, {
+    "GET /api/me": jsonReply(ANA), "GET /api/bought": jsonReply(BOUGHT), "GET /api/bought/food": jsonReply(MILK_CHOICE),
+    "POST /api/purchases": (route) => {
+      const { key, quantity } = route.request().postDataJSON() as { key: string; quantity: number };
+      stored.set(key, quantity);
+      if (!lost) { lost = true; return down(route); } // saved, and then the phone lost the connection
+      return jsonReply({ id: stored.size }, 201)(route);
+    },
+  });
+  await page.goto("/bought");
+  await page.getByRole("button", { name: "Milk" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await page.getByRole("button", { name: "2 litres" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Saved: Milk, 2 litres, ₹60.")).toBeVisible();
+  expect([...stored.values()]).toEqual([2]);
+  await page.getByRole("button", { name: "Milk" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Saved: Milk, 1 litre, ₹60.")).toBeVisible();
+  expect([...stored.values()]).toEqual([2, 1]);
+});
+
+test("a purchase can't be dated in the future, or with no date at all", async ({ page }) => {
+  let sent = 0;
+  await page.clock.setFixedTime(new Date("2026-12-15T10:00:00"));
+  await fakeApi(page, { "GET /api/me": jsonReply(ANA), "GET /api/bought": jsonReply(BOUGHT), "GET /api/bought/food": jsonReply(MILK_CHOICE),
+                        "POST /api/purchases": (route) => { sent += 1; return jsonReply({ id: 1 }, 201)(route); } });
+  await page.goto("/bought");
+  await page.getByRole("button", { name: "Milk" }).click();
+  await page.getByText("Bought on another day?").click();
+  for (const [day, words] of [["2026-12-16", "That day has not come yet."], ["", "Choose the day you shopped."]]) {
+    await page.getByLabel("Date", { exact: true }).fill(day);
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByRole("alert")).toHaveText(words);
+  }
+  expect(sent).toBe(0);
 });
 
 for (const width of [320, 390]) {
