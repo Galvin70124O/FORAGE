@@ -8,7 +8,7 @@ import { Skeleton } from "../components/Blocks";
 import { Picture } from "../food/Picture";
 import { categoryLabel } from "../format";
 import { t, useLang } from "../i18n";
-import { CATEGORIES } from "./BoughtForm";
+import { CATEGORIES, MAX_SHELF_LIFE } from "./BoughtForm";
 import { changeButtonId, halfTyped, offered, PAGE, useRowEditor } from "./DataRows";
 
 /** A food as GET /api/foods gives it. */
@@ -16,8 +16,7 @@ export interface Food { id: number; name: string; category: string | null; unit:
 /** After a save: the name it had and the name it has now. */
 type OnSaved = (before: string, after: string) => void;
 
-const MAX_NAME = 120; // the API's limits
-const MAX_SHELF_LIFE = 3650;
+const MAX_NAME = 120; // the API's limit
 const clean = (name: string): string => name.trim().replace(/\s+/g, " "); // as the server stores it
 const typeOf = (food: Food): string => food.category?.trim() || "Other"; // none is read as "Other" on every screen
 

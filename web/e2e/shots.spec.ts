@@ -5,7 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { apiFor, DATA_SCREENS, STATES } from "./states";
 import { ANA, fakeApi, htmlReply, jsonReply, replies, type Handler } from "./api";
-import { DATA_CHECKS, DATA_PURCHASES, DATA_WORST, BOUGHT, BOUGHT_NEW, BOUGHT_WORST, HOME_API, HOME_API_EMPTY, HOME_API_WORST, LONG_CHOICE, MILK_CHOICE, NEW_CHOICE, PANTRY, PANTRY_WORST, SHOP, SHOP_EMPTY, SHOP_NOT_YET, SHOP_WORST, shopApi } from "./fixtures";
+import { DATA_CHECKS, DATA_PURCHASES, DATA_WORST, BOUGHT, BOUGHT_NEW, BOUGHT_WORST, HOME_API, HOME_API_EMPTY, HOME_API_WORST, LONG_CHOICE, MILK_CHOICE, NEW_CHOICE, PANTRY, PANTRY_WORST, SHOP, SHOP_EMPTY, SHOP_NOT_YET, SHOP_WORST, shopApi, FOODS, FOODS_WORST, OWN, SHOP_OWN } from "./fixtures";
 
 const OUT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../docs/ui-shots");
 const DESKTOP = Number(process.env.SHOT_WIDTH ?? 1440); // SHOT_WIDTH=1280 for a smaller laptop
@@ -68,6 +68,17 @@ export const SCREENS: Screen[] = [
   { name: "shopping-first-run", url: "/shopping", api: { ...SIGNED_IN, ...replies(shopApi(SHOP_EMPTY)) } },
   { name: "shopping-no-check-yet", url: "/shopping", api: { ...SIGNED_IN, ...replies(shopApi(SHOP_NOT_YET)) } },
   { name: "shopping-worst", url: "/shopping", api: { ...SIGNED_IN, ...replies(shopApi(SHOP_WORST)) } },
+  { name: "shopping-own", url: "/shopping", api: { ...SIGNED_IN, ...replies(shopApi(SHOP_OWN)) },
+    open: async (page) => { await page.getByRole("checkbox", { name: "Dish soap" }).check(); await page.getByLabel("Add something else").fill("salt"); await page.getByRole("button", { name: "Add", exact: true }).click(); await page.getByRole("alert").waitFor(); } },
+  { name: "shopping-own-first-run", url: "/shopping", api: { ...SIGNED_IN, ...replies(shopApi({ ...SHOP_EMPTY, own: OWN })) } },
+  { name: "data-foods", url: "/data", api: { ...SIGNED_IN, "GET /api/purchases": jsonReply(DATA_PURCHASES), "GET /api/checks": jsonReply(DATA_CHECKS), "GET /api/foods": jsonReply(FOODS) },
+    open: async (page) => { await page.getByRole("tab", { name: "Foods" }).click(); await page.getByRole("button", { name: /^Change/ }).first().click(); } },
+  { name: "data-foods-worst", url: "/data", api: { ...SIGNED_IN, "GET /api/purchases": jsonReply(DATA_PURCHASES), "GET /api/checks": jsonReply(DATA_CHECKS), "GET /api/foods": jsonReply(FOODS_WORST) },
+    open: async (page) => { await page.getByRole("tab", { name: "Foods" }).click(); await page.getByText("Jo", { exact: true }).scrollIntoViewIfNeeded(); } },
+  { name: "data-foods-empty", url: "/data", api: { ...SIGNED_IN, "GET /api/purchases": jsonReply(DATA_PURCHASES), "GET /api/checks": jsonReply(DATA_CHECKS), "GET /api/foods": jsonReply([]) },
+    open: async (page) => { await page.getByRole("tab", { name: "Foods" }).click(); } },
+  { name: "bill-old", url: "/bought", api: { ...BUYING, "POST /api/bills/parse": jsonReply({ ...BILL_READING, date: "2026-01-12" }) },
+    open: async (page) => { await pasteBill(page); await page.getByRole("button", { name: "Save 3 purchases" }).click(); await page.getByRole("alert").waitFor(); } },
   { name: "data", url: "/data", api: { ...SIGNED_IN, "GET /api/purchases": jsonReply(DATA_PURCHASES), "GET /api/checks": jsonReply(DATA_CHECKS) } },
   { name: "data-checks", url: "/data", api: { ...SIGNED_IN, "GET /api/purchases": jsonReply(DATA_PURCHASES), "GET /api/checks": jsonReply(DATA_CHECKS) },
     open: async (page) => { await page.getByRole("tab", { name: "Pantry checks" }).click(); } },

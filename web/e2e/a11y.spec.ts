@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { ANA, fakeApi, jsonReply, replies, type Handler } from "./api";
 import { apiFor, DATA_SCREENS, STATES } from "./states";
-import { BOUGHT, DATA_CHECKS, DATA_PURCHASES, DATA_WORST, HOME_API, HOME_API_EMPTY, HOME_API_WORST, MILK_CHOICE, PANTRY, PANTRY_WORST, SHOP, SHOP_WORST, shopApi, BOUGHT_WORST } from "./fixtures";
+import { BOUGHT, DATA_CHECKS, DATA_PURCHASES, DATA_WORST, HOME_API, HOME_API_EMPTY, HOME_API_WORST, MILK_CHOICE, PANTRY, PANTRY_WORST, SHOP, SHOP_WORST, shopApi, BOUGHT_WORST, FOODS_WORST, OWN, SHOP_EMPTY, SHOP_OWN } from "./fixtures";
 
 const BILL_ROWS = { date: "2026-12-12", skipped: ["THANK YOU, VISIT AGAIN"], rows: [{ food: "Milk", quantity: 2, unit: "L", total_price: 120 }, { food: "Eggs", quantity: 12, unit: "piece", total_price: 84 }] };
 const SIGNED_IN = { "GET /api/me": jsonReply(ANA) };
@@ -15,6 +15,15 @@ interface Scene { name: string; url: string; api: Record<string, Handler>; befor
 const laptopShows = (part: string) => async (page: Page) => {
   if (page.viewportSize()!.width === SIZES.desktop.width) await expect(page.locator(part).first()).toBeVisible();
 };
+const pasteBill = async (page: Page) => {
+  await page.getByRole("button", { name: /^Scan a bill/ }).click();
+  await page.getByRole("button", { name: "Paste text" }).click();
+  await page.getByLabel("Paste a shopping bill").fill("Milk 2 L 120");
+  await page.getByRole("button", { name: "Read the text" }).click();
+  await page.getByRole("group", { name: "Row 2" }).waitFor();
+};
+const saveBill = async (page: Page) => { await page.getByRole("button", { name: "Save 2 purchases" }).click(); await page.getByRole("alert").waitFor(); };
+const billOf = (date: string) => ({ ...SIGNED_IN, "GET /api/bought": jsonReply(BOUGHT), "POST /api/bills/parse": jsonReply({ ...BILL_ROWS, date }) });
 const SCENES: Scene[] = [
   { name: "sign in", url: "/", api: SIGNED_OUT },
   { name: "not allowed", url: "/?signin=not_allowed", api: SIGNED_OUT },
@@ -34,13 +43,19 @@ const SCENES: Scene[] = [
   { name: "bill photo", url: "/bought", api: { ...SIGNED_IN, "GET /api/bought": jsonReply(BOUGHT) },
     open: async (page) => { await page.getByRole("button", { name: /^Scan a bill/ }).click(); } },
   { name: "bill review", url: "/bought", api: { ...SIGNED_IN, "GET /api/bought": jsonReply(BOUGHT), "POST /api/bills/parse": jsonReply(BILL_ROWS) },
-    open: async (page) => {
-      await page.getByRole("button", { name: /^Scan a bill/ }).click();
-      await page.getByRole("button", { name: "Paste text" }).click();
-      await page.getByLabel("Paste a shopping bill").fill("Milk 2 L 120");
-      await page.getByRole("button", { name: "Read the text" }).click();
-      await page.getByRole("group", { name: "Row 2" }).waitFor();
-    } },
+    open: pasteBill },
+  { name: "bill from long ago", url: "/bought", api: billOf("2026-01-12"),
+    open: async (page) => { await pasteBill(page); await page.getByLabel("Yes, that date is right").waitFor(); await saveBill(page); } },
+  { name: "bill date refused", url: "/bought", api: billOf("2026-12-12"),
+    open: async (page) => { await pasteBill(page); await page.getByLabel("Date on the bill").fill("2099-01-01"); await saveBill(page); } },
+  { name: "shopping own items", url: "/shopping", api: { ...SIGNED_IN, ...replies(shopApi(SHOP_OWN)) },
+    open: async (page) => { await page.getByLabel("Add something else").fill("salt"); await page.getByRole("button", { name: "Add", exact: true }).click(); await page.getByRole("alert").waitFor(); } },
+  { name: "shopping first run with own items", url: "/shopping", api: { ...SIGNED_IN, ...replies(shopApi({ ...SHOP_EMPTY, own: OWN })) },
+    open: async (page) => { await page.getByRole("checkbox", { name: "Salt" }).waitFor(); } },
+  { name: "my data foods worst case", url: "/data", api: { ...SIGNED_IN, "GET /api/purchases": jsonReply(DATA_PURCHASES), "GET /api/checks": jsonReply(DATA_CHECKS), "GET /api/foods": jsonReply(FOODS_WORST) },
+    open: async (page) => { await page.getByRole("tab", { name: "Foods" }).click(); await page.getByRole("button", { name: /^Change/ }).first().click(); await page.getByLabel("Name").waitFor(); } },
+  { name: "my data change a purchase", url: "/data", api: { ...SIGNED_IN, "GET /api/purchases": jsonReply(DATA_PURCHASES), "GET /api/checks": jsonReply(DATA_CHECKS) },
+    open: async (page) => { await page.getByRole("button", { name: /^Change/ }).first().click(); await page.getByLabel("Date").waitFor(); } },
   { name: "account", url: "/account", api: SIGNED_IN },
   { name: "account ready to confirm", url: "/account", api: SIGNED_IN,
     open: async (page) => { await page.getByLabel(/Type reset/).fill("reset"); await page.getByLabel(/Type your email/).fill(ANA.email); } },

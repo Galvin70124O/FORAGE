@@ -18,7 +18,7 @@ export const CATEGORIES = ["Dairy", "Vegetables", "Fruits", "Grains", "Pulses", 
 export const EARLIEST_DAY = "2000-01-01"; // the API's: before this a date is a typing slip
 const MAX_AMOUNT = 100_000; // the API's limits, so the browser stops a typo before the request does
 const MAX_PRICE = 10_000_000;
-const MAX_SHELF_LIFE = 3650;
+export const MAX_SHELF_LIFE = 3650;
 
 /** Why nothing can be bought on this day of the phone's calendar, or null. ISO days compare as text. */
 export function dayProblem(day: string): Key | null {

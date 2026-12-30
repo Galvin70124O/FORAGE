@@ -4,7 +4,7 @@ import { failureText, useWrite } from "../api/useWrite";
 import { Picture } from "../food/Picture";
 import { isoDate, rupees, shortDate, unitLabel } from "../format";
 import { t, useLang, type Key } from "../i18n";
-import { UNITS } from "./BoughtForm";
+import { dayProblem, UNITS } from "./BoughtForm";
 
 export type Kind = "purchases" | "checks";
 /** A row as GET /api/purchases or /api/checks gives it: which of the amounts are there depends on the kind. */
@@ -42,10 +42,6 @@ const FIELDS: Record<Kind, Field[]> = {
     { key: "total_price", label: "paid_label", clearable: true }, { key: "date", label: "date", clearable: false }],
   checks: [{ key: "remaining", label: "left_label", clearable: false }, { key: "wasted", label: "thrown_away", clearable: false }],
 };
-const EARLIEST_DAY = "2000-01-01"; // the API's limit
-
-/** Why a purchase can't have this day (YYYY-MM-DD sorts as text), or null. Today is the phone's, asked when it is needed. */
-const dayProblem = (day: string): Key | null => (day > isoDate(new Date()) ? "future_date" : day < EARLIEST_DAY ? "too_old" : null);
 
 /** The list to choose from, with what is there now first if it is not one of them, so opening a form changes nothing. */
 export const offered = (list: string[], now: string): string[] => (list.includes(now) ? list : [now, ...list]);
