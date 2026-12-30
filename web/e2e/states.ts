@@ -31,6 +31,7 @@ const never: Handler = () => new Promise<void>(() => undefined); // a request th
 const fakeClock = async (page: Page) => { await page.clock.install(); };
 /** Let the screen start its request (its timers begin then), and only then move the clock. */
 const jumpAhead = (ms: number) => async (page: Page) => {
+  await page.getByRole("navigation", { name: "Main" }).waitFor(); // until then "Loading" is the sign-in check's
   await page.getByRole("status", { name: "Loading" }).first().waitFor();
   await page.clock.fastForward(ms);
 };
