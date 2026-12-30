@@ -15,9 +15,9 @@ const LIST = {
   items: [{ food: "Bread", amount: "1 loaf", category: "Bakery" }, { food: "Milk", amount: "2 litres", category: "Dairy" }, { food: "Rice", amount: "5 kg", category: "Grains" }],
   enough: [{ food: "Onion", category: "Vegetables" }],
 };
-const open = (body: unknown = LIST, routes = {}) => {
+const open = (shopping: unknown = LIST, foods: unknown[] = []) => {
   window.history.replaceState({}, "", "/shopping");
-  return mockApi({ "GET /api/me": json(ANA), "GET /api/shopping": json(body), ...routes });
+  return mockApi({ "GET /api/me": json(ANA), "GET /api/shopping/all": json({ shopping, pantry: { empty: false, foods } }) });
 };
 const row = (name: string) => screen.getByRole("checkbox", { name: new RegExp(`^${name}`) });
 
@@ -54,15 +54,23 @@ describe("the list", () => {
     expect(screen.getByText(/Amounts are your usual use for 7 days minus what you still have/)).toBeInTheDocument();
   });
 
-  it("shows how full a food to skip is once the pantry answers, and guesses nothing when it does not", async () => {
+  it("asks once for everything, for the phone's own day and language", async () => {
+    const { seen } = open();
+    render(<App />);
+    await screen.findByRole("list", { name: "Shopping list" });
+    const asked = seen.map((call) => call.path.replace(/\d{4}-\d{2}-\d{2}/, "DAY")).filter((path) => path.includes("DAY"));
+    expect(asked).toEqual(["/api/shopping/all?today=DAY&lang=en"]);
+  });
+
+  it("shows how full a food to skip is, and guesses nothing when the pantry does not have it", async () => {
     const onion = { food: "Onion", category: "Vegetables", unit: "kg", expected: 1.5, expected_text: "1.5 kg", available: 2, full_text: "2 kg", days_left: 9, after_purchase: 2, last_check: null };
     const skipped = async () => within(await screen.findByRole("list", { name: "Skip this week" })).getByRole("listitem");
-    open(LIST, { "GET /api/pantry": json({ detail: "server_error" }, 500) });
+    open();
     const { unmount } = render(<App />);
     expect(await skipped()).toHaveTextContent(/^Onion$/);
     expect((await skipped()).querySelector(".pic__used")).toBeNull();
     unmount();
-    open(LIST, { "GET /api/pantry": json({ empty: false, foods: [onion] }) });
+    open(LIST, [onion]);
     render(<App />);
     expect(await screen.findByText("1.5 kg")).toBeInTheDocument();
     expect((await skipped()).querySelector(".pic__used")).not.toBeNull();

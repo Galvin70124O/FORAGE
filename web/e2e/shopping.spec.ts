@@ -1,12 +1,12 @@
 // BUILD_PLAN 2.8: ticked items clear, and the WhatsApp link carries exactly the list on screen; worst-case data (break-ui).
 import { expect, test, type Page } from "@playwright/test";
-import { ANA, fakeApi, jsonReply } from "./api";
-import { SHOP, SHOP_WORST } from "./fixtures";
+import { ANA, fakeApi, jsonReply, replies } from "./api";
+import { SHOP, SHOP_WORST, shopApi } from "./fixtures";
 
 const noSideScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 
 test("ticked items clear, and the WhatsApp link carries exactly the list left", async ({ page }) => {
-  await fakeApi(page, { "GET /api/me": jsonReply(ANA), "GET /api/shopping": jsonReply(SHOP) });
+  await fakeApi(page, { "GET /api/me": jsonReply(ANA), ...replies(shopApi(SHOP)) });
   await page.goto("/shopping");
   await expect(page.getByRole("list", { name: "Skip this week" })).toContainText("Atta");
   await page.getByRole("checkbox", { name: /^Milk/ }).check();
@@ -24,7 +24,7 @@ test("ticked items clear, and the WhatsApp link carries exactly the list left", 
 for (const width of [320, 390]) {
   test(`the worst realistic data does not break Shopping at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
-    await fakeApi(page, { "GET /api/me": jsonReply(ANA), "GET /api/shopping": jsonReply(SHOP_WORST) });
+    await fakeApi(page, { "GET /api/me": jsonReply(ANA), ...replies(shopApi(SHOP_WORST)) });
     await page.goto("/shopping");
     await expect(page.getByRole("list", { name: "Skip this week" }).getByRole("listitem")).toHaveCount(12);
     await expect(page.getByRole("checkbox")).toHaveCount(43);
