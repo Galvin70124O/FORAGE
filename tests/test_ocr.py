@@ -1,5 +1,6 @@
 """Bill photos -> text: clean_ocr_text rules, read_bill_image on receipts drawn here with Pillow, and refusals."""
 
+import datetime as dt
 import io
 import os
 import re
@@ -216,6 +217,30 @@ def test_the_three_tesseract_runs_share_one_deadline(monkeypatch):
     assert result.text == "" and result.warnings == ["ocr_too_slow"]
 
 
+# --- the bill's date: read from the raw text, because clean_ocr_text drops that line ----
+
+
+@pytest.mark.parametrize("block, column, date", [
+    ("Date: 03/12/2026\nMilk 2L 60", "Milk 2L 60", dt.date(2026, 12, 3)),  # the reading that is kept has it
+    ("Milk 2L 60\nBread 45", "Date: 03/12/2026\nMilk 2L 60", dt.date(2026, 12, 3)),  # only the other one has it
+    ("Date: 03/12/2026\nMilk 2L 60", "Date: 03-Dec-26\nMilk 2L 60", dt.date(2026, 12, 3)),
+    ("Date: 03/12/2026\nMilk 2L 60", "Date: 08/12/2026\nMilk 2L 60", None),  # they disagree: not clear
+    ("Milk 2L 60", "Milk 2L 60", None)])
+def test_the_date_comes_from_either_reading_and_only_if_they_agree(block, column, date, monkeypatch):
+    readings = {"6": block, "4": column}
+    monkeypatch.setattr(ocr, "_upright", lambda image, deadline: image)
+    monkeypatch.setattr(ocr, "_read", lambda png_bytes, psm, deadline: (readings.pop(psm), 90.0))  # each is read once
+    monkeypatch.setattr(ocr, "bill_date", lambda text, today: ocr_date(text))
+    result = read_bill_image(png(receipt()))
+    assert result.date == date and "03" not in result.text and readings == {}
+
+
+def ocr_date(text: str) -> dt.date | None:
+    """bill_date on a fixed day, so these bills don't become future or past ones with the calendar."""
+    from bill_date import bill_date
+    return bill_date(text, dt.date(2026, 12, 31))
+
+
 # --- read_bill_image on generated receipts (needs Tesseract) ------------------------
 
 ITEMS = ["TOMATO 1KG 40.00", "MILK 2L 60.00", "EGGS X12 84.00", "BREAD 45.00", "CARROT 500G 35.00"]
@@ -249,6 +274,15 @@ def test_read_bill_image_gives_rows_parse_bill_reads(image):
     rows, _ = parse_bill(result.text)
     assert list(rows.itertuples(index=False, name=None)) == EXPECTED
     assert result.confidence > 60 and result.warnings == []
+
+
+@needs_tesseract
+@pytest.mark.parametrize("name, date", [("plain.jpg", dt.date(2026, 12, 3)), ("sideways.jpg", dt.date(2026, 12, 3)),
+                                        ("low_contrast.png", dt.date(2026, 12, 3)), ("columns.jpg", dt.date(2026, 12, 4))])
+def test_the_date_on_a_bill_photo_is_read(name, date, monkeypatch):
+    monkeypatch.setattr(ocr, "bill_date", lambda text, today: ocr_date(text))
+    photo = Path(__file__).resolve().parent / "fixtures" / "bills" / name
+    assert read_bill_image(photo.read_bytes()).date == date
 
 
 COLUMN_ITEMS = [("TOOR DAL 1KG", "1", "165.00", "165.00"), ("ONION", "1.250", "40.00", "50.00"),
