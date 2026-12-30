@@ -663,11 +663,13 @@ STRINGS: dict[str, dict[str, str]] = {
     "title_account": {"en": "Account", "hi": "खाता", "ta": "கணக்கு"},
     "reset_account": {"en": "Reset my account", "hi": "मेरा खाता रीसेट करें", "ta": "என் கணக்கை மீட்டமை"},
     "reset_what": {
-        "en": "This deletes, for good, every purchase, pantry check and food you have logged. You stay signed in, and "
+        "en": "This deletes, for good, every purchase, pantry check and food you have logged, and the items you added to "
+              "your shopping list. You stay signed in, and "
               "your settings stay.",
-        "hi": "इससे आपकी लिखी हर खरीदारी, रसोई जाँच और चीज़ हमेशा के लिए मिट जाएगी। आप साइन इन रहेंगे और आपकी सेटिंग्स "
+        "hi": "इससे आपकी लिखी हर खरीदारी, रसोई जाँच और चीज़, और खरीदारी सूची में आपकी जोड़ी हुई चीज़ें, हमेशा के लिए मिट जाएँगी। आप साइन इन रहेंगे और आपकी सेटिंग्स "
               "बनी रहेंगी।",
-        "ta": "நீங்கள் பதிவு செய்த எல்லா வாங்குதல்களும் சரிபார்ப்புகளும் பொருட்களும் நிரந்தரமாக நீக்கப்படும். நீங்கள் "
+        "ta": "நீங்கள் பதிவு செய்த எல்லா வாங்குதல்களும் சரிபார்ப்புகளும் பொருட்களும், வாங்கும் பட்டியலில் நீங்கள் சேர்த்தவையும் "
+              "நிரந்தரமாக நீக்கப்படும். நீங்கள் "
               "உள்நுழைந்தே இருப்பீர்கள்; உங்கள் அமைப்புகளும் அப்படியே இருக்கும்."},
     "reset_done": {"en": "Deleted: purchases {purchases}, pantry checks {checks}, foods {foods}.",
                    "hi": "मिटाया गया: खरीदारी {purchases}, रसोई जाँचें {checks}, चीज़ें {foods}।",
@@ -765,6 +767,54 @@ STRINGS: dict[str, dict[str, str]] = {
               "क्या फेंका और क्या खरीदें।",
         "ta": "வாங்குவதைப் பதிவு செய்து, வாரம் ஒருமுறை அலமாரியைச் சரிபார்க்கவும். முதலில் எதைப் பயன்படுத்த வேண்டும், "
               "எதை வீணாக்கினீர்கள், எதை வாங்க வேண்டும் என்று FORAGE காட்டும்."},
+    # --- your own shopping items -------------------------------------------------------------------------------
+    "own_title": {"en": "Your own items", "hi": "आपकी जोड़ी हुई चीज़ें", "ta": "நீங்கள் சேர்த்தவை"},
+    "own_add": {"en": "Add something else", "hi": "कुछ और जोड़ें", "ta": "வேறு ஏதாவது சேர்க்கவும்"},
+    "own_add_button": {"en": "Add", "hi": "जोड़ें", "ta": "சேர்"},
+    "own_remove": {"en": "Remove {food}", "hi": "{food} हटाएँ", "ta": "{food} நீக்கு"},
+    "own_on_list": {"en": "{food} is already on your list.", "hi": "{food} पहले से आपकी सूची में है।",
+                    "ta": "{food} ஏற்கனவே உங்கள் பட்டியலில் உள்ளது."},
+    "own_full": {"en": "You have {n} items of your own, the most a list can hold. Remove one first.",
+                 "hi": "आपकी जोड़ी हुई {n} चीज़ें हो गई हैं, सूची में इससे ज़्यादा नहीं आ सकतीं। पहले कोई एक हटाएँ।",
+                 "ta": "நீங்கள் {n} பொருட்களைச் சேர்த்துவிட்டீர்கள்; இதற்கு மேல் சேர்க்க முடியாது. முதலில் ஒன்றை நீக்கவும்."},
+    "own_note": {"en": "These stay until you remove them, on every device you sign in on.",
+                 "hi": "हटाने तक ये बनी रहेंगी, हर उस डिवाइस पर जहाँ आप साइन इन करें।",
+                 "ta": "நீங்கள் நீக்கும் வரை, உள்நுழையும் எல்லாச் சாதனங்களிலும் இவை இருக்கும்."},
+    # --- My data: foods, and a purchase's date -----------------------------------------------------------------
+    "foods_tab": {"en": "Foods", "hi": "चीज़ें", "ta": "பொருட்கள்"},
+    "foods_note": {"en": "Fix a name, type or shelf life that is wrong. A new name shows on everything you have logged "
+                         "for that food.",
+                   "hi": "नाम, किस्म या कितने दिन ठीक रहती है, गलत हो तो यहाँ ठीक करें। नया नाम उस चीज़ की हर पुरानी एंट्री पर भी "
+                         "दिखेगा।",
+                   "ta": "பெயர், வகை அல்லது எத்தனை நாள் நன்றாக இருக்கும் என்பது தவறாக இருந்தால் இங்கே திருத்தவும். புதிய பெயர் "
+                         "அந்தப் பொருளின் எல்லாப் பதிவுகளிலும் தோன்றும்."},
+    "food_name": {"en": "Name", "hi": "नाम", "ta": "பெயர்"},
+    "food_days": {"en": "Stays good {n} days", "hi": "{n} दिन ठीक रहती है", "ta": "{n} நாட்கள் நன்றாக இருக்கும்"},
+    "food_days_one": {"en": "Stays good 1 day", "hi": "1 दिन ठीक रहती है", "ta": "1 நாள் நன்றாக இருக்கும்"},
+    "food_days_unknown": {"en": "Shelf life not set", "hi": "कितने दिन ठीक रहती है, यह नहीं लिखा",
+                          "ta": "எத்தனை நாள் நன்றாக இருக்கும் என்று குறிப்பிடவில்லை"},
+    "food_days_range": {"en": "Days must be a whole number from 0 to {max}.", "hi": "दिन 0 से {max} तक की पूरी संख्या होनी चाहिए।",
+                        "ta": "நாட்கள் 0 முதல் {max} வரை முழு எண்ணாக இருக்க வேண்டும்."},
+    "change_food_label": {"en": "Change {food}", "hi": "{food} बदलें", "ta": "{food} மாற்று"},
+    "name_taken": {"en": "You already have a food called {food}. Choose another name.",
+                   "hi": "{food} नाम की चीज़ पहले से है। कोई और नाम चुनें।",
+                   "ta": "{food} என்ற பெயரில் ஏற்கனவே ஒரு பொருள் உள்ளது. வேறு பெயரைத் தேர்ந்தெடுக்கவும்."},
+    "too_old": {"en": "Choose a date from the year 2000 or later.", "hi": "सन 2000 या उसके बाद की तारीख चुनें।",
+                "ta": "2000-ஆம் ஆண்டு அல்லது அதற்குப் பிந்தைய தேதியைத் தேர்ந்தெடுக்கவும்."},
+    # --- the bill's date ---------------------------------------------------------------------------------------
+    "bill_day": {"en": "Date on the bill", "hi": "बिल की तारीख", "ta": "பில்லில் உள்ள தேதி"},
+    "bill_day_read": {"en": "Read from the bill. Check it before you save.", "hi": "बिल से पढ़ी गई। सेव करने से पहले जाँच लें।",
+                      "ta": "பில்லிலிருந்து படிக்கப்பட்டது. சேமிக்கும் முன் சரிபார்க்கவும்."},
+    "bill_day_today": {"en": "No clear date was found on the bill, so this is today. Change it if you shopped on another day.",
+                       "hi": "बिल पर साफ़ तारीख नहीं मिली, इसलिए आज की तारीख है। किसी और दिन खरीदा हो तो बदल दें।",
+                       "ta": "பில்லில் தெளிவான தேதி கிடைக்கவில்லை, எனவே இன்றைய தேதி உள்ளது. வேறு நாளில் வாங்கியிருந்தால் மாற்றவும்."},
+    "bill_day_missing": {"en": "Choose the day you shopped.", "hi": "जिस दिन खरीदा, वह तारीख चुनें।",
+                         "ta": "வாங்கிய நாளைத் தேர்ந்தெடுக்கவும்."},
+    "bill_day_old": {"en": "{date} is {days} days ago.", "hi": "{date} को {days} दिन हो चुके हैं।",
+                     "ta": "{date} முடிந்து {days} நாட்கள் ஆகின்றன."},
+    "bill_day_old_yes": {"en": "Yes, that date is right", "hi": "हाँ, यह तारीख सही है", "ta": "ஆம், அந்தத் தேதி சரி"},
+    "bill_day_confirm": {"en": "Confirm the old date or change it, then save.", "hi": "पुरानी तारीख की पुष्टि करें या उसे बदलें, फिर सेव करें।",
+                         "ta": "பழைய தேதியை உறுதிசெய்யவும் அல்லது மாற்றவும், பிறகு சேமிக்கவும்."},
 }
 
 

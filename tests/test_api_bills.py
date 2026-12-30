@@ -177,7 +177,7 @@ def test_a_reading_comes_back_as_text_and_rows_to_review_and_nothing_is_saved(an
     response = ana.post("/api/bills/read", json=photo_body(TINY_JPEG), headers=WRITE)
     assert response.status_code == 200
     assert response.json() == {
-        "text": "Milk 2 L 120\nClub 7 45", "warnings": [], "skipped": [],
+        "text": "Milk 2 L 120\nClub 7 45", "warnings": [], "skipped": [], "date": None,
         "rows": [{"food": "Milk", "quantity": 2.0, "unit": "L", "total_price": 120.0, "category": "Dairy"},
                  {"food": "Club", "quantity": 7.0, "unit": "unit", "total_price": 45.0, "category": None}]}
     assert ana.get("/api/purchases").json() == [] and ana.get("/api/foods").json() == []
@@ -192,7 +192,7 @@ def test_low_confidence_still_gives_the_reading_with_its_warning(ana, monkeypatc
 def test_parse_turns_corrected_text_into_rows_and_lists_the_lines_it_could_not_read(ana):
     response = ana.post("/api/bills/parse", json={"text": "Milk 2 L 120\nThank you\n\nEggs x12 84"}, headers=WRITE)
     assert response.status_code == 200
-    assert response.json() == {"skipped": ["Thank you"], "rows": [
+    assert response.json() == {"skipped": ["Thank you"], "date": None, "rows": [
         {"food": "Milk", "quantity": 2.0, "unit": "L", "total_price": 120.0, "category": "Dairy"},
         {"food": "Eggs", "quantity": 12.0, "unit": "piece", "total_price": 84.0, "category": "Eggs"}]}
 

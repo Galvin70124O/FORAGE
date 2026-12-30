@@ -73,3 +73,12 @@ def test_a_deployed_api_refuses_a_sqlite_database_that_its_host_would_wipe():
 def test_settings_repr_hides_secrets():
     shown = repr(settings())
     assert not any(secret in shown for secret in SECRET_VALUES.values())
+
+
+def test_health_needs_no_sign_in_and_never_touches_the_store():
+    # the keep-awake pinger calls this every 10 minutes: a query here would keep Neon's compute awake all day
+    class Untouchable:
+        def __getattr__(self, name):
+            raise AssertionError(f"/api/health used the store: {name}")
+    response = TestClient(create_app(settings(), Untouchable()), base_url="https://testserver").get("/api/health")
+    assert response.status_code == 200 and response.json() == {"status": "ok"}

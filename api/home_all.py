@@ -35,4 +35,4 @@ def home_screen(user: User, store: Db, today: Annotated[dt.date | None, Query()]
     base = basis(buys, checks, day)
     return HomeScreen(figures=figures_from(buys, checks, base, day, lang),
                       pantry=screen_from(buys, checks, base.stock, base.batches, day, lang),
-                      shopping=list_from(buys, base, lang))
+                      shopping=list_from(buys, base, lang, store.shop_items(user.user_id)))

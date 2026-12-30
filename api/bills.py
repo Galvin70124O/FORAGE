@@ -14,6 +14,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import binascii
+import datetime as dt
 import re
 import threading
 import time
@@ -26,8 +27,10 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field, ValidationError
 from starlette.concurrency import run_in_threadpool
 
+from api import kitchen
 from api.bought import categories_of
 from api.kitchen import Db, Strict, User
+from bill_date import bill_date
 from pantry import parse_bill
 
 MAX_PHOTO_BYTES = 10 * 1024 * 1024  # ocr.MAX_BYTES: ocr loads Pillow, so it is imported on the first reading only
@@ -64,6 +67,7 @@ class BillRow(BaseModel):
 class BillRows(BaseModel):
     rows: list[BillRow]
     skipped: list[str]  # lines that are not an item with a price, shown so the person can add what is missing
+    date: dt.date | None  # the bill's own date, for the person to check; None: no clear one, so the app offers today
 
 
 class BillReading(BillRows):
@@ -142,11 +146,13 @@ async def uploaded_photo(request: Request) -> bytes:
     return data
 
 
-def rows_for(text: str, stored) -> BillRows:
+def rows_for(text: str, stored, date: dt.date | None) -> BillRows:
+    if date and kitchen.purchase_day_problem(date):
+        date = None  # misread: a purchase could not be saved with it
     rows, skipped = parse_bill(text, list(stored["name"]))
     kinds = categories_of(rows["food"], stored)
     return BillRows(rows=[{**row, "category": kinds[row["food"]]} for row in rows.to_dict("records")],
-                    skipped=[line.strip() for line in skipped])
+                    skipped=[line.strip() for line in skipped], date=date)
 
 
 @router.post("/read")
@@ -172,9 +178,9 @@ async def read_bill(request: Request, user: User, store: Db) -> BillReading:
     if failed:
         raise refuse(FAILED[failed], failed)
     stored = await run_in_threadpool(store.foods, user.user_id)
-    return BillReading(text=result.text, warnings=result.warnings, **rows_for(result.text, stored).model_dump())
+    return BillReading(text=result.text, warnings=result.warnings, **rows_for(result.text, stored, result.date).model_dump())
 
 
 @router.post("/parse")
 def parse(body: BillText, user: User, store: Db) -> BillRows:
-    return rows_for(body.text, store.foods(user.user_id))
+    return rows_for(body.text, store.foods(user.user_id), bill_date(body.text, kitchen.server_today()))

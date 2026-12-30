@@ -10,11 +10,13 @@ Data model (one row per event, consumption is derived later):
     foods          a user's foods with default category, unit and shelf life
     purchases      "I bought": date, food, quantity, unit, total price paid
     pantry_checks  "Pantry check": date, food, quantity remaining, quantity wasted
-    settings       per-user key/value preferences
+    settings       per-user key/value preferences, and one row per item the person added to their shopping list
 """
 
 from __future__ import annotations
 
+import hashlib
+import json
 import re
 import time
 from datetime import date as Date, datetime, timezone
@@ -111,8 +113,16 @@ PURCHASE_COLUMNS = ["id", "date", "food", "category", "quantity", "unit", "total
 CHECK_COLUMNS = ["id", "date", "food", "category", "unit", "remaining", "wasted", "shelf_life_days"]
 
 
+SHOP_KEY = "shop:"  # settings rows that hold a shopping item, one each
+MAX_SHOP_ITEMS = 50  # per person
+
+
 class NotFound(LookupError):
     """The row does not exist for this user (it may belong to someone else)."""
+
+
+class ShopFull(Exception):
+    """The person already has MAX_SHOP_ITEMS items of their own on the shopping list."""
 
 
 def name_key(name: str) -> str:
@@ -424,10 +434,11 @@ class Store:
 
     @with_retry
     def reset_user(self, user_id: int) -> dict[str, int]:
-        """Reset my account: delete this user's pantry checks, purchases and foods in one transaction; the login row
-        and settings stay (decision 16). Returns how many of each went."""
+        """Reset my account: delete this user's pantry checks, purchases, foods and own shopping items in one
+        transaction; the login row and settings stay (decision 16). Returns how many of the first three went."""
         counts = {}
         with self.engine.begin() as conn:
+            conn.execute(delete(settings).where(settings.c.user_id == user_id, settings.c.key.startswith(SHOP_KEY)))
             for name, table in (("checks", pantry_checks), ("purchases", purchases), ("foods", foods)):
                 counts[name] = conn.execute(delete(table).where(table.c.user_id == user_id)).rowcount
         return {"purchases": counts["purchases"], "checks": counts["checks"], "foods": counts["foods"]}
@@ -455,6 +466,45 @@ class Store:
                                    .values(value=value)).rowcount
             if not updated:
                 conn.execute(insert(settings).values(user_id=user_id, key=key, value=value))
+
+    # own shopping items -----------------------------------------------------
+    # One settings row per item: two devices saving at once touch different rows, so neither can undo the other.
+    @staticmethod
+    def _shop_key(name: str) -> str:
+        return SHOP_KEY + hashlib.sha256(name_key(name).encode()).hexdigest()  # 69 characters; the column holds 80
+
+    @with_retry
+    def shop_items(self, user_id: int) -> list[str]:
+        """The person's own shopping items, oldest first."""
+        with self.engine.connect() as conn:
+            rows = conn.execute(select(settings.c.value).where(settings.c.user_id == user_id,
+                                                               settings.c.key.startswith(SHOP_KEY))).scalars().all()
+        return [item["name"] for item in sorted(map(json.loads, rows), key=lambda item: (item["added"], item["name"]))]
+
+    @with_retry
+    def add_shop_item(self, user_id: int, name: str) -> None:
+        """Add an item; one that is already there stays as it is. ShopFull when there are MAX_SHOP_ITEMS."""
+        name, key = clean_name(name), self._shop_key(name)
+        with self.engine.begin() as conn:
+            # Writing the person's own row, unchanged, makes a second device wait here until this add is finished:
+            # the count below is then exact, and the same item can't be added twice.
+            if conn.execute(update(users).where(users.c.id == user_id).values(id=user_id)).rowcount == 0:
+                raise NotFound(f"User {user_id} not found.")
+            keys = conn.execute(select(settings.c.key).where(settings.c.user_id == user_id,
+                                                             settings.c.key.startswith(SHOP_KEY))).scalars().all()
+            if key in keys:
+                return
+            if len(keys) >= MAX_SHOP_ITEMS:
+                raise ShopFull
+            conn.execute(insert(settings).values(user_id=user_id, key=key, value=json.dumps(
+                {"name": name, "added": _now().isoformat()}, ensure_ascii=False)))
+
+    @with_retry
+    def remove_shop_items(self, user_id: int, names: list[str]) -> None:
+        """Remove these items; one that is already gone (removed on another device) is no error."""
+        with self.engine.begin() as conn:
+            conn.execute(delete(settings).where(settings.c.user_id == user_id,
+                                                settings.c.key.in_([self._shop_key(name) for name in names])))
 
 
 def normalise_database_url(url: str) -> str:
