@@ -20,16 +20,13 @@ python scripts/check_database.py    # isolation smoke test with two throwaway us
 
 Both scripts read the URL from the secrets file and never print it. `postgresql://` URLs are switched to the psycopg 3 driver automatically.
 
-### Two database keys
-
-Your local `.streamlit/secrets.toml` can hold two Neon URLs:
+### The database key
 
 | Key | Used by | Points at |
 | --- | --- | --- |
 | `[connections.sql] url` | the app, `init_db.py`, `check_database.py`, `cloud_simulation.py` | the branch the app should use (on Streamlit Cloud: the default, production branch) |
-| `[connections.sql_test] url` | only the Postgres store tests (`pytest -m postgres`) | the `test` branch |
 
-The tests never read `[connections.sql]` or `FORAGE_DATABASE_URL`. They are skipped when `[connections.sql_test]` (or the `FORAGE_TEST_DATABASE_URL` environment variable) is missing, and the whole test run stops if that URL is the production branch. Each test creates throwaway `@example.invalid` users and deletes them afterwards. Don't add `[connections.sql_test]` to the Streamlit Cloud secrets.
+The tests never read `secrets.toml` and never use Neon, not even its test branch (`tests/db_guard.py`). The Postgres store tests (`pytest -m postgres`) use the `FORAGE_TEST_DATABASE_URL` environment variable, which must be a Postgres on this PC, and are skipped without it. The whole run stops if that variable, `DATABASE_URL` or `FORAGE_DATABASE_URL` names any other computer.
 
 The scripts follow `[connections.sql]`. To point one at the test branch for a single run, set `FORAGE_DATABASE_URL` in that shell first:
 

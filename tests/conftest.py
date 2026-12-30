@@ -1,8 +1,8 @@
 import os
 import sys
-import tomllib
 from pathlib import Path
 
+import db_guard  # first: it hides secrets.toml before any of the app's code loads
 import pandas as pd
 import pytest
 
@@ -10,33 +10,35 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
 
-SECRETS = ROOT / ".streamlit" / "secrets.toml"
-PRODUCTION_ENDPOINT = "ep-still-pine"  # the default (production) Neon branch: tests must never reach it
-
-
 def pytest_configure(config):
-    config.addinivalue_line("markers", "postgres: store test against [connections.sql_test] url in "
-                                       ".streamlit/secrets.toml or FORAGE_TEST_DATABASE_URL (a Neon test branch); "
-                                       "skipped when neither is set")
-    refuse_production(postgres_url())
+    config.addinivalue_line("markers", "postgres: store test against FORAGE_TEST_DATABASE_URL, a Postgres on this PC; "
+                                       "skipped when it is not set")
+    problem = db_guard.problem_in_settings()
+    if problem:
+        pytest.exit(problem, returncode=2)
 
 
-def postgres_url(secrets: Path = SECRETS) -> str | None:
-    """FORAGE_TEST_DATABASE_URL or [connections.sql_test] url, when it is Postgres. Never the app's own
-    database ([connections.sql], FORAGE_DATABASE_URL), so a production URL there cannot become a test target."""
+def stop_if_refused() -> None:
+    if db_guard.refused:
+        pytest.exit(db_guard.refused[0], returncode=2)
+
+
+def pytest_collection_finish():
+    stop_if_refused()
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_protocol(item):
+    result = yield
+    stop_if_refused()
+    return result
+
+
+def postgres_url() -> str | None:
+    """FORAGE_TEST_DATABASE_URL, when it is Postgres; pytest_configure has already checked that it is on this PC."""
     from store import normalise_database_url
-    url = os.environ.get("FORAGE_TEST_DATABASE_URL")
-    if not url and secrets.exists():
-        url = tomllib.loads(secrets.read_text(encoding="utf-8")).get("connections", {}).get("sql_test", {}).get("url")
-    url = normalise_database_url(url) if url else None
-    return url if url and url.startswith("postgresql") else None
-
-
-def refuse_production(url: str | None) -> None:
-    """Stop the whole run, before any test connects, if the test database is the production branch."""
-    if url and PRODUCTION_ENDPOINT in url:
-        pytest.exit("The Postgres test URL points at the production Neon branch. Point [connections.sql_test] "
-                    "(or FORAGE_TEST_DATABASE_URL) at the test branch.", returncode=2)
+    url = normalise_database_url(os.environ.get("FORAGE_TEST_DATABASE_URL", ""))
+    return url if url.startswith("postgresql") else None
 
 
 def make_raw_row(**overrides):
