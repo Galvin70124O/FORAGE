@@ -259,6 +259,125 @@ test("rows can't be saved while the bill is being read again: the new rows would
   await expect(page.getByLabel("Upload a photo of the bill")).toBeDisabled();
 });
 
+// ---- the bill's date ----------------------------------------------------------------------------------------------
+const TODAY = "2026-12-15";
+const dayField = (page: Page) => page.getByLabel("Date on the bill");
+const oldTick = (page: Page) => page.getByRole("checkbox", { name: "Yes, that date is right" });
+
+/** A pasted bill, read on 15 Dec 2026 with this date, and what is posted when its rows are saved. */
+async function bill(page: Page, date: string | null | undefined, post?: (n: number) => Handler) {
+  const posted: Saved[] = [];
+  await page.clock.setFixedTime(new Date(`${TODAY}T10:00:00`));
+  await signedIn(page, {
+    "POST /api/bills/parse": jsonReply({ rows: READING.rows, skipped: [], date }),
+    "POST /api/purchases": (route) => {
+      posted.push(route.request().postDataJSON());
+      return (post?.(posted.length) ?? jsonReply({ id: posted.length }, 201))(route);
+    },
+  });
+  await page.getByRole("button", { name: "Paste text" }).click();
+  await page.getByLabel("Paste a shopping bill").fill(READING.text);
+  await page.getByRole("button", { name: "Read the text" }).click();
+  await expect(dayField(page)).toBeVisible();
+  return posted;
+}
+
+test("the date read from the bill is shown and dates every row", async ({ page }) => {
+  const posted = await bill(page, "2026-12-12");
+  await expect(dayField(page)).toHaveValue("2026-12-12");
+  await expect(page.getByText("Read from the bill. Check it before you save.")).toBeVisible();
+  await page.getByRole("button", { name: "Save 3 purchases" }).click();
+  await expect(page.getByText("Saved 3 purchases.")).toBeVisible();
+  expect(posted.map((row) => row.date)).toEqual(["2026-12-12", "2026-12-12", "2026-12-12"]);
+});
+
+for (const [what, date] of [["no clear date", null], ["an older API that sends none", undefined]] as const) {
+  test(`with ${what} the bill is dated today, and says so`, async ({ page }) => {
+    const posted = await bill(page, date);
+    await expect(dayField(page)).toHaveValue(TODAY);
+    await expect(page.getByText(/^No clear date was found on the bill/)).toBeVisible();
+    await page.getByRole("button", { name: "Save 3 purchases" }).click();
+    await expect(page.getByText("Saved 3 purchases.")).toBeVisible();
+    expect(new Set(posted.map((row) => row.date))).toEqual(new Set([TODAY]));
+  });
+}
+
+test("a date read from the photo stays when its corrected text, which has none, is read again", async ({ page }) => {
+  await page.clock.setFixedTime(new Date(`${TODAY}T10:00:00`));
+  await signedIn(page, { "POST /api/bills/read": jsonReply({ ...READING, date: "2026-12-12" }),
+                         "POST /api/bills/parse": jsonReply({ rows: READING.rows.slice(0, 2), skipped: [], date: null }) });
+  const photo = page.getByLabel("Upload a photo of the bill");
+  await photo.setInputFiles("../tests/fixtures/bills/plain.jpg");
+  await page.getByRole("button", { name: "Read the bill" }).click();
+  await expect(dayField(page)).toHaveValue("2026-12-12");
+  await page.getByText("Check the text").first().click();
+  await page.getByRole("button", { name: "Read the text again" }).click();
+  await expect(page.getByRole("button", { name: "Save 2 purchases" })).toBeVisible();
+  await expect(dayField(page)).toHaveValue("2026-12-12");
+  await photo.setInputFiles("../tests/fixtures/bills/columns.jpg"); // another bill: nothing of the first one's date is left
+  await expect(dayField(page)).toHaveCount(0);
+});
+
+test("a future date is refused beside the date, which is brought on screen, and nothing is sent", async ({ page }) => {
+  const posted = await bill(page, "2026-12-12");
+  await expect(dayField(page)).toHaveAttribute("max", TODAY);
+  await dayField(page).fill("2026-12-16");
+  const save = page.getByRole("button", { name: "Save 3 purchases" });
+  for (let tap = 0; tap < 2; tap++) { // the second tap must answer too, not only the first
+    await save.click();
+    await expect(page.getByRole("alert")).toHaveText("That day has not come yet.");
+    await expect.poll(() => seen(page.getByRole("alert"))).toBe(true);
+    await expect(dayField(page)).toBeFocused();
+  }
+  expect(posted).toEqual([]);
+});
+
+test("an old date is saved only after its tick", async ({ page }) => {
+  const posted = await bill(page, "2026-09-12");
+  await expect(page.getByText(/^12 Sept? is 94 days ago\.$/)).toBeVisible();
+  const save = page.getByRole("button", { name: "Save 3 purchases" });
+  await save.click();
+  await expect(page.getByRole("alert")).toHaveText("Confirm the old date or change it, then save.");
+  await expect(oldTick(page)).toBeFocused();
+  expect(posted).toEqual([]);
+  await page.keyboard.press("Space");
+  await expect(oldTick(page)).toBeChecked();
+  await save.click();
+  await expect(page.getByText("Saved 3 purchases.")).toBeVisible();
+  expect(posted.map((row) => row.date)).toEqual(["2026-09-12", "2026-09-12", "2026-09-12"]);
+});
+
+for (const [how, answer] of [["is refused by the server", jsonReply({ detail: "server_error" }, 500)], ["loses its reply", down]] as const) {
+  test(`when the second row ${how}, the date is locked and all rows end up on one day`, async ({ page }) => {
+    const posted = await bill(page, "2026-12-12", (n) => (n === 2 ? answer : jsonReply({ id: n }, 201)));
+    await page.getByRole("button", { name: "Save 3 purchases" }).click();
+    await expect(page.getByRole("alert")).toContainText("Saved 1 of 3");
+    await expect(dayField(page)).toBeDisabled();
+    await page.getByRole("button", { name: "Save 2 purchases" }).click();
+    await expect(page.getByText("Saved 3 purchases.")).toBeVisible();
+    expect(posted.map((row) => [row.food, row.date])).toEqual([
+      ["Milk", "2026-12-12"], ["Eggs", "2026-12-12"], ["Eggs", "2026-12-12"], ["Bread", "2026-12-12"]]);
+  });
+}
+
+test("the date, its tick and its message fit a 320 px phone in every language, with targets of 44 px", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await bill(page, "2026-09-12");
+  for (const lang of ["English", "हिन्दी", "தமிழ்"]) {
+    if (lang !== "English") {
+      await page.locator("nav").getByRole("button").last().click();
+      await page.getByRole("button", { name: lang }).click();
+      await page.keyboard.press("Escape");
+    }
+    await page.locator(".bill .button--wide").click();
+    await expect(page.getByRole("alert")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    const small = await page.locator(".bill__day input[type=date], .bill__day .bill__keep").evaluateAll(
+      (els) => els.filter((el) => el.getBoundingClientRect().height < 43.5).length);
+    expect(small).toBe(0);
+  }
+});
+
 for (const [status, detail, words] of [[429, "busy", "Another bill is being read"], [415, "unsupported_image", "couldn't be opened as a photo"],
                                        [422, "ocr_too_slow", "took too long"], [429, "too_many_reads", "20 bills"]] as const) {
   test(`a refused reading (${detail}) says why and keeps the photo`, async ({ page }) => {

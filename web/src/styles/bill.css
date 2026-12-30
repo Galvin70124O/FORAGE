@@ -1,1 +1,2 @@
 /* The bill's date. Tokens only: shape.test.ts checks this file too. */
+.bill__day { display: grid; gap: 8px; max-width: 460px; }
