@@ -224,7 +224,7 @@ One repo keeps `src/` shared without packaging it. Render builds from `Dockerfil
 | Render (environment) | `DATABASE_URL` (Neon pooled URL, today's `[connections.sql] url`), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET`, `ALLOWED_EMAILS`, `PUBLIC_ORIGIN` (the Vercel URL, used for the redirect URI and the Origin check; no CORS, see DECISIONS 23) |
 | Vercel | none. `vercel.json` holds the public Render URL, which is not a secret |
 | Streamlit Cloud | unchanged: `ALLOWED_EMAILS`, `[auth]`, `[auth.google]`, `[connections.sql]` |
-| Local | `api/.env` (git-ignored by the existing `.env` rule) and `.streamlit/secrets.toml`. Tests keep `FORAGE_TEST_DATABASE_URL` / `[connections.sql_test]` |
+| Local | `api/.env` (git-ignored by the existing `.env` rule) and `.streamlit/secrets.toml`. Tests use only `FORAGE_TEST_DATABASE_URL`, which must be on this PC |
 
 The API checks the required variables at start-up and exits with a message naming the missing ones, never
 their values. Logs never print URLs, tokens or bill text.

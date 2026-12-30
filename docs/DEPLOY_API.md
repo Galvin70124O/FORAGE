@@ -59,7 +59,7 @@ No JavaScript origin is needed, because the API makes the Google calls.
 
 | Name | Value |
 | --- | --- |
-| `DATABASE_URL` | For this measurement, the Neon **test** branch's pooled URL (the one in `[connections.sql_test]`), so production data stays untouched. Production comes at cutover. |
+| `DATABASE_URL` | For this measurement, the Neon **test** branch's pooled URL, so production data stays untouched. Production comes at cutover. |
 | `GOOGLE_CLIENT_ID` | The same as `client_id` under `[auth]` in the Streamlit secrets |
 | `GOOGLE_CLIENT_SECRET` | The same as `client_secret` under `[auth]` |
 | `SESSION_SECRET` | A new value, not the Streamlit cookie secret. Make one with `python -c "import secrets; print(secrets.token_hex(32))"` |
