@@ -1,1 +1,4 @@
 /* My data: the foods and their editor. Tokens only: shape.test.ts checks this file too. */
+.foods__note { max-width: 62ch; margin-bottom: 14px; }
+.foods__name { grid-column: 1 / -1; } /* the longest thing typed here gets the whole line */
+@media (max-width: 899px) { .tabs__tab { padding-inline: 10px; } } /* My data's four tabs in one line on most phones */

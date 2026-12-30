@@ -10,11 +10,12 @@ import { t } from "../i18n";
 import { Link } from "../router";
 import { DataFiles } from "./DataFiles";
 import { DataRows, type Kind, type Row } from "./DataRows";
+import { FoodRows } from "./FoodRows";
 
 const UNDO_MS = 10_000;
-type Tab = Kind | "files";
-const TABS: { tab: Tab; label: "purchases" | "pantry_checks" | "files_tab" }[] = [
-  { tab: "purchases", label: "purchases" }, { tab: "checks", label: "pantry_checks" }, { tab: "files", label: "files_tab" }];
+type Tab = Kind | "foods" | "files";
+const TABS: { tab: Tab; label: "purchases" | "pantry_checks" | "foods_tab" | "files_tab" }[] = [
+  { tab: "purchases", label: "purchases" }, { tab: "checks", label: "pantry_checks" }, { tab: "foods", label: "foods_tab" }, { tab: "files", label: "files_tab" }];
 
 export function MyData() {
   const lists = { purchases: useResource<Row[]>("/api/purchases"), checks: useResource<Row[]>("/api/checks") };
@@ -53,7 +54,12 @@ export function MyData() {
   };
 
   const saved = (kind: Kind) => { setNotice(t("row_saved")); lists[kind].refresh(); };
-  const nothingLogged = [lists.purchases.status, lists.checks.status].every((s) => s.state === "ok" && s.data.length === 0);
+  const foodSaved = (before: string, after: string) => {
+    saved("purchases"); saved("checks"); // both lists show the food's name
+    // Undo finds the food by name: under the old one it would add a second food
+    if (before !== after) setUndo((now) => now && { ...now, rows: now.rows.map((row) => (row.food === before ? { ...row, food: after } : row)) });
+  };
+  const nothingLogged = tab !== "foods" && [lists.purchases.status, lists.checks.status].every((s) => s.state === "ok" && s.data.length === 0);
 
   const choose = (id: Tab) => { setTab(id); setNotice(null); setError(null); };
   // ARIA tabs: arrows, Home and End move between the tabs and only the chosen tab is in the Tab order.
@@ -82,8 +88,8 @@ export function MyData() {
             {notice && <p className="notice" role="status">{notice}</p>}
             {error && <p className="error" role="alert">{error}</p>}
             <div role="tabpanel" id="data-panel" aria-labelledby={`tab-${tab}`}>
-              {tab === "files"
-                ? <DataFiles onImported={() => { lists.purchases.refresh(); lists.checks.refresh(); }} />
+              {tab === "files" ? <DataFiles onImported={() => { lists.purchases.refresh(); lists.checks.refresh(); }} />
+                : tab === "foods" ? <FoodRows onSaved={foodSaved} />
                 : <Async key={tab} resource={lists[tab]} skeleton={<Skeleton rows={6} />}>
                     {(rows) => <DataRows kind={tab} busy={write.pending} onSaved={() => saved(tab)}
                                          rows={rows.filter((row) => !deleted.has(`${tab}:${row.id}`))} onDelete={(row) => void remove(tab, row)} />}

@@ -338,6 +338,194 @@ describe("the editor", () => {
   });
 });
 
+describe("foods", () => {
+  const MILK = { id: 9, name: "Milk", category: "Dairy", unit: "L", shelf_life_days: 5 };
+  const RICE = { id: 2, name: "Rice", category: "Grains", unit: "kg", shelf_life_days: null };
+  const ODD = { id: 3, name: "bun", category: "Frozen", unit: null, shelf_life_days: 1 };
+  const BARE = { id: 4, name: "Zest", category: null, unit: null, shelf_life_days: null };
+
+  /** The foods list, where a PATCH really changes the food unless a test gives its own answer. */
+  const openFoods = async (list: object[] = [RICE, MILK, ODD, BARE], extra: Parameters<typeof open>[2] = {}, purchases?: object[]) => {
+    let foods = [...list] as (typeof MILK)[];
+    const patch = (id: number) => () => {
+      const change = api.seen.filter((call) => call.method === "PATCH").at(-1)!.body as object;
+      foods = foods.map((food) => (food.id === id ? { ...food, ...change } : food));
+      return noContent();
+    };
+    const api: ReturnType<typeof open> = open(purchases, undefined, {
+      "GET /api/foods": () => json(foods), ...Object.fromEntries(foods.map(({ id }) => [`PATCH /api/foods/${id}`, patch(id)])), ...extra });
+    render(<App />);
+    await userEvent.click(await screen.findByRole("tab", { name: "Foods" }));
+    return api;
+  };
+  const change = async (food: string) => userEvent.click(await screen.findByRole("button", { name: `Change ${food}` }));
+  const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  const saveButton = () => screen.getByRole("button", { name: "Save" });
+  const save = () => userEvent.click(saveButton());
+  const patches = (api: ReturnType<typeof open>) => calls(api, "PATCH", "/api/foods/").map((call) => [call.path, call.body]);
+  const rows = async () => within(await screen.findByRole("list", { name: "Foods" })).getAllByRole("listitem");
+
+  it("stand between Pantry checks and Files", async () => {
+    open();
+    render(<App />);
+    expect((await screen.findAllByRole("tab")).map((tab) => tab.textContent)).toEqual(["Purchases", "Pantry checks", "Foods", "Files"]);
+  });
+
+  it("are listed by name, each with its picture, type and shelf life", async () => {
+    await openFoods();
+    const list = await rows();
+    expect(list.map((row) => row.querySelector(".datarow__food")!.textContent)).toEqual(["bun", "Milk", "Rice", "Zest"]);
+    expect(list[0]).toHaveTextContent("Frozen · Stays good 1 day");
+    expect(list[1]).toHaveTextContent("Dairy · Stays good 5 days");
+    expect(list[2]).toHaveTextContent("Grains · Shelf life not set");
+    expect(list[3]).toHaveTextContent("Other · Shelf life not set");
+    for (const row of list) expect(row.querySelector(".pic svg")).not.toBeNull();
+  });
+
+  it("say so when there are none", async () => {
+    await openFoods([]);
+    expect(await screen.findByText("Nothing here yet.")).toBeInTheDocument();
+  });
+
+  it("show fifty and the rest when asked", async () => {
+    await openFoods(Array.from({ length: 60 }, (_, n) => ({ ...RICE, id: n + 1, name: `Food ${n + 1}` })));
+    expect(await rows()).toHaveLength(50);
+    await userEvent.click(screen.getByRole("button", { name: "Show more" }));
+    expect(await rows()).toHaveLength(60);
+  });
+
+  it("send only what was changed, then refresh every list that shows the name", async () => {
+    const api = await openFoods();
+    await change("Milk");
+    type("Name", "  Full   cream milk ");
+    await save();
+    expect(await screen.findByText("Full cream milk")).toBeInTheDocument();
+    expect(patches(api)).toEqual([["/api/foods/9", { name: "Full cream milk" }]]);
+    expect(screen.getByRole("status")).toHaveTextContent("Saved.");
+    expect(calls(api, "GET", "/api/purchases")).toHaveLength(2);
+    expect(calls(api, "GET", "/api/checks")).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "Change Full cream milk" })).toHaveFocus();
+  });
+
+  it("can change type and days together", async () => {
+    const api = await openFoods();
+    await change("Rice");
+    await userEvent.selectOptions(screen.getByLabelText("Type of food"), "Pulses");
+    type("Days it stays good", "0");
+    await save();
+    await waitFor(() => expect(patches(api)).toEqual([["/api/foods/2", { category: "Pulses", shelf_life_days: 0 }]]));
+  });
+
+  it.each([["not on the list", ODD, "Frozen"], ["missing", BARE, "Other"]])("keep a type that is %s while something else changes", async (_, food, shown) => {
+    const api = await openFoods();
+    await change(food.name);
+    expect(screen.getByLabelText("Type of food")).toHaveValue(shown);
+    expect(within(screen.getByLabelText("Type of food")).getAllByRole("option", { name: shown })).toHaveLength(1);
+    type("Name", "Bagel");
+    await save();
+    await waitFor(() => expect(patches(api)).toEqual([[`/api/foods/${food.id}`, { name: "Bagel" }]]));
+  });
+
+  it("take a name that differs only in capitals, but not one that differs only in spaces", async () => {
+    const api = await openFoods();
+    await change("Milk");
+    type("Name", " Milk  ");
+    expect(saveButton()).toBeDisabled();
+    type("Name", "milk");
+    await save();
+    await waitFor(() => expect(patches(api)).toEqual([["/api/foods/9", { name: "milk" }]]));
+  });
+
+  it("refuse a blank name", async () => {
+    await openFoods();
+    await change("Milk");
+    type("Name", "   ");
+    expect(saveButton()).toBeDisabled();
+  });
+
+  it("say which name is taken and keep what was typed", async () => {
+    await openFoods(undefined, { "PATCH /api/foods/9": json({ detail: "conflict" }, 409) });
+    await change("Milk");
+    type("Name", "Rice");
+    type("Days it stays good", "7");
+    await save();
+    expect(await screen.findByRole("alert")).toHaveTextContent("You already have a food called Rice. Choose another name.");
+    expect(screen.getByLabelText("Name")).toHaveValue("Rice");
+    expect(screen.getByLabelText("Days it stays good")).toHaveValue(7);
+  });
+
+  it.each(["3651", "-1", "2.5", ""])("refuse %j days where a number was set", async (days) => {
+    const api = await openFoods();
+    await change("Milk");
+    type("Days it stays good", days);
+    await save();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Days must be a whole number from 0 to 3650.");
+    expect(patches(api)).toEqual([]);
+  });
+
+  it("keep the form and say so when the reply is lost", async () => {
+    await openFoods(undefined, { "PATCH /api/foods/9": () => Promise.reject(new TypeError("Failed to fetch")) });
+    await change("Milk");
+    type("Name", "Doodh");
+    await save();
+    expect(await screen.findByRole("alert")).toHaveTextContent("The request did not go through.");
+    expect(screen.getByLabelText("Name")).toHaveValue("Doodh");
+  });
+
+  it("send a double tap once", async () => {
+    const api = await openFoods();
+    await change("Milk");
+    type("Name", "Doodh");
+    await userEvent.dblClick(saveButton());
+    await screen.findByText("Doodh");
+    expect(patches(api)).toHaveLength(1);
+  });
+
+  it("close the editor when another tab is chosen", async () => {
+    await openFoods();
+    await change("Milk");
+    await userEvent.click(screen.getByRole("tab", { name: "Pantry checks" }));
+    await userEvent.click(screen.getByRole("tab", { name: "Foods" }));
+    await rows();
+    expect(screen.queryByLabelText("Name")).not.toBeInTheDocument();
+  });
+
+  it("keep a renamed food and the focus on screen when it now sorts after the first fifty", async () => {
+    await openFoods(Array.from({ length: 60 }, (_, n) => ({ ...RICE, id: n + 1, name: `Food ${n + 1}` })));
+    await change("Food 1");
+    type("Name", "Zucchini");
+    await save();
+    expect(await screen.findByRole("button", { name: "Change Zucchini" })).toHaveFocus();
+  });
+
+  it("put a deleted purchase back under the food's new name, not as a second food", async () => {
+    const api = await openFoods(undefined, {}, [buy(1), buy(2, { food: "Rice" })]);
+    await userEvent.click(screen.getByRole("tab", { name: "Purchases" }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Delete Milk/ }));
+    await screen.findByRole("button", { name: "Undo" });
+    await userEvent.click(screen.getByRole("tab", { name: "Foods" }));
+    await change("Milk");
+    type("Name", "Doodh");
+    await save();
+    await screen.findByText("Doodh");
+    await userEvent.click(screen.getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(calls(api, "POST", "/api/data/restore")[0].body).toEqual({ kind: "purchases", rows: [buy(1, { food: "Doodh" })] }));
+  });
+
+  it("stay on screen when a save finds that everything logged was deleted", async () => {
+    await openFoods(undefined, { "DELETE /api/checks/9": noContent(), "GET /api/checks": json([]) }, [buy(1)]);
+    await userEvent.click(screen.getByRole("tab", { name: "Purchases" }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Delete Milk/ }));
+    await screen.findByRole("button", { name: "Undo" });
+    await userEvent.click(screen.getByRole("tab", { name: "Foods" }));
+    await change("Milk");
+    type("Name", "Doodh");
+    await save();
+    expect(await screen.findByText("Doodh")).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Foods" })).toBeInTheDocument();
+  });
+});
+
 describe("files", () => {
   const FILE = "date,food,quantity\n2026-12-01,Rice,5\n";
   const preview = (over = {}) => ({ kind: "purchases", valid: 1, duplicates: 0, missing: 0, invalid: 0, unified: 0, sample: [{ date: "2026-12-01", food: "Rice", quantity: 5 }], added: null, skipped: null, ...over });
