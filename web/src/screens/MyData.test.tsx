@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "../App";
+import { isoDate } from "../format";
 import { ANA, json, mockApi, noContent } from "../test/mockApi";
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
@@ -196,6 +197,332 @@ describe("change", () => {
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("The request did not go through.");
     expect(screen.getByLabelText("Quantity")).toHaveValue(3);
+  });
+});
+
+describe("a purchase's day and unit", () => {
+  const change = async (purchase: object, extra: Record<string, Response> = { "PATCH /api/purchases/1": noContent() }) => {
+    const api = open([purchase], undefined, extra);
+    render(<App />);
+    await userEvent.click(await screen.findByRole("button", { name: /^Change Milk/ }));
+    return api;
+  };
+  const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  const save = () => userEvent.click(screen.getByRole("button", { name: "Save" }));
+  const patches = (api: ReturnType<typeof open>) => calls(api, "PATCH", "/api/purchases/1").map((call) => call.body);
+  const daysAhead = (n: number) => { const day = new Date(); day.setDate(day.getDate() + n); return isoDate(day); };
+
+  it("sends the corrected day and unit, and nothing else", async () => {
+    const api = await change(buy(1));
+    expect(screen.getByLabelText("Date")).toHaveValue("2026-12-10");
+    expect(screen.getByLabelText("Date")).toHaveAttribute("max", daysAhead(0));
+    type("Date", "2026-12-08");
+    await userEvent.selectOptions(screen.getByLabelText("Unit"), "ml");
+    await save();
+    await waitFor(() => expect(patches(api)).toEqual([{ date: "2026-12-08", unit: "ml" }]));
+  });
+
+  it.each([["a day that has not come", daysAhead(1), "That day has not come yet."], ["a day before 2000", "1999-12-31", "Choose a date from the year 2000 or later."]])(
+    "refuses %s without asking the server", async (_, day, words) => {
+      const api = await change(buy(1));
+      type("Date", day);
+      await save();
+      expect(await screen.findByRole("alert")).toHaveTextContent(words);
+      expect(screen.getByLabelText("Date")).toHaveValue(day);
+      expect(patches(api)).toEqual([]);
+    });
+
+  it("takes today and the first day of 2000", async () => {
+    const api = await change(buy(1, { date: "2026-12-01" }));
+    type("Date", "2000-01-01");
+    await save();
+    await waitFor(() => expect(patches(api)).toEqual([{ date: "2000-01-01" }]));
+    await userEvent.click(screen.getByRole("button", { name: /^Change Milk/ }));
+    type("Date", daysAhead(0));
+    await save();
+    await waitFor(() => expect(patches(api).at(-1)).toEqual({ date: daysAhead(0) }));
+  });
+
+  it("does not save an empty day", async () => {
+    await change(buy(1));
+    type("Date", "");
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+  });
+
+  it("lets the amount be corrected on a row dated tomorrow, which I bought allows", async () => {
+    const api = await change(buy(1, { date: daysAhead(1) }));
+    type("Quantity", "3");
+    await save();
+    await waitFor(() => expect(patches(api)).toEqual([{ quantity: 3 }]));
+  });
+
+  it("says so when it is the server that refuses the day", async () => {
+    await change(buy(1), { "PATCH /api/purchases/1": json({ detail: "future_date" }, 422) });
+    type("Date", "2026-12-08");
+    await save();
+    expect(await screen.findByRole("alert")).toHaveTextContent("That day has not come yet.");
+  });
+
+  it.each([["of its own", "tray", "tray"], ["missing", null, ""]])("keeps a unit that is %s while something else changes", async (_, unit, shown) => {
+    const api = await change(buy(1, { unit }));
+    expect(screen.getByLabelText("Unit")).toHaveValue(shown);
+    type("Quantity", "3");
+    await save();
+    await waitFor(() => expect(patches(api)).toEqual([{ quantity: 3 }]));
+  });
+
+  it("are not offered for a pantry check", async () => {
+    open();
+    render(<App />);
+    await userEvent.click(await screen.findByRole("tab", { name: "Pantry checks" }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Change Rice/ }));
+    expect(screen.getByLabelText("Left")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Date")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Unit")).not.toBeInTheDocument();
+  });
+});
+
+describe("the editor", () => {
+  it("gives the focus back to the row's Change button on Cancel and on Save", async () => {
+    open(undefined, undefined, { "PATCH /api/purchases/1": noContent() });
+    render(<App />);
+    const button = await screen.findByRole("button", { name: /^Change Milk/ });
+    await userEvent.click(button);
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(button).toHaveFocus();
+    await userEvent.click(button);
+    fireEvent.change(screen.getByLabelText("Quantity"), { target: { value: "3" } });
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(button).toHaveFocus());
+  });
+
+  it("closes when another tab is chosen, even if a row there has the same number", async () => {
+    open([buy(9)], [look(9)]);
+    render(<App />);
+    await userEvent.click(await screen.findByRole("button", { name: /^Change Milk/ }));
+    await userEvent.click(screen.getByRole("tab", { name: "Pantry checks" }));
+    await screen.findByRole("button", { name: /^Change Rice/ });
+    expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
+  });
+
+  it("of another row stays open when a slow save comes back", async () => {
+    let answer = (_: Response) => {};
+    open(undefined, undefined, { "PATCH /api/purchases/1": () => new Promise<Response>((resolve) => { answer = resolve; }) });
+    render(<App />);
+    await userEvent.click(await screen.findByRole("button", { name: /^Change Milk/ }));
+    fireEvent.change(screen.getByLabelText("Quantity"), { target: { value: "3" } });
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Change Rice/ }));
+    await act(async () => answer(noContent()));
+    expect(await screen.findByRole("status")).toHaveTextContent("Saved.");
+    expect(screen.getByLabelText("Quantity")).toHaveValue(5);
+  });
+
+  it("does not turn an old value back into a change when the list is refreshed under it", async () => {
+    let milk = buy(1);
+    const api = open(undefined, undefined, {
+      "GET /api/purchases": () => json([milk]), "PATCH /api/purchases/1": () => { milk = buy(1, { unit: "ml" }); return noContent(); },
+    });
+    let refreshed = () => {};
+    render(<App />);
+    await userEvent.click(await screen.findByRole("button", { name: /^Change Milk/ }));
+    await userEvent.selectOptions(screen.getByLabelText("Unit"), "ml");
+    api.routes["GET /api/purchases"] = () => new Promise<Response>((resolve) => { refreshed = () => resolve(json([milk])); });
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByRole("status");
+    await userEvent.click(screen.getByRole("button", { name: /^Change Milk/ })); // before the new list is in
+    await act(async () => refreshed());
+    fireEvent.change(screen.getByLabelText("Quantity"), { target: { value: "3" } });
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(calls(api, "PATCH", "/api/purchases/1").at(-1)!.body).toEqual({ quantity: 3 }));
+  });
+});
+
+describe("foods", () => {
+  const MILK = { id: 9, name: "Milk", category: "Dairy", unit: "L", shelf_life_days: 5 };
+  const RICE = { id: 2, name: "Rice", category: "Grains", unit: "kg", shelf_life_days: null };
+  const ODD = { id: 3, name: "bun", category: "Frozen", unit: null, shelf_life_days: 1 };
+  const BARE = { id: 4, name: "Zest", category: null, unit: null, shelf_life_days: null };
+
+  /** The foods list, where a PATCH really changes the food unless a test gives its own answer. */
+  const openFoods = async (list: object[] = [RICE, MILK, ODD, BARE], extra: Parameters<typeof open>[2] = {}, purchases?: object[]) => {
+    let foods = [...list] as (typeof MILK)[];
+    const patch = (id: number) => () => {
+      const change = api.seen.filter((call) => call.method === "PATCH").at(-1)!.body as object;
+      foods = foods.map((food) => (food.id === id ? { ...food, ...change } : food));
+      return noContent();
+    };
+    const api: ReturnType<typeof open> = open(purchases, undefined, {
+      "GET /api/foods": () => json(foods), ...Object.fromEntries(foods.map(({ id }) => [`PATCH /api/foods/${id}`, patch(id)])), ...extra });
+    render(<App />);
+    await userEvent.click(await screen.findByRole("tab", { name: "Foods" }));
+    return api;
+  };
+  const change = async (food: string) => userEvent.click(await screen.findByRole("button", { name: `Change ${food}` }));
+  const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  const saveButton = () => screen.getByRole("button", { name: "Save" });
+  const save = () => userEvent.click(saveButton());
+  const patches = (api: ReturnType<typeof open>) => calls(api, "PATCH", "/api/foods/").map((call) => [call.path, call.body]);
+  const rows = async () => within(await screen.findByRole("list", { name: "Foods" })).getAllByRole("listitem");
+
+  it("stand between Pantry checks and Files", async () => {
+    open();
+    render(<App />);
+    expect((await screen.findAllByRole("tab")).map((tab) => tab.textContent)).toEqual(["Purchases", "Pantry checks", "Foods", "Files"]);
+  });
+
+  it("are listed by name, each with its picture, type and shelf life", async () => {
+    await openFoods();
+    const list = await rows();
+    expect(list.map((row) => row.querySelector(".datarow__food")!.textContent)).toEqual(["bun", "Milk", "Rice", "Zest"]);
+    expect(list[0]).toHaveTextContent("Frozen · Stays good 1 day");
+    expect(list[1]).toHaveTextContent("Dairy · Stays good 5 days");
+    expect(list[2]).toHaveTextContent("Grains · Shelf life not set");
+    expect(list[3]).toHaveTextContent("Other · Shelf life not set");
+    for (const row of list) expect(row.querySelector(".pic svg")).not.toBeNull();
+  });
+
+  it("say so when there are none", async () => {
+    await openFoods([]);
+    expect(await screen.findByText("Nothing here yet.")).toBeInTheDocument();
+  });
+
+  it("show fifty and the rest when asked", async () => {
+    await openFoods(Array.from({ length: 60 }, (_, n) => ({ ...RICE, id: n + 1, name: `Food ${n + 1}` })));
+    expect(await rows()).toHaveLength(50);
+    await userEvent.click(screen.getByRole("button", { name: "Show more" }));
+    expect(await rows()).toHaveLength(60);
+  });
+
+  it("send only what was changed, then refresh every list that shows the name", async () => {
+    const api = await openFoods();
+    await change("Milk");
+    type("Name", "  Full   cream milk ");
+    await save();
+    expect(await screen.findByText("Full cream milk")).toBeInTheDocument();
+    expect(patches(api)).toEqual([["/api/foods/9", { name: "Full cream milk" }]]);
+    expect(screen.getByRole("status")).toHaveTextContent("Saved.");
+    expect(calls(api, "GET", "/api/purchases")).toHaveLength(2);
+    expect(calls(api, "GET", "/api/checks")).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "Change Full cream milk" })).toHaveFocus();
+  });
+
+  it("can change type and days together", async () => {
+    const api = await openFoods();
+    await change("Rice");
+    await userEvent.selectOptions(screen.getByLabelText("Type of food"), "Pulses");
+    type("Days it stays good", "0");
+    await save();
+    await waitFor(() => expect(patches(api)).toEqual([["/api/foods/2", { category: "Pulses", shelf_life_days: 0 }]]));
+  });
+
+  it.each([["not on the list", ODD, "Frozen"], ["missing", BARE, "Other"]])("keep a type that is %s while something else changes", async (_, food, shown) => {
+    const api = await openFoods();
+    await change(food.name);
+    expect(screen.getByLabelText("Type of food")).toHaveValue(shown);
+    expect(within(screen.getByLabelText("Type of food")).getAllByRole("option", { name: shown })).toHaveLength(1);
+    type("Name", "Bagel");
+    await save();
+    await waitFor(() => expect(patches(api)).toEqual([[`/api/foods/${food.id}`, { name: "Bagel" }]]));
+  });
+
+  it("take a name that differs only in capitals, but not one that differs only in spaces", async () => {
+    const api = await openFoods();
+    await change("Milk");
+    type("Name", " Milk  ");
+    expect(saveButton()).toBeDisabled();
+    type("Name", "milk");
+    await save();
+    await waitFor(() => expect(patches(api)).toEqual([["/api/foods/9", { name: "milk" }]]));
+  });
+
+  it("refuse a blank name", async () => {
+    await openFoods();
+    await change("Milk");
+    type("Name", "   ");
+    expect(saveButton()).toBeDisabled();
+  });
+
+  it("say which name is taken and keep what was typed", async () => {
+    await openFoods(undefined, { "PATCH /api/foods/9": json({ detail: "conflict" }, 409) });
+    await change("Milk");
+    type("Name", "Rice");
+    type("Days it stays good", "7");
+    await save();
+    expect(await screen.findByRole("alert")).toHaveTextContent("You already have a food called Rice. Choose another name.");
+    expect(screen.getByLabelText("Name")).toHaveValue("Rice");
+    expect(screen.getByLabelText("Days it stays good")).toHaveValue(7);
+  });
+
+  it.each(["3651", "-1", "2.5", ""])("refuse %j days where a number was set", async (days) => {
+    const api = await openFoods();
+    await change("Milk");
+    type("Days it stays good", days);
+    await save();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Days must be a whole number from 0 to 3650.");
+    expect(patches(api)).toEqual([]);
+  });
+
+  it("keep the form and say so when the reply is lost", async () => {
+    await openFoods(undefined, { "PATCH /api/foods/9": () => Promise.reject(new TypeError("Failed to fetch")) });
+    await change("Milk");
+    type("Name", "Doodh");
+    await save();
+    expect(await screen.findByRole("alert")).toHaveTextContent("The request did not go through.");
+    expect(screen.getByLabelText("Name")).toHaveValue("Doodh");
+  });
+
+  it("send a double tap once", async () => {
+    const api = await openFoods();
+    await change("Milk");
+    type("Name", "Doodh");
+    await userEvent.dblClick(saveButton());
+    await screen.findByText("Doodh");
+    expect(patches(api)).toHaveLength(1);
+  });
+
+  it("close the editor when another tab is chosen", async () => {
+    await openFoods();
+    await change("Milk");
+    await userEvent.click(screen.getByRole("tab", { name: "Pantry checks" }));
+    await userEvent.click(screen.getByRole("tab", { name: "Foods" }));
+    await rows();
+    expect(screen.queryByLabelText("Name")).not.toBeInTheDocument();
+  });
+
+  it("keep a renamed food and the focus on screen when it now sorts after the first fifty", async () => {
+    await openFoods(Array.from({ length: 60 }, (_, n) => ({ ...RICE, id: n + 1, name: `Food ${n + 1}` })));
+    await change("Food 1");
+    type("Name", "Zucchini");
+    await save();
+    expect(await screen.findByRole("button", { name: "Change Zucchini" })).toHaveFocus();
+  });
+
+  it("put a deleted purchase back under the food's new name, not as a second food", async () => {
+    const api = await openFoods(undefined, {}, [buy(1), buy(2, { food: "Rice" })]);
+    await userEvent.click(screen.getByRole("tab", { name: "Purchases" }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Delete Milk/ }));
+    await screen.findByRole("button", { name: "Undo" });
+    await userEvent.click(screen.getByRole("tab", { name: "Foods" }));
+    await change("Milk");
+    type("Name", "Doodh");
+    await save();
+    await screen.findByText("Doodh");
+    await userEvent.click(screen.getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(calls(api, "POST", "/api/data/restore")[0].body).toEqual({ kind: "purchases", rows: [buy(1, { food: "Doodh" })] }));
+  });
+
+  it("stay on screen when a save finds that everything logged was deleted", async () => {
+    await openFoods(undefined, { "DELETE /api/checks/9": noContent(), "GET /api/checks": json([]) }, [buy(1)]);
+    await userEvent.click(screen.getByRole("tab", { name: "Purchases" }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Delete Milk/ }));
+    await screen.findByRole("button", { name: "Undo" });
+    await userEvent.click(screen.getByRole("tab", { name: "Foods" }));
+    await change("Milk");
+    type("Name", "Doodh");
+    await save();
+    expect(await screen.findByText("Doodh")).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Foods" })).toBeInTheDocument();
   });
 });
 
