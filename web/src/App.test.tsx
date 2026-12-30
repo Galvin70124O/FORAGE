@@ -108,6 +108,17 @@ describe("navigation", () => {
 });
 
 describe("the More sheet", () => {
+  it("links to Privacy and Terms, in a new tab", async () => {
+    mockApi({ "GET /api/me": json(ANA) });
+    render(<App />);
+    await userEvent.setup().click(await screen.findByRole("button", { name: "More" }));
+    for (const [name, page] of [["Privacy", "privacy"], ["Terms", "terms"]]) {
+      const link = screen.getByRole("link", { name });
+      expect(link).toHaveAttribute("href", `https://forage-pantry.streamlit.app/${page}`);
+      expect(link).toHaveAttribute("target", "_blank");
+    }
+  });
+
   it("opens, takes focus, closes on Escape and gives focus back", async () => {
     mockApi({ "GET /api/me": json(ANA) });
     const user = userEvent.setup();
@@ -224,6 +235,17 @@ describe("offline", () => {
     connected = true;
     vi.stubGlobal("navigator", { onLine: true });
     await act(async () => { window.dispatchEvent(new Event("online")); });
+    expect(await screen.findByRole("heading", { level: 1, name: "Home" })).toBeInTheDocument();
+  });
+});
+
+describe("a connection that comes back before the app is listening for it", () => {
+  it("is noticed all the same", async () => {
+    let asked = 0;
+    vi.stubGlobal("navigator", { get onLine() { return asked++ > 0; } }); // gone when the request fails, back a moment later
+    let first = true;
+    mockApi({ "GET /api/me": () => { if (first) { first = false; throw new TypeError("Failed to fetch"); } return json(ANA); } });
+    render(<App />);
     expect(await screen.findByRole("heading", { level: 1, name: "Home" })).toBeInTheDocument();
   });
 });

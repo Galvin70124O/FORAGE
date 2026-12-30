@@ -6,6 +6,7 @@ The image goes to Tesseract on stdin and the text comes back on stdout, so neith
 
 from __future__ import annotations
 
+import datetime as dt
 import io
 import os
 import re
@@ -37,6 +38,7 @@ class OcrResult:
     text: str
     confidence: float = 0.0
     warnings: list[str] = field(default_factory=list)  # i18n keys: image_too_large, image_unreadable, ...
+    date: dt.date | None = None  # the bill's own date, read before clean_ocr_text drops that line; None: not clear
 
 
 def tesseract_command() -> str:

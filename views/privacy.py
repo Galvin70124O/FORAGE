@@ -9,7 +9,7 @@ if lang() != "en":
     st.caption(t("legal_english_only"))
 
 st.markdown("""
-_Last updated 22 December 2026._
+_Last updated 30 December 2026._
 
 ### What is stored, and why
 
@@ -19,6 +19,7 @@ When you sign in with Google, FORAGE keeps:
 - **Your purchases** (food, date, amount, price paid), **pantry checks** (what was left and what was thrown away)
   and **your list of foods** (name, category, unit, shelf life): this is the app itself; it turns them into
   "use first" reminders, a shopping list and waste figures.
+- **The items you add to your shopping list yourself**, such as salt or soap.
 - **Two settings**: your language and whether you have seen the first-run walkthrough.
 
 A photo of a shopping bill is read in memory and then dropped: it is never written to disk or the database, and
@@ -56,10 +57,10 @@ In line with India's Digital Personal Data Protection Act, 2023:
 - **Correction**: change any entry in *My data*.
 - **Deletion**: delete any entry in *My data*. To delete your whole account, open *My data → Delete data →
   Delete my account and data* (in the new web app, *More → Account*): it removes your email and name, purchases,
-  pantry checks, foods and settings at once. If you cannot sign in any more, email the address below and it will be
+  pantry checks, foods, own shopping items and settings at once. If you cannot sign in any more, email the address below and it will be
   done within 30 days.
-- **Starting again**: in the new web app, *More → Account → Reset my account* removes your purchases, pantry checks
-  and foods, and keeps your sign-in and settings.
+- **Starting again**: in the new web app, *More → Account → Reset my account* removes your purchases, pantry checks,
+  foods and own shopping items, and keeps your sign-in and settings.
 
 ### Contact
 

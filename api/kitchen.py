@@ -24,6 +24,7 @@ MAX_PRICE = 10_000_000  # rupees in one row
 MAX_SHELF_LIFE_DAYS = 3650
 MAX_ROW_NAMES = 1000  # named rows remembered, everyone's together: a repeat comes minutes after the first, not days
 TODAY_SLACK_DAYS = 2  # the phone's date may differ from the server's (India is ahead of UTC) but not by more
+EARLIEST_DAY = dt.date(2000, 1, 1)  # before this a date is a typing slip, and pandas can't hold the oldest ones
 FUTURE_SLACK_DAYS = 1  # a purchase may be dated up to tomorrow: India is up to a day ahead of the server's UTC date
 
 User = Annotated[CurrentUser, Depends(current_user)]
@@ -107,6 +108,19 @@ def check_day(day: dt.date | None) -> dt.date:
     return day
 
 
+def purchase_day_problem(day: dt.date) -> str | None:
+    """Why a purchase can't have this day (an error code), or None."""
+    if day > server_today() + dt.timedelta(days=FUTURE_SLACK_DAYS):
+        return "future_date"
+    return "too_old" if day < EARLIEST_DAY else None
+
+
+def refuse_impossible_day(day: dt.date | None) -> None:
+    problem = day and purchase_day_problem(day)
+    if problem:
+        raise HTTPException(status_code=422, detail=problem)
+
+
 def records(frame: pd.DataFrame) -> list[dict]:
     """Rows as JSON-ready dicts: dates as YYYY-MM-DD, missing values as null."""
     if "date" in frame:
@@ -155,8 +169,7 @@ class NamedRows:
 
 @router.post("/purchases", status_code=201)
 def add_purchase(body: NewPurchase, user: User, store: Db, request: Request) -> dict:
-    if body.date > server_today() + dt.timedelta(days=FUTURE_SLACK_DAYS):
-        raise HTTPException(status_code=422, detail="future_date")
+    refuse_impossible_day(body.date)
     row = body.model_dump(include={"date", "food", "quantity", "unit", "total_price"})
     extra = body.model_dump(include={"category", "shelf_life_days"})
     if body.key is None:
@@ -166,6 +179,7 @@ def add_purchase(body: NewPurchase, user: User, store: Db, request: Request) -> 
 
 @router.patch("/purchases/{row_id}", status_code=204)
 def change_purchase(row_id: RowId, body: PurchaseChange, user: User, store: Db) -> Response:
+    refuse_impossible_day(body.date)
     store.update_purchase(user.user_id, row_id, **changes(body))
     return Response(status_code=204)
 

@@ -2,15 +2,15 @@
 // assertions (states.spec.ts) and the screenshots (shots.spec.ts), so what is checked is what is looked at.
 import type { Page } from "@playwright/test";
 import { ANA, down, htmlReply, jsonReply, type Handler } from "./api";
-import { BOUGHT, DATA_CHECKS, DATA_PURCHASES, HOME_API, PANTRY, SHOP } from "./fixtures";
+import { BOUGHT, DATA_CHECKS, DATA_PURCHASES, FOODS, HOME_API, PANTRY, SHOP, shopApi } from "./fixtures";
 
 export interface DataScreen { name: string; url: string; heading: string; ok: Record<string, unknown> }
 export const DATA_SCREENS: DataScreen[] = [
   { name: "home", url: "/", heading: "Home", ok: HOME_API },
   { name: "bought", url: "/bought", heading: "I bought", ok: { "GET /api/bought": BOUGHT } },
   { name: "pantry", url: "/pantry", heading: "Pantry check", ok: { "GET /api/pantry": PANTRY } },
-  { name: "shopping", url: "/shopping", heading: "Shopping list", ok: { "GET /api/shopping": SHOP } },
-  { name: "data", url: "/data", heading: "My data", ok: { "GET /api/purchases": DATA_PURCHASES, "GET /api/checks": DATA_CHECKS } },
+  { name: "shopping", url: "/shopping", heading: "Shopping list", ok: shopApi(SHOP) },
+  { name: "data", url: "/data", heading: "My data", ok: { "GET /api/purchases": DATA_PURCHASES, "GET /api/checks": DATA_CHECKS, "GET /api/foods": FOODS } },
 ];
 
 /** Loads no data, so it has none of the states below, but the phone and keyboard rules hold for it too. */

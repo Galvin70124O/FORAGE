@@ -1,7 +1,7 @@
 // BUILD_PLAN 2.7: "check everything" walks the foods, nothing saves before Save, and a double tap saves once; the screen survives the worst data (break-ui).
 import { expect, test, type Page } from "@playwright/test";
-import { ANA, fakeApi, jsonReply } from "./api";
-import { PANTRY, PANTRY_WORST, SHOP, stock } from "./fixtures";
+import { ANA, fakeApi, jsonReply, replies } from "./api";
+import { PANTRY, PANTRY_WORST, SHOP, shopApi, stock } from "./fixtures";
 
 const noSideScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 
@@ -67,7 +67,7 @@ for (const { path, width, shared } of [
     await page.setViewportSize({ width, height: 900 });
     const foods = SHORT_TYPES.flatMap(([type, n]) => Array.from({ length: n }, (_, i) => stock(`${type} ${i + 1}`, type, "kg", 1, "1 kg", 1, "1 kg", i + 2)));
     await fakeApi(page, { "GET /api/me": jsonReply(ANA), "GET /api/pantry": jsonReply({ empty: false, foods }),
-      "GET /api/shopping": jsonReply({ ...SHOP, enough: foods.map(({ food, category }) => ({ food, category })) }) });
+      ...replies(shopApi({ ...SHOP, enough: foods.map(({ food, category }) => ({ food, category })) }, { empty: false, foods })) });
     await page.goto(path);
     const top = async (name: string) => Math.round((await page.getByRole("list", { name, exact: true }).locator(".plank").first().boundingBox())!.y);
     await expect(page.getByRole("list", { name: "Dairy" })).toBeVisible();

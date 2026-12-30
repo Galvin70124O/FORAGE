@@ -9,7 +9,7 @@ from fastapi import Request
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError, OperationalError
 
-from store import NotFound
+from store import NotFound, ShopFull
 
 log = logging.getLogger("forage.api")
 
@@ -38,6 +38,7 @@ def refusal(request: Request, public_origin: str) -> tuple[int, str] | None:
 
 # Store errors as short codes the front end translates; the messages themselves stay in the server.
 ERROR_CODES = {NotFound: (404, "not_found"),  # also another person's row: it is not found for this user
+               ShopFull: (409, "shop_full"),
                IntegrityError: (409, "conflict")}  # e.g. renaming a food onto another of yours
 # No ValueError mapping: the request models refuse every value the Store would, so any ValueError is a bug (500).
 

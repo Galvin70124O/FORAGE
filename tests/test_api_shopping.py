@@ -30,7 +30,8 @@ def shopping(client, **params):
 
 def test_an_account_with_nothing_logged_is_empty(ana_and_ben):
     _, ana, _ = ana_and_ben
-    assert shopping(ana).json() == {"empty": True, "shown": False, "reliable": False, "items": [], "enough": [], "weeks_to_go": None}
+    assert shopping(ana).json() == {"empty": True, "shown": False, "reliable": False, "items": [], "enough": [], "weeks_to_go": None,
+                                    "own": []}
 
 
 def test_purchases_without_a_pantry_check_show_no_list_yet(ana_and_ben):

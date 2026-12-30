@@ -90,6 +90,7 @@ export function useResource<T>(path: string | null): Resource<T> {
   useEffect(() => {
     // the connection is back: ask again without waiting for a tap
     if (status.state !== "offline") return;
+    if (navigator.onLine) return retry(); // it came back before this effect ran, so no event will say so
     window.addEventListener("online", retry);
     return () => window.removeEventListener("online", retry);
   }, [status.state, retry]);
