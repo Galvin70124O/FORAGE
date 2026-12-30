@@ -84,7 +84,7 @@ export function MyData() {
             <div role="tabpanel" id="data-panel" aria-labelledby={`tab-${tab}`}>
               {tab === "files"
                 ? <DataFiles onImported={() => { lists.purchases.refresh(); lists.checks.refresh(); }} />
-                : <Async resource={lists[tab]} skeleton={<Skeleton rows={6} />}>
+                : <Async key={tab} resource={lists[tab]} skeleton={<Skeleton rows={6} />}>
                     {(rows) => <DataRows kind={tab} busy={write.pending} onSaved={() => saved(tab)}
                                          rows={rows.filter((row) => !deleted.has(`${tab}:${row.id}`))} onDelete={(row) => void remove(tab, row)} />}
                   </Async>}
