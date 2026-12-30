@@ -110,6 +110,13 @@ describe("choosing a food", () => {
     expect(posts(api, "/api/purchases")).toHaveLength(1);
   });
 
+  it("shows your own items beside the foods before there is a worked-out list", async () => {
+    setMedia(true);
+    open({ "GET /api/shopping": json({ ...LIST, shown: false, items: [], own: [{ food: "Salt", category: null }] }) });
+    render(<App />);
+    expect(await screen.findByRole("checkbox", { name: "Salt" })).toBeInTheDocument();
+  });
+
   it("says what to do beside the foods when there is no list to show, and a phone never asks for one", async () => {
     setMedia(true);
     open({ "GET /api/shopping": json({ detail: "server_error" }, 500) });

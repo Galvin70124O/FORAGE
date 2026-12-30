@@ -4,11 +4,10 @@ Claude drafted these and no speaker has read them yet. Please check that each sa
 fits a kitchen app. Words in {braces} are filled in by the app (a food, a date, a number): keep them exactly as they are.
 Fix a line in `src/i18n.py`, then run `python scripts/export_i18n.py`.
 
-## New (24)
+## New (23)
 
 | Key | English | Hindi | Tamil | OK? |
 |---|---|---|---|---|
-| `own_title` | Your own items | आपकी जोड़ी हुई चीज़ें | நீங்கள் சேர்த்தவை | |
 | `own_add` | Add something else | कुछ और जोड़ें | வேறு ஏதாவது சேர்க்கவும் | |
 | `own_add_button` | Add | जोड़ें | சேர் | |
 | `own_remove` | Remove {food} | {food} हटाएँ | {food} நீக்கு | |

@@ -62,7 +62,7 @@ export function Bought() {
 /** The laptop's right side before a food is picked. The list is a help here, not the task: without it, what to do in words. */
 function ToBuy({ list, day }: { list: Status<List>; day: string }) {
   if (list.state === "loading" || list.state === "waking") return <Skeleton rows={6} />;
-  return list.state === "ok" && list.data.shown ? <ShopList data={list.data} day={day} /> : <p>{t("pick_to_add")}</p>;
+  return list.state === "ok" && (list.data.shown || (list.data.own ?? []).length > 0) ? <ShopList data={list.data} day={day} /> : <p>{t("pick_to_add")}</p>;
 }
 
 interface PickerProps { data: Data; current: string | null; onFood: (food: string) => void; onDone: (message: string) => void; onBill: () => void }

@@ -2,6 +2,7 @@
 // the block says what is happening in plain words, nothing runs off the side, and Retry (where there is one) works.
 import { expect, test } from "@playwright/test";
 import { fakeApi, jsonReply } from "./api";
+import { PANTRY_EMPTY, SHOP_EMPTY } from "./fixtures";
 import { apiFor, DATA_SCREENS, STATES } from "./states";
 
 for (const screen of DATA_SCREENS) {
@@ -30,7 +31,7 @@ test("Retry on an error block loads the screen once the API answers", async ({ p
   let healthy = false;
   await fakeApi(page, {
     "GET /api/me": jsonReply({ email: "ana@example.invalid", name: "Ana" }),
-    "GET /api/shopping": (route) => (healthy ? jsonReply({ empty: true, shown: false, reliable: false, items: [], enough: [], weeks_to_go: null })(route) : jsonReply({ detail: "server_error" }, 500)(route)),
+    "GET /api/shopping/all": (route) => (healthy ? jsonReply({ shopping: SHOP_EMPTY, pantry: PANTRY_EMPTY })(route) : jsonReply({ detail: "server_error" }, 500)(route)),
   });
   await page.goto("/shopping");
   await expect(page.getByRole("heading", { level: 2, name: "This did not load" })).toBeVisible();

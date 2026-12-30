@@ -203,6 +203,15 @@ describe("the shopping list", () => {
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
   });
 
+  it("counts your own items too, also before there is a worked-out list", async () => {
+    const own = [{ food: "Salt", category: null }, { food: "Matches", category: null }];
+    open(shelfOf(food("Milk", 0)), { shopping: { ...LIST, own } });
+    expect(await screen.findByRole("link", { name: "3 things to buy this week." })).toBeInTheDocument();
+    cleanup();
+    open(shelfOf(food("Milk", 0)), { shopping: { ...LIST, shown: false, items: [], own } });
+    expect(await screen.findByRole("link", { name: "2 things to buy this week." })).toBeInTheDocument();
+  });
+
   it("can be ticked on a laptop", async () => {
     setMedia(true);
     open(shelfOf(food("Milk", 0)));

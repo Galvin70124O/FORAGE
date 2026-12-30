@@ -55,7 +55,7 @@ function Kitchen({ pantry, figures, shopping }: Screen) {
   const dated = shown.filter((food) => (days(food) ?? 0) > 0);
   const undated = shown.filter((food) => days(food) === null);
   const dueToday = foods.filter((food) => days(food) === 0).length;
-  const toBuy = shopping.shown ? shopping.items.length : 0;
+  const toBuy = (shopping.shown ? shopping.items.length : 0) + (shopping.own ?? []).length;
 
   return (
     <>
