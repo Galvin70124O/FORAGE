@@ -17,7 +17,7 @@ LABEL_REACH = 40  # letters before a date that can still name it as a number ("B
 # --- the shapes a date is printed in. OCR's O for 0, l or I for 1 and S for 5 may stand among the digits. ------------
 _SWAPS = str.maketrans("OoIlS", "00115")
 _ONE_OR_TWO, _FOUR = r"[\dOoIlS]{1,2}", r"[\dOoIlS]{4}"
-_YEAR = rf"({_FOUR}|[\dOoIlS]{{2}}(?!\s?:\d))"  # "12 Dec 18:42" has a time, not the year 2018
+_YEAR = rf"({_FOUR}|[\dOoIlS]{{2}}(?!\s?(?::\d|(?i:[ap]\.?m)\b)))"  # "12 Dec 18:42" and "12 Dec 10 AM" have a time, not a year
 _MONTH = (r"((?i:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?"
           r"|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?))")
 _TH, _GAP = r"(?i:st|nd|rd|th)?", r"[\s,./'’-]"
@@ -37,11 +37,14 @@ _DATE = re.compile(r"\b(?:dated?|dt)(?![a-z])", re.IGNORECASE)
 _OTHER_DAY = re.compile(
     r"\bexp(?:iry|ir(?:es|ed|ing|ation)|\W?(?:date|dt))?(?![a-z])|\bbest\W{0,3}before|\buse\W{0,3}(?:by|before)|\bbb[de]\b"
     r"|\b(?:mfg|mfd|manufactur|pkd|packed|packing|pkg\W?(?:date|dt))|\bslot\b|\bvalid|\boffer\b|\b(?:dob|birth)"
-    r"|(?<!home )(?<!free )(?<!door )\bdeliver|\b(?:exchange|return)\W{1,3}(?:by|before|till|until|within)\b"
+    r"|\bdeliver|\b(?:exchange|return)\W{1,3}(?:by|before|till|until|within)\b"
     r"|\bdue", re.IGNORECASE)
 _IN_A_NUMBER = re.compile(  # "Bill No: 12-12-26" and "INV-12-12-26", but not "Date-12/12/26"
     r"(?:(?:\b(?:no|number|num|id|ref|token)|#)\W{0,4}|[^\W_](?<!date)(?<!dated)(?<!dt)[./#-])$", re.IGNORECASE)
-_DIGIT = re.compile(r"\d")
+# Lines that use those words but head no date: "FREE HOME DELIVERY", "Delivery charges 30", "Balance due 0.00".
+_SERVICE = re.compile(r"\b(?:(?:free|home|door)\W{1,3}){1,2}deliver(?:y|ed)\b(?!\W{0,3}(?:date|dt|slot|time|on|by)\b)"
+                      r"|\bdelivery\W{1,3}(?:charge|fee)s?", re.IGNORECASE)
+_PRICED = re.compile(r"(?!.*\b(?:deliver|slot)).*\d(?:/-)?\s*$", re.IGNORECASE)
 _UNLABELLED, _LABELLED, _BILL_LABELLED = 0, 1, 2
 
 
@@ -85,7 +88,8 @@ def bill_date(text: str, today: dt.date) -> dt.date | None:
     for line in filter(str.strip, text.splitlines()):
         dates, other_day = _dates_in(line), _OTHER_DAY.search(line)
         if not dates:
-            if other_day and not _DIGIT.search(line):  # "Packing charges 5.00" is about money, not a heading
+            heading = _SERVICE.sub("", line)
+            if _OTHER_DAY.search(heading) and not _PRICED.match(heading):
                 other_column = True
             above = _UNLABELLED if other_day else _label(line)
             continue

@@ -79,9 +79,17 @@ def test_a_column_of_other_days_is_not_the_bills_date(text):
 
 
 @pytest.mark.parametrize("line", ["EXPRESS MART", "FREE HOME DELIVERY 98450 12345", "FREE HOME DELIVERY", "Balance due 0.00",
-                                  "NO EXCHANGE, NO RETURN", "Dates 250g 120", "PACKING CHARGES 5.00", "Delivery charges 30", "Packed Atta 5kg 250"])
+                                  "NO EXCHANGE, NO RETURN", "Dates 250g 120", "PACKING CHARGES 5.00", "Delivery charges 30", "Packed Atta 5kg 250", "Balance due Rs. 50/-"])
 def test_shop_words_that_only_look_like_another_day_spoil_nothing(line):
     assert bill_date(f"{line}\n12/12/2026 18:42", TODAY) == DAY
+
+
+@pytest.mark.parametrize("text", [
+    "Home Delivery Date: 13/12/2026", "Door delivery on 13/12/2026", "FREE DELIVERY 13/12/2026", "Delivery slot 7 AM - 9 AM\n13/12/2026",
+    "Delivery slot 07:00 - 09:00\n13/12/2026", "Delivery slot 7-9\n13/12/2026", "Delivery between 7 and 9\n13/12/2026", "Home delivery slot\n13/12/2026"])
+def test_the_day_of_a_delivery_is_never_used_whatever_stands_beside_it(text):
+    assert bill_date(text, TODAY) is None
+    assert bill_date(f"12/12/2026 18:42\n{text}", TODAY) == DAY
 
 
 # --- impossible days ----------------------------------------------------------------------------------------------
@@ -103,7 +111,7 @@ def test_tomorrow_is_allowed_because_india_is_ahead_of_the_server():
     "Ph: 98450 12345", "Ph: 080-12-122026", "+91-12-12-2026", "98-45-012345", "GSTIN: 29ABCDE1234F1Z5",
     "Bill No: 12-12-26", "Invoice No. 12/12/2026", "Bill # 12/12/26", "INV-12-12-2026", "INV/12/12/26/001", "A-12/12/26", "2026-12-12-001",
     "INV-2026-12-12", "2025-26/1234", "12/12/2026/45", "112/12/2026", "12/12/20267", "12/12/202", "192.168.12.12", "12:12:2026",
-    "12 Dec", "Dec 12", "Dec 2026", "12/12", "12 Dec 18:42", "Dec 12 18:42", "12 Dec 120.00", "12/12-2026", "12 Marks 26",
+    "12 Dec", "Dec 12", "Dec 2026", "12/12", "12 Dec 18:42", "Dec 12 18:42", "Date: 12 Dec 10 AM", "12 Dec 10pm", "12 Dec 11 a.m.", "12 Dec 120.00", "12/12-2026", "12 Marks 26",
     "Oil/12/2026", "IS MAY 2026", "ll/Il/OOOO", "Dec 12, 26"])
 def test_numbers_and_half_dates_are_not_dates(text):
     assert bill_date(text, TODAY) is None
@@ -127,7 +135,7 @@ def test_a_part_with_no_digit_left_in_it_is_not_repaired():
 # --- speed and weight ---------------------------------------------------------------------------------------------
 @pytest.mark.parametrize("piece", [
     " ", "1", "1/", "1/1/", "12/12/", "12/12/2026 ", "Date: ", "date", "Bill Date", "12 Dec ", "Dec ", "l", "O", ".", "-", "#", "no ", "No: 1",
-    "best ", "exp ", "exp 12/12/2026 ", "delivery ", "bill     ", "\n", "Date\n", "12/12/2026\n", "₹", "É", "१२/१२/२०२६ "])
+    "best ", "exp ", "exp 12/12/2026 ", "delivery ", "due 1  ", "due deliver 1", "free home ", "bill     ", "\n", "Date\n", "12/12/2026\n", "₹", "É", "१२/१२/२०२६ "])
 def test_a_hostile_text_is_never_slow(piece):
     text = (piece * 10_000)[:10_000]
     started = time.perf_counter()
