@@ -127,19 +127,6 @@ g  peak memory (MB):
 h  errors in logs:
 ```
 
-## 7. Only if cold starts are too slow: keep the API awake
+## 7. Keep the API awake in the daytime
 
-Not set up now (DECISIONS 20): the cold start is measured first. If the numbers in section 6 say waking is too
-slow:
-
-- Create a free monitor with an external pinger (for example UptimeRobot or cron-job.org; check that its free
-  plan allows a 10-minute interval) that requests `https://<render-address>/api/health` every **10 minutes**.
-  That is under Render's 15-minute idle limit, so the service never spins down.
-- First check Render's current terms for free services (render.com/docs/free); they can change.
-- Hours: Render gives each workspace 750 free instance hours per calendar month, shared by all its free
-  services, and an awake service uses them all the time. One service kept awake uses 720 to 744 of them, so it
-  must be the only free service kept awake. If the hours run out, Render suspends every free web service in the
-  workspace until the next month.
-- `/api/health` does not touch the database, so Neon's free compute still goes to sleep when idle. The first data
-  request after a quiet spell still waits for Neon to wake.
-- To stop, pause the monitor. Nothing in the repo changes.
+The steps for a free pinger are in [KEEP_AWAKE.md](KEEP_AWAKE.md). Nothing in the repo depends on it.
