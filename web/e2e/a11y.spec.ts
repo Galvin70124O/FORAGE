@@ -3,9 +3,9 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { ANA, fakeApi, jsonReply, replies, type Handler } from "./api";
 import { apiFor, DATA_SCREENS, STATES } from "./states";
-import { BOUGHT, DATA_CHECKS, DATA_PURCHASES, DATA_WORST, HOME_API, HOME_API_EMPTY, HOME_API_WORST, MILK_CHOICE, PANTRY, PANTRY_WORST, SHOP, SHOP_WORST, BOUGHT_WORST } from "./fixtures";
+import { BOUGHT, DATA_CHECKS, DATA_PURCHASES, DATA_WORST, HOME_API, HOME_API_EMPTY, HOME_API_WORST, MILK_CHOICE, PANTRY, PANTRY_WORST, SHOP, SHOP_WORST, shopApi, BOUGHT_WORST } from "./fixtures";
 
-const BILL_ROWS = { skipped: ["THANK YOU, VISIT AGAIN"], rows: [{ food: "Milk", quantity: 2, unit: "L", total_price: 120 }, { food: "Eggs", quantity: 12, unit: "piece", total_price: 84 }] };
+const BILL_ROWS = { date: "2026-12-12", skipped: ["THANK YOU, VISIT AGAIN"], rows: [{ food: "Milk", quantity: 2, unit: "L", total_price: 120 }, { food: "Eggs", quantity: 12, unit: "piece", total_price: 84 }] };
 const SIGNED_IN = { "GET /api/me": jsonReply(ANA) };
 const SIGNED_OUT = { "GET /api/me": jsonReply({ detail: "not_signed_in" }, 401) };
 const SIZES = { phone: { width: 390, height: 844 }, desktop: { width: 1440, height: 900 } };
@@ -22,11 +22,11 @@ const SCENES: Scene[] = [
   { name: "home worst case", url: "/", api: { ...SIGNED_IN, ...replies(HOME_API_WORST) } },
   { name: "bought worst case", url: "/bought", api: { ...SIGNED_IN, "GET /api/bought": jsonReply(BOUGHT_WORST) } },
   { name: "pantry worst case", url: "/pantry", api: { ...SIGNED_IN, "GET /api/pantry": jsonReply(PANTRY_WORST) } },
-  { name: "shopping worst case", url: "/shopping", api: { ...SIGNED_IN, "GET /api/shopping": jsonReply(SHOP_WORST) } },
+  { name: "shopping worst case", url: "/shopping", api: { ...SIGNED_IN, ...replies(shopApi(SHOP_WORST, PANTRY_WORST)) } },
   { name: "bought beside the shopping list", url: "/bought", api: { ...SIGNED_IN, "GET /api/bought": jsonReply(BOUGHT), "GET /api/shopping": jsonReply(SHOP) }, open: laptopShows(".side .shop__row") },
   { name: "bought beside a worst-case list", url: "/bought", api: { ...SIGNED_IN, "GET /api/bought": jsonReply(BOUGHT_WORST), "GET /api/shopping": jsonReply(SHOP_WORST) }, open: laptopShows(".side .shop__row") },
   { name: "pantry shared row", url: "/pantry", api: { ...SIGNED_IN, "GET /api/pantry": jsonReply(PANTRY) }, open: laptopShows(".pair .shelf") },
-  { name: "shopping shared row", url: "/shopping", api: { ...SIGNED_IN, "GET /api/shopping": jsonReply({ ...SHOP, enough: PANTRY.foods }), "GET /api/pantry": jsonReply(PANTRY) }, open: laptopShows(".pair .shelf") },
+  { name: "shopping shared row", url: "/shopping", api: { ...SIGNED_IN, "GET /api/pantry": jsonReply(PANTRY), ...replies(shopApi({ ...SHOP, enough: PANTRY.foods })) }, open: laptopShows(".pair .shelf") },
   { name: "my data worst case", url: "/data", api: { ...SIGNED_IN, "GET /api/purchases": jsonReply(DATA_WORST), "GET /api/checks": jsonReply(DATA_CHECKS) } },
   { name: "more sheet", url: "/", api: { ...SIGNED_IN, ...replies(HOME_API) }, open: async (page) => { await page.getByRole("button", { name: "More" }).click(); } },
   { name: "bought amount", url: "/bought", api: { ...SIGNED_IN, "GET /api/bought": jsonReply(BOUGHT), "GET /api/bought/food": jsonReply(MILK_CHOICE) },

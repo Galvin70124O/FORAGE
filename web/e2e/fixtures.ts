@@ -89,7 +89,7 @@ export const PANTRY_WORST = { empty: false, foods: [
 
 // ---- Shopping -------------------------------------------------------------------------------------------------
 export const SHOP = {
-  empty: false, shown: true, reliable: false, weeks_to_go: 2,
+  empty: false, shown: true, reliable: false, weeks_to_go: 2, own: [] as { food: string; category: string | null }[],
   items: [
     { food: "Bread", amount: "1 loaf", category: "Bakery" }, { food: "Curd", amount: "1 kg", category: "Dairy" },
     { food: "Milk", amount: "2 litres", category: "Dairy" }, { food: "Onion", amount: "2 kg", category: "Vegetables" },
@@ -97,10 +97,16 @@ export const SHOP = {
   ],
   enough: [{ food: "Atta", category: "Grains" }, { food: "Paneer", category: "Dairy" }],
 };
-export const SHOP_NOT_YET = { empty: false, shown: false, reliable: false, items: [], enough: [], weeks_to_go: null };
-export const SHOP_EMPTY = { empty: true, shown: false, reliable: false, items: [], enough: [], weeks_to_go: null };
+export const SHOP_NOT_YET = { empty: false, shown: false, reliable: false, items: [], enough: [], weeks_to_go: null, own: [] };
+export const SHOP_EMPTY = { empty: true, shown: false, reliable: false, items: [], enough: [], weeks_to_go: null, own: [] };
+export const OWN = [{ food: "Salt", category: "Spices" }, { food: "Dish soap", category: null }, { food: "Matches", category: null }];
+export const SHOP_OWN = { ...SHOP, own: OWN };
 export const SHOP_WORST = {
   empty: false, shown: true, reliable: true, weeks_to_go: null,
+  own: [ // the longest name the API takes (60), one unbroken word, one letter
+    { food: "The big blue bottle of floor cleaner with the lemon smell 5 L", category: null },
+    { food: "Dishwasherpowderwithoutasinglespaceinitsnameatallnotevenone", category: null }, { food: "X", category: null },
+  ],
   items: [
     { food: "Organic cold-pressed extra virgin coconut oil from a small family farm in Kerala", amount: "about 1 pieces of something unusually long", category: "Oil" },
     { food: "Supercalifragilisticexpialidociouslongunbrokenfoodname", amount: "12,676 litres and a bit more", category: null },
@@ -109,6 +115,9 @@ export const SHOP_WORST = {
   ],
   enough: Array.from({ length: 12 }, (_, i) => ({ food: `Enough food ${i + 1}`, category: "Grains" })),
 };
+
+/** Shopping's answers: the one request it makes, and the older route I bought still uses. */
+export const shopApi = (shopping: object, pantry: object = PANTRY) => ({ "GET /api/shopping": shopping, "GET /api/shopping/all": { shopping, pantry } });
 
 // ---- My data --------------------------------------------------------------------------------------------------
 export const DATA_PURCHASES = [
@@ -119,6 +128,17 @@ export const DATA_PURCHASES = [
 export const DATA_CHECKS = [
   { id: 8, date: "2026-12-14", food: "Milk", category: "Dairy", unit: "L", remaining: 1.5, wasted: 0.5, shelf_life_days: 5 },
   { id: 7, date: "2026-12-07", food: "Rice", category: "Grains", unit: "kg", remaining: 4, wasted: 0, shelf_life_days: 180 },
+];
+export const FOODS = [
+  { id: 1, name: "Milk", category: "Dairy", unit: "L", shelf_life_days: 5 },
+  { id: 2, name: "Onion", category: "Vegetables", unit: "kg", shelf_life_days: 14 },
+  { id: 3, name: "Rice", category: "Grains", unit: "kg", shelf_life_days: null },
+];
+export const FOODS_WORST = [
+  { id: 1, name: LONG_FOOD, category: "Frozen pizza and other freezer things", unit: "L", shelf_life_days: 3650 },
+  { id: 2, name: "Supercalifragilisticexpialidociouslongunbrokenfoodname", category: null, unit: null, shelf_life_days: null },
+  { id: 3, name: "Jo", category: "Dairy", unit: "kg", shelf_life_days: 0 },
+  ...Array.from({ length: 120 }, (_, i) => ({ id: i + 4, name: `Food number ${i + 1}`, category: "Grains", unit: "kg", shelf_life_days: 1 })),
 ];
 export const DATA_WORST = Array.from({ length: 60 }, (_, i) => ({
   id: i + 1, date: i < 3 ? "2026-12-14" : `2026-11-${String((i % 28) + 1).padStart(2, "0")}`, // the long names are the newest: first on screen

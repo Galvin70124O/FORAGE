@@ -8,7 +8,7 @@ import { call, type Outcome } from "./outcome";
 /** The sentence for a request that did not go through: a refusal we have words for, else a general one. */
 export function failureText(outcome: Exclude<Outcome<unknown>, { kind: "ok" }>): string {
   if (outcome.kind === "offline") return t("no_connection");
-  if (outcome.kind === "error" && outcome.code === "future_date") return t("future_date");
+  if (outcome.kind === "error" && (outcome.code === "future_date" || outcome.code === "too_old")) return t(outcome.code);
   return t("error_generic");
 }
 

@@ -3,6 +3,18 @@
     "schemas": {
       "BillReading": {
         "properties": {
+          "date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          },
           "rows": {
             "items": {
               "$ref": "#/components/schemas/BillRow"
@@ -32,6 +44,7 @@
         "required": [
           "rows",
           "skipped",
+          "date",
           "text",
           "warnings"
         ],
@@ -80,6 +93,18 @@
       },
       "BillRows": {
         "properties": {
+          "date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          },
           "rows": {
             "items": {
               "$ref": "#/components/schemas/BillRow"
@@ -97,7 +122,8 @@
         },
         "required": [
           "rows",
-          "skipped"
+          "skipped",
+          "date"
         ],
         "title": "BillRows",
         "type": "object"
@@ -448,6 +474,26 @@
         "title": "Glance",
         "type": "object"
       },
+      "GoneItems": {
+        "additionalProperties": false,
+        "properties": {
+          "foods": {
+            "items": {
+              "maxLength": 60,
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Foods",
+            "type": "array"
+          }
+        },
+        "required": [
+          "foods"
+        ],
+        "title": "GoneItems",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -699,6 +745,21 @@
         "title": "NewCheck",
         "type": "object"
       },
+      "NewItem": {
+        "additionalProperties": false,
+        "properties": {
+          "food": {
+            "maxLength": 60,
+            "title": "Food",
+            "type": "string"
+          }
+        },
+        "required": [
+          "food"
+        ],
+        "title": "NewItem",
+        "type": "object"
+      },
       "NewPurchase": {
         "additionalProperties": false,
         "properties": {
@@ -820,6 +881,22 @@
           "values"
         ],
         "title": "Note",
+        "type": "object"
+      },
+      "OwnItems": {
+        "properties": {
+          "own": {
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            },
+            "title": "Own",
+            "type": "array"
+          }
+        },
+        "required": [
+          "own"
+        ],
+        "title": "OwnItems",
         "type": "object"
       },
       "PantryCheck": {
@@ -1366,6 +1443,13 @@
             "title": "Items",
             "type": "array"
           },
+          "own": {
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            },
+            "title": "Own",
+            "type": "array"
+          },
           "reliable": {
             "title": "Reliable",
             "type": "boolean"
@@ -1392,9 +1476,26 @@
           "reliable",
           "items",
           "enough",
-          "weeks_to_go"
+          "weeks_to_go",
+          "own"
         ],
         "title": "ShoppingList",
+        "type": "object"
+      },
+      "ShoppingScreen": {
+        "properties": {
+          "pantry": {
+            "$ref": "#/components/schemas/PantryScreen"
+          },
+          "shopping": {
+            "$ref": "#/components/schemas/ShoppingList"
+          }
+        },
+        "required": [
+          "shopping",
+          "pantry"
+        ],
+        "title": "ShoppingScreen",
         "type": "object"
       },
       "UseFirstItem": {
@@ -2708,6 +2809,143 @@
           }
         },
         "summary": "Shopping List"
+      }
+    },
+    "/api/shopping/all": {
+      "get": {
+        "description": "The list and how full each food is, in one answer: two requests worked out the same periods twice.",
+        "operationId": "shopping_screen_api_shopping_all_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "today",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Today"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "default": "en",
+              "enum": [
+                "en",
+                "hi",
+                "ta"
+              ],
+              "title": "Lang",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoppingScreen"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Shopping Screen"
+      }
+    },
+    "/api/shopping/items": {
+      "delete": {
+        "operationId": "remove_items_api_shopping_items_delete",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoneItems"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnItems"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Items"
+      },
+      "post": {
+        "operationId": "add_item_api_shopping_items_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewItem"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnItems"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Item"
       }
     }
   }

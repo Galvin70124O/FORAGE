@@ -510,12 +510,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shopping/all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Shopping Screen
+         * @description The list and how full each food is, in one answer: two requests worked out the same periods twice.
+         */
+        get: operations["shopping_screen_api_shopping_all_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shopping/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Item */
+        post: operations["add_item_api_shopping_items_post"];
+        /** Remove Items */
+        delete: operations["remove_items_api_shopping_items_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /** BillReading */
         BillReading: {
+            /** Date */
+            date: string | null;
             /** Rows */
             rows: components["schemas"]["BillRow"][];
             /** Skipped */
@@ -540,6 +580,8 @@ export interface components {
         };
         /** BillRows */
         BillRows: {
+            /** Date */
+            date: string | null;
             /** Rows */
             rows: components["schemas"]["BillRow"][];
             /** Skipped */
@@ -646,6 +688,11 @@ export interface components {
             /** Wasted */
             wasted: number;
         };
+        /** GoneItems */
+        GoneItems: {
+            /** Foods */
+            foods: string[];
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -735,6 +782,11 @@ export interface components {
              */
             wasted: number;
         };
+        /** NewItem */
+        NewItem: {
+            /** Food */
+            food: string;
+        };
         /** NewPurchase */
         NewPurchase: {
             /** Category */
@@ -765,6 +817,11 @@ export interface components {
             values: {
                 [key: string]: number | string;
             };
+        };
+        /** OwnItems */
+        OwnItems: {
+            /** Own */
+            own: components["schemas"]["Item"][];
         };
         /** PantryCheck */
         PantryCheck: {
@@ -941,12 +998,19 @@ export interface components {
             enough: components["schemas"]["Item"][];
             /** Items */
             items: components["schemas"]["Buy"][];
+            /** Own */
+            own: components["schemas"]["Item"][];
             /** Reliable */
             reliable: boolean;
             /** Shown */
             shown: boolean;
             /** Weeks To Go */
             weeks_to_go: number | null;
+        };
+        /** ShoppingScreen */
+        ShoppingScreen: {
+            pantry: components["schemas"]["PantryScreen"];
+            shopping: components["schemas"]["ShoppingList"];
         };
         /** UseFirstItem */
         UseFirstItem: {
@@ -1909,6 +1973,104 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ShoppingList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    shopping_screen_api_shopping_all_get: {
+        parameters: {
+            query?: {
+                today?: string | null;
+                lang?: "en" | "hi" | "ta";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShoppingScreen"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_item_api_shopping_items_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewItem"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnItems"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_items_api_shopping_items_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoneItems"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnItems"];
                 };
             };
             /** @description Validation Error */

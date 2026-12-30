@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 const sheet = (name: string) => readFileSync(new URL(`./${name}.css`, import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 const tokens = sheet("tokens");
-const styles = ["base", "controls", "shelf", "screens"].map(sheet).join("\n");
+const styles = ["base", "controls", "shelf", "screens", "shopping", "foods", "bill"].map(sheet).join("\n");
 
 /** Every declaration block whose selector list names `selector` exactly, joined. */
 function rule(selector: string): string {

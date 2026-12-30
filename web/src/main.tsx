@@ -9,6 +9,9 @@ import "./styles/base.css";
 import "./styles/controls.css";
 import "./styles/shelf.css";
 import "./styles/screens.css";
+import "./styles/shopping.css";
+import "./styles/foods.css";
+import "./styles/bill.css";
 
 applyTheme(getTheme()); // before the first render, so a dark-theme visitor never sees a white flash
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
