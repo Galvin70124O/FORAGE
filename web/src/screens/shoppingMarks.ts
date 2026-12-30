@@ -2,18 +2,16 @@
 // about it is saved on the server; a new day starts a clean list. A person's own items are in their account
 // (ownItems.ts): only their ticks are here, and they are never "cleared", they are removed.
 import { useCallback, useRef, useState } from "react";
-
-/** One line, as the API keeps a name; and the same for every way of typing it (src/store.py clean_name and name_key). */
-export const oneLine = (name: string): string => name.trim().replace(/\s+/g, " ");
-export const nameKey = (name: string): string => oneLine(name).toLowerCase();
+import { forgetOwn, nameKey } from "./ownItems";
 
 export interface Marks { ticked: string[]; cleared: string[] }
 const EMPTY: Marks = { ticked: [], cleared: [] };
 const PREFIX = "forage-shop-";
 const key = (day: string) => PREFIX + day;
 
-/** Every day's ticks on this device: they name foods, so they go when the kitchen or the account does. */
+/** Every day's ticks on this device, and the last own items: they name foods, so they go when the kitchen or the account does. */
 export function forgetMarks(): void {
+  forgetOwn();
   try {
     Object.keys(window.localStorage).filter((name) => name.startsWith(PREFIX)).forEach((name) => window.localStorage.removeItem(name));
   } catch { /* storage blocked: nothing was kept */ }

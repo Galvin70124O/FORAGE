@@ -5,6 +5,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "../App";
+import { navigate } from "../router";
 import { ANA, json, mockApi, type Answer, type Routes } from "../test/mockApi";
 import { setMedia } from "../test/setup";
 
@@ -173,6 +174,38 @@ describe("adding", () => {
     await add.release();
     await waitFor(() => expect(rows()).toContain("Salt"));
     expect(await field()).toHaveValue("Soap");
+  });
+
+  it("keeps a half-typed name when a tablet is turned, both ways, and forgets it once it is added", async () => {
+    shopping([]);
+    const user = userEvent.setup();
+    render(<App />);
+    await user.type(await field(), "Dish soap");
+    for (const wide of [true, false]) {
+      act(() => setMedia(wide));
+      expect(await field()).toHaveValue("Dish soap");
+    }
+    await user.type(await field(), "{Enter}");
+    await waitFor(() => expect(rows()).toContain("Dish soap"));
+    act(() => setMedia(true));
+    expect(await field()).toHaveValue("");
+    expect(rows()).toContain("Dish soap");
+  });
+
+  it("leaves nothing behind when the account is reset right after", async () => {
+    const api = shopping([], EMPTY, { "POST /api/account/reset": () => { api.account.own = []; return json({ purchases: 0, checks: 0, foods: 0 }); } });
+    const user = userEvent.setup();
+    render(<App />);
+    await user.type(await field(), "Salt{Enter}");
+    await waitFor(() => expect(rows()).toEqual(["Salt"]));
+    await user.type(await field(), "So");
+    act(() => navigate("/account"));
+    await user.type(await screen.findByLabelText(/Type reset/), "reset");
+    await user.click(screen.getByRole("button", { name: "Reset my account" }));
+    await screen.findByRole("link", { name: "Go to Home" });
+    act(() => navigate("/shopping"));
+    expect(await field()).toHaveValue("");
+    expect(rows()).toEqual([]);
   });
 
   it("shows what another device added, but nothing that is on the worked-out list too", async () => {
@@ -345,14 +378,54 @@ describe("beside I bought, where the list is loaded again", () => {
   });
 
   it("shows what the new answer says, whatever was here before", async () => {
+    const api = bought(own("Salt", "Soap"));
+    const user = userEvent.setup();
+    render(<App />);
+    await user.type(await field(), "Tea{Enter}");
+    await waitFor(() => expect(rows()).toHaveLength(5));
+    api.account.own = own("Salt", "Tea", "Matches"); // another device took the soap off and added matches
+    await user.click(screen.getByRole("button", { name: /^Repeat/ }));
+    await waitFor(() => expect(rows()).toEqual(["Bread1 loaf", "Milk2 litres", "Salt", "Tea", "Matches"]));
+  });
+
+  it("does not lose what was added after that answer was already on its way", async () => {
     const api = bought(own("Salt"));
     const user = userEvent.setup();
     render(<App />);
+    await field();
+    const late = held(() => json({ ...LIST, items: [LIST.items[0]], own: own("Salt") })); // read before the new item
+    api.routes["GET /api/shopping"] = late.reply;
+    await user.click(screen.getByRole("button", { name: /^Repeat/ }));
+    await waitFor(() => expect(api.seen.filter((call) => call.path.startsWith("/api/shopping?"))).toHaveLength(2));
     await user.type(await field(), "Soap{Enter}");
     await waitFor(() => expect(rows()).toHaveLength(4));
-    api.account.own = own("Salt", "Matches"); // another device took the soap off and added matches
+    await late.release();
+    await waitFor(() => expect(rows()).toEqual(["Bread1 loaf", "Salt", "Soap"]));
+  });
+
+  it("believes a later change's answer that no longer has an item added here", async () => {
+    const api = bought([]);
+    const user = userEvent.setup();
+    render(<App />);
+    await user.type(await field(), "Soap{Enter}");
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    api.account.own = []; // taken off on another device
+    await user.type(await field(), "Tea{Enter}");
+    await waitFor(() => expect(rows()).toEqual(["Bread1 loaf", "Milk2 litres", "Tea"]));
     await user.click(screen.getByRole("button", { name: /^Repeat/ }));
-    await waitFor(() => expect(rows()).toEqual(["Bread1 loaf", "Milk2 litres", "Salt", "Matches"]));
+    await waitFor(() => expect(api.seen.filter((call) => call.path.startsWith("/api/shopping?"))).toHaveLength(2));
+    await screen.findByText(/^Saved/);
+    expect(rows()).toEqual(["Bread1 loaf", "Milk2 litres", "Tea"]);
+  });
+
+  it("keeps a half-typed name while a food is picked and put back", async () => {
+    bought([]);
+    const user = userEvent.setup();
+    render(<App />);
+    await user.type(await field(), "Dish so");
+    await user.click(screen.getByRole("button", { name: "Milk" }));
+    await user.click(await screen.findByRole("button", { name: "Change food" }));
+    expect(await field()).toHaveValue("Dish so");
   });
 
   it("does not bring back what was removed after that answer was already on its way", async () => {

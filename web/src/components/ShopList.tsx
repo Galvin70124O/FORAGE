@@ -8,8 +8,8 @@ import { failureText } from "../api/useWrite";
 import type { components } from "../api/schema";
 import { Picture } from "../food/Picture";
 import { t } from "../i18n";
-import { useOwnItems } from "../screens/ownItems";
-import { nameKey, oneLine, useMarks } from "../screens/shoppingMarks";
+import { nameKey, oneLine, useOwnItems } from "../screens/ownItems";
+import { useMarks } from "../screens/shoppingMarks";
 
 type List = components["schemas"]["ShoppingList"];
 type Row = components["schemas"]["Item"] & { amount?: string }; // your own items have no amount
@@ -35,7 +35,7 @@ interface Props {
 /** The two kinds of item as one list, and what can be done to it. */
 function useList(data: List, day: string) {
   const { marks, toggle, clear, forget } = useMarks(day);
-  const { own, busy, add, remove } = useOwnItems(data);
+  const { own, kept, busy, add, remove } = useOwnItems(data);
   const [problem, setProblem] = useState<string | null>(null);
   const visible: Row[] = [...data.items.filter((item) => !marks.cleared.includes(item.food)), ...own];
   const isTicked = (item: Row) => marks.ticked.includes(item.food);
@@ -69,11 +69,11 @@ function useList(data: List, day: string) {
     clear(ticked.map((item) => item.food).filter((food) => !mine.includes(food)));
     if (mine.length > 0) void removeItems(mine);
   }
-  return { own, visible, ticked, isTicked, busy, problem, forgetProblem: () => setProblem(null), toggle, addItem, removeItems, clearTicked };
+  return { own, kept, visible, ticked, isTicked, busy, problem, forgetProblem: () => setProblem(null), toggle, addItem, removeItems, clearTicked };
 }
 
 export function ShopList({ data, day, heading: Heading = "h2", notYet = <p>{t("list_after_check")}</p> }: Props) {
-  const { own, visible, ticked, isTicked, busy, problem, forgetProblem, toggle, addItem, removeItems, clearTicked } = useList(data, day);
+  const { own, kept, visible, ticked, isTicked, busy, problem, forgetProblem, toggle, addItem, removeItems, clearTicked } = useList(data, day);
   const ordered = [...visible.filter((item) => !isTicked(item)), ...ticked];
   const { head, rows, tapped } = useKeptPlace(ordered.map((item) => item.food));
 
@@ -93,7 +93,7 @@ export function ShopList({ data, day, heading: Heading = "h2", notYet = <p>{t("l
         </ul>
       )}
       {ticked.length > 0 && <button className="button button--tertiary" type="button" aria-disabled={busy} onClick={clearTicked}>{t("clear_ticked", { n: ticked.length })}</button>}
-      <AddItem busy={busy} problem={problem} onAdd={addItem} onType={forgetProblem} />
+      <AddItem kept={kept} busy={busy} problem={problem} onAdd={addItem} onType={forgetProblem} />
       {visible.length > 0 && <Send text={shareText(visible)} />}
     </section>
   );
@@ -145,23 +145,24 @@ function Problem({ text }: { text: string | null }) {
 }
 
 /** `onAdd` answers whether the name has been dealt with, so the field can be emptied. */
-interface AddProps { busy: boolean; problem: string | null; onAdd: (food: string) => Promise<boolean>; onType: () => void }
+interface AddProps { kept: { draft: string }; busy: boolean; problem: string | null; onAdd: (food: string) => Promise<boolean>; onType: () => void }
 
-function AddItem({ busy, problem, onAdd, onType }: AddProps) {
-  const [typed, setTyped] = useState("");
+function AddItem({ kept, busy, problem, onAdd, onType }: AddProps) {
+  const [typed, setTyped] = useState(kept.draft); // turning a tablet or picking a food takes this field away and brings it back
+  const type = (text: string) => { kept.draft = text; setTyped(text); };
   const field = useRef<HTMLInputElement>(null);
   const food = oneLine(typed);
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (food === "") return;
     field.current?.focus(); // now, not after the answer: a phone keeps its keyboard open only for a tap
-    if (await onAdd(food)) setTyped((now) => (now === typed ? "" : now)); // the next name may be typed already
+    if (await onAdd(food) && kept.draft === typed) type(""); // or the next name is typed already
   }
   return (
     <form className="find shop__add" onSubmit={(event) => void submit(event)}>
       <label className="field">{t("own_add")}
         <input value={typed} maxLength={MAX_NAME} autoComplete="off" autoCapitalize="words" enterKeyHint="done" aria-describedby="own-note" ref={field}
-               onChange={(event) => { setTyped(event.target.value); onType(); }} />
+               onChange={(event) => { type(event.target.value); onType(); }} />
       </label>
       <button className="button button--secondary" type="submit" disabled={food === ""} aria-disabled={busy}>{t("own_add_button")}</button>
       <Problem text={problem} />
