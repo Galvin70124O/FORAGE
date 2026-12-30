@@ -34,6 +34,7 @@ const SCENES: Scene[] = [
   { name: "shopping worst case", url: "/shopping", api: { ...SIGNED_IN, ...replies(shopApi(SHOP_WORST, PANTRY_WORST)) } },
   { name: "bought beside the shopping list", url: "/bought", api: { ...SIGNED_IN, "GET /api/bought": jsonReply(BOUGHT), "GET /api/shopping": jsonReply(SHOP) }, open: laptopShows(".side .shop__row") },
   { name: "bought beside a worst-case list", url: "/bought", api: { ...SIGNED_IN, "GET /api/bought": jsonReply(BOUGHT_WORST), "GET /api/shopping": jsonReply(SHOP_WORST) }, open: laptopShows(".side .shop__row") },
+  { name: "bought beside own items only", url: "/bought", api: { ...SIGNED_IN, "GET /api/bought": jsonReply(BOUGHT), "GET /api/shopping": jsonReply({ ...SHOP_EMPTY, own: OWN }) }, open: laptopShows(".side .shop__row") },
   { name: "pantry shared row", url: "/pantry", api: { ...SIGNED_IN, "GET /api/pantry": jsonReply(PANTRY) }, open: laptopShows(".pair .shelf") },
   { name: "shopping shared row", url: "/shopping", api: { ...SIGNED_IN, "GET /api/pantry": jsonReply(PANTRY), ...replies(shopApi({ ...SHOP, enough: PANTRY.foods })) }, open: laptopShows(".pair .shelf") },
   { name: "my data worst case", url: "/data", api: { ...SIGNED_IN, "GET /api/purchases": jsonReply(DATA_WORST), "GET /api/checks": jsonReply(DATA_CHECKS) } },

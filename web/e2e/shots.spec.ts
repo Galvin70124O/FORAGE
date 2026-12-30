@@ -44,6 +44,7 @@ export const SCREENS: Screen[] = [
   { name: "home-worst", url: "/", api: { ...SIGNED_IN, ...replies(HOME_API_WORST) }, open: async (page) => { await page.getByRole("button", { name: /Show all/ }).click(); await page.evaluate(() => window.scrollTo(0, 0)); } },
   { name: "bought", url: "/bought", api: BUYING, open: laptopList },
   { name: "bought-first-run", url: "/bought", api: { ...SIGNED_IN, "GET /api/bought": jsonReply(BOUGHT_NEW), "GET /api/shopping": jsonReply(SHOP_EMPTY) } },
+  { name: "bought-own-only", url: "/bought", api: { ...SIGNED_IN, "GET /api/bought": jsonReply(BOUGHT_NEW), "GET /api/shopping": jsonReply({ ...SHOP_EMPTY, own: OWN }) }, open: laptopList },
   { name: "bought-amount", url: "/bought", api: { ...BUYING, "GET /api/bought/food": jsonReply(MILK_CHOICE) },
     open: async (page) => { await page.getByRole("button", { name: "Milk" }).click(); await page.getByText("Other amount").click(); } },
   { name: "bought-new-food", url: "/bought", api: { ...BUYING, "GET /api/bought/food": jsonReply(NEW_CHOICE) },
