@@ -2,7 +2,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { ANA, fakeApi, jsonReply, replies, type Handler } from "./api";
-import { apiFor, DATA_SCREENS, STATES } from "./states";
+import { apiFor, DATA_SCREENS, openLongestFood, STATES } from "./states";
 import { BOUGHT, DATA_CHECKS, DATA_PURCHASES, DATA_WORST, HOME_API, HOME_API_EMPTY, HOME_API_WORST, MILK_CHOICE, PANTRY, PANTRY_WORST, SHOP, SHOP_WORST, shopApi, BOUGHT_WORST, FOODS_WORST, OWN, SHOP_EMPTY, SHOP_OWN } from "./fixtures";
 
 const BILL_ROWS = { date: "2026-12-12", skipped: ["THANK YOU, VISIT AGAIN"], rows: [{ food: "Milk", quantity: 2, unit: "L", total_price: 120 }, { food: "Eggs", quantity: 12, unit: "piece", total_price: 84 }] };
@@ -53,7 +53,7 @@ const SCENES: Scene[] = [
   { name: "shopping first run with own items", url: "/shopping", api: { ...SIGNED_IN, ...replies(shopApi({ ...SHOP_EMPTY, own: OWN })) },
     open: async (page) => { await page.getByRole("checkbox", { name: "Salt" }).waitFor(); } },
   { name: "my data foods worst case", url: "/data", api: { ...SIGNED_IN, "GET /api/purchases": jsonReply(DATA_PURCHASES), "GET /api/checks": jsonReply(DATA_CHECKS), "GET /api/foods": jsonReply(FOODS_WORST) },
-    open: async (page) => { await page.getByRole("tab", { name: "Foods" }).click(); await page.getByRole("button", { name: /^Change/ }).first().click(); await page.getByLabel("Name").waitFor(); } },
+    open: openLongestFood },
   { name: "my data change a purchase", url: "/data", api: { ...SIGNED_IN, "GET /api/purchases": jsonReply(DATA_PURCHASES), "GET /api/checks": jsonReply(DATA_CHECKS) },
     open: async (page) => { await page.getByRole("button", { name: /^Change/ }).first().click(); await page.getByLabel("Date").waitFor(); } },
   { name: "account", url: "/account", api: SIGNED_IN },

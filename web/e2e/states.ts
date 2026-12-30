@@ -13,6 +13,14 @@ export const DATA_SCREENS: DataScreen[] = [
   { name: "data", url: "/data", heading: "My data", ok: { "GET /api/purchases": DATA_PURCHASES, "GET /api/checks": DATA_CHECKS, "GET /api/foods": FOODS } },
 ];
 
+/** My data's Foods tab with the longest name in FOODS_WORST open; it sorts past the first two pages. */
+export async function openLongestFood(page: Page): Promise<void> {
+  await page.getByRole("tab", { name: "Foods" }).click();
+  for (let i = 0; i < 2; i++) await page.getByRole("button", { name: "Show more" }).click();
+  await page.getByRole("button", { name: /^Change Organic/ }).click();
+  await page.getByLabel("Name", { exact: true }).scrollIntoViewIfNeeded();
+}
+
 /** Loads no data, so it has none of the states below, but the phone and keyboard rules hold for it too. */
 export const ACCOUNT: DataScreen = { name: "account", url: "/account", heading: "Account", ok: {} };
 
